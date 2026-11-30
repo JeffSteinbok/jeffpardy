@@ -574,8 +574,15 @@ namespace Jeffpardy
             lock (_lock)
             {
                 clearPoll = categoryPoll != null;
-                if (clearPoll && (!hostConnections.Contains(connectionId) || !categoryPoll.MatchesRound(round)))
-                    throw new HubException("Confirm the category poll and start with the winning categories, or cancel the poll.");
+                if (clearPoll)
+                {
+                    RequirePollHost(connectionId);
+                    if (!categoryPoll.MatchesRound(round))
+                        throw new HubException("Confirm the category poll and start with the winning categories, or cancel the poll.");
+                }
+                if (connectionId != null && RoomId != null && !hostConnections.Contains(connectionId))
+                    return;
+
                 categoryPoll = null;
                 if (!this.gameStarted)
                 {

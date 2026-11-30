@@ -115,7 +115,6 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.StartRoundAsync(gameCode, round, Context.ConnectionId);
             }
             catch (HubException)
