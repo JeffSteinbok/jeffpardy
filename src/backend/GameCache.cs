@@ -38,8 +38,7 @@ namespace Jeffpardy
 
         public bool CanHost(string gameCode, string connectionId)
         {
-            var game = GetGame(gameCode);
-            return game?.RoomId == null || game.IsHost(connectionId);
+            return GetGame(gameCode)?.CanUseHostControls(connectionId) ?? true;
         }
 
         public async Task<RoomPlayer[]> GetLobbyRosterAsync(string gameCode)
@@ -135,11 +134,11 @@ namespace Jeffpardy
             if (game == null) return;
             game.BuzzIn(connectionId, timeInMilliseconds, handicapInMilliseconds, playerId);
         }
-        public async Task StartRoundAsync(string gameCode, GameRound round)
+        public async Task StartRoundAsync(string gameCode, GameRound round, string connectionId = null)
         {
             Game game = this.GetGame(gameCode);
             if (game == null) return;
-            await game.StartRoundAsync(round);
+            await game.StartRoundAsync(round, connectionId);
         }
 
         public async Task ShowClueAsync(string gameCode, CategoryClue clue)
@@ -203,8 +202,35 @@ namespace Jeffpardy
         }
 
 
+        public CategoryPollState GetCategoryPoll(string gameCode, string connectionId, int version) =>
+            version == CategoryPoll.Version
+                ? GetGame(gameCode)?.GetCategoryPoll(connectionId) ?? new(CategoryPoll.Version, null)
+                : new(CategoryPoll.Version, null);
+
+        public Task<CategoryPollState> OpenCategoryPollAsync(string gameCode, string connectionId, int version,
+            OpenCategoryPollRequest request) =>
+            GetVotingGame(gameCode, version).OpenCategoryPollAsync(connectionId, request, history);
+
+        public CategoryBallotResult CastCategoryBallot(string gameCode, string connectionId, int version, Guid pollId,
+            string optionId) =>
+            GetVotingGame(gameCode, version).CastCategoryBallot(connectionId, pollId, optionId);
+
+        public Task<CategoryPollConfirmation> ConfirmCategoryPollAsync(string gameCode, string connectionId, int version,
+            Guid pollId, string[] winnerIds) =>
+            GetVotingGame(gameCode, version).ConfirmCategoryPollAsync(connectionId, pollId, winnerIds);
+
+        public Task<CategoryPollState> CancelCategoryPollAsync(string gameCode, string connectionId, int version, Guid pollId) =>
+            GetVotingGame(gameCode, version).CancelCategoryPollAsync(connectionId, pollId);
+
+        private Game GetVotingGame(string gameCode, int version)
+        {
+            if (version != CategoryPoll.Version) throw new HubException("Unsupported category voting version.");
+            return GetGame(gameCode) ?? throw new HubException("Game is unavailable.");
+        }
+
         private Game GetGame(string gameCode)
         {
+            if (string.IsNullOrEmpty(gameCode)) return null;
             gameCode = gameCode.ToUpperInvariant();
 
             games.TryGetValue(gameCode, out Game game);

@@ -14,6 +14,8 @@ import { SpecialKey } from "../../utilities/Key";
 import { WakeLock } from "../../utilities/WakeLock";
 import { Attribution } from "../../components/attribution/Attribution";
 
+import { PlayerCategoryVoting } from "./PlayerCategoryVoting";
+
 enum PlayerPageState {
     FrontPage,
     Lobby,
@@ -33,6 +35,7 @@ export interface IPlayerPageState {
     gameCode: string;
     teams: TeamDictionary;
     hubConnection: signalR.HubConnection;
+    registeredConnection: signalR.HubConnection;
     name: string;
     team: string;
     playerPageState: PlayerPageState;
@@ -109,6 +112,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             gameCode: "",
             teams: {},
             hubConnection: null,
+            registeredConnection: null,
             name: null,
             team: null,
             playerPageState: hasHashCode ? PlayerPageState.Lobby : PlayerPageState.FrontPage,
@@ -181,11 +185,14 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     buildAndStartConnection = (onFirstConnect?: () => void) => {
-        const hubConnection: signalR.HubConnection = new signalR.HubConnectionBuilder().withUrl("/hub/game").build();
+        const hubConnection: signalR.HubConnection = new signalR.HubConnectionBuilder()
+            .withUrl("/hub/game")
+            .withAutomaticReconnect()
+            .build();
 
         this.registerHubHandlers(hubConnection);
 
-        this.setState({ hubConnection }, () => {
+        this.setState({ hubConnection, registeredConnection: null }, () => {
             hubConnection
                 .start()
                 .then(() => {
@@ -328,9 +335,23 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             });
         });
 
+        hubConnection.onreconnecting?.(() => {
+            if (this.state.hubConnection !== hubConnection) return;
+            this.isReconnecting = true;
+            this.setState({ connectionStatus: ConnectionStatus.Reconnecting, registeredConnection: null });
+        });
+
+        hubConnection.onreconnected?.(() => {
+            if (this.state.hubConnection !== hubConnection) return;
+            this.isReconnecting = false;
+            this.setState({ connectionStatus: ConnectionStatus.Connected }, this.reregisterWithGame);
+        });
+
         hubConnection.onclose(() => {
+            if (this.state.hubConnection !== hubConnection) return;
             Logger.debug("Connection closed");
-            this.setState({ connectionStatus: ConnectionStatus.Disconnected });
+            this.isReconnecting = false;
+            this.setState({ connectionStatus: ConnectionStatus.Disconnected, registeredConnection: null });
         });
     };
 
@@ -363,8 +384,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     reregisterWithGame = () => {
+        const hubConnection = this.state.hubConnection;
         if (this.state.gameCode && this.state.name && this.state.team) {
-            this.state.hubConnection
+            hubConnection
                 .invoke(
                     "connectPlayer",
                     this.state.gameCode,
@@ -372,6 +394,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                     this.state.name,
                     this.getPlayerId(this.state.gameCode)
                 )
+                .then(() => this.markRegistered(hubConnection))
                 .catch((err) => console.error("Failed to re-register player:", err));
         } else if (this.state.gameCode) {
             this.state.hubConnection
@@ -379,6 +402,10 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                 .catch((err) => console.error("Failed to re-register in lobby:", err));
         }
     };
+
+    private markRegistered(hubConnection: signalR.HubConnection) {
+        if (this.state.hubConnection === hubConnection) this.setState({ registeredConnection: hubConnection });
+    }
 
     registerPlayer = () => {
         const rosterPlayer = this.roomRoster.find((player) => player.id === this.selectedRosterId);
@@ -395,25 +422,28 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             },
             () => {
                 const playerId = this.getPlayerId(this.state.gameCode);
+                const hubConnection = this.state.hubConnection;
                 const join = rosterPlayer
-                    ? this.state.hubConnection.invoke(
+                    ? hubConnection.invoke(
                           "connectRosterPlayer",
                           this.state.gameCode,
                           this.teamTemp,
                           rosterPlayer.id,
                           playerId
                       )
-                    : this.state.hubConnection.invoke(
+                    : hubConnection.invoke(
                           "connectPlayer",
                           this.state.gameCode,
                           this.teamTemp,
                           this.nameTemp,
                           playerId
                       );
-                void join.catch(() => {
-                    this.showToast("Could not join. Choose a player and try again.");
-                    this.setState({ playerPageState: PlayerPageState.Lobby });
-                });
+                void join
+                    .then(() => this.markRegistered(hubConnection))
+                    .catch(() => {
+                        this.showToast("Could not join. Choose a player and try again.");
+                        this.setState({ playerPageState: PlayerPageState.Lobby });
+                    });
             }
         );
     };
@@ -700,53 +730,59 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                     <h1>{this.state.name}</h1>
                                     <h2>{this.state.team}</h2>
 
-                                    <div className="buzzerHint">
-                                        Wait for the button to turn green before buzzing in.
-                                        <br />
-                                        Click, touch or press SPACE to activate.
-                                    </div>
-
-                                    <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
-                                        <div>{buzzerButtonText}</div>
-                                        {showBuzzerReactionTime && (
-                                            <div className="reactionTime">{this.state.reactionTime} ms</div>
-                                        )}
-                                    </button>
-
-                                    <div className="handicapSection">
-                                        Handicap:
-                                        <select
-                                            id="handicap"
-                                            aria-label="Buzzer handicap"
-                                            onChange={(e) => (this.handicap = Number.parseInt(e.target.value, 10))}
-                                        >
-                                            <option value="0">0 ms</option>
-                                            <option value="50">50 ms</option>
-                                            <option value="100">100 ms</option>
-                                            <option value="150">150 ms</option>
-                                            <option value="200">200 ms</option>
-                                            <option value="250">250 ms</option>
-                                            <option value="300">300 ms</option>
-                                        </select>
-                                    </div>
-
-                                    {this.state.buzzedInUser != null && (
-                                        <div
-                                            className={
-                                                "buzzedInUser " +
-                                                (this.state.buzzedInUser.name == this.state.name
-                                                    ? " buzzedInWinner"
-                                                    : "")
-                                            }
-                                        >
-                                            <div className="buzzedInUserTitle">Buzzed In</div>
-                                            <div className="buzzedInUserName">{this.state.buzzedInUser.name}</div>
-                                            <div className="buzzedInUserTeam">{this.state.buzzedInUser.team}</div>
-                                            <div className="buzzedInUserTeam">
-                                                {this.state.buzzedInUserReactionTime} ms
-                                            </div>
+                                    <PlayerCategoryVoting
+                                        connection={this.state.registeredConnection}
+                                        gameCode={this.state.gameCode}
+                                    >
+                                        <div className="buzzerHint">
+                                            Wait for the button to turn green before buzzing in.
+                                            <br />
+                                            Click, touch or press SPACE to activate.
                                         </div>
-                                    )}
+
+                                        <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
+                                            <div>{buzzerButtonText}</div>
+                                            {showBuzzerReactionTime && (
+                                                <div className="reactionTime">{this.state.reactionTime} ms</div>
+                                            )}
+                                        </button>
+
+                                        <div className="handicapSection">
+                                            Handicap:
+                                            <select
+                                                id="handicap"
+                                                aria-label="Buzzer handicap"
+                                                defaultValue={this.handicap}
+                                                onChange={(e) => (this.handicap = Number.parseInt(e.target.value, 10))}
+                                            >
+                                                <option value="0">0 ms</option>
+                                                <option value="50">50 ms</option>
+                                                <option value="100">100 ms</option>
+                                                <option value="150">150 ms</option>
+                                                <option value="200">200 ms</option>
+                                                <option value="250">250 ms</option>
+                                                <option value="300">300 ms</option>
+                                            </select>
+                                        </div>
+
+                                        {this.state.buzzedInUser != null && (
+                                            <div
+                                                className={
+                                                    "buzzedInUser " +
+                                                    (this.state.buzzedInUser.name == this.state.name
+                                                        ? " buzzedInWinner"
+                                                        : "")
+                                                }
+                                            >
+                                                <div className="buzzedInUserTitle">Buzzed In</div>
+                                                <div className="buzzedInUserName">{this.state.buzzedInUser.name}</div>
+                                                <div className="buzzedInUserTeam">{this.state.buzzedInUser.team}</div>
+                                                <div className="buzzedInUserTeam">
+                                                    {this.state.buzzedInUserReactionTime} ms
+                                                </div>
+                                            </div>
+                                        )}
+                                    </PlayerCategoryVoting>
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.FinalJeffpardy && (

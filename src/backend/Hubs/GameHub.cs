@@ -116,13 +116,32 @@ namespace Jeffpardy.Hubs
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
                 if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
-                await gameCache.StartRoundAsync(gameCode, round);
+                await gameCache.StartRoundAsync(gameCode, round, Context.ConnectionId);
+            }
+            catch (HubException)
+            {
+                throw;
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error in StartRound for game {GameCode}", gameCode);
             }
         }
+
+        public CategoryPollState GetCategoryPoll(string gameCode, int version) =>
+            gameCache.GetCategoryPoll(gameCode, Context.ConnectionId, version);
+
+        public Task<CategoryPollState> OpenCategoryPoll(string gameCode, int version, OpenCategoryPollRequest request) =>
+            gameCache.OpenCategoryPollAsync(gameCode, Context.ConnectionId, version, request);
+
+        public CategoryBallotResult CastCategoryBallot(string gameCode, int version, Guid pollId, string optionId) =>
+            gameCache.CastCategoryBallot(gameCode, Context.ConnectionId, version, pollId, optionId);
+
+        public Task<CategoryPollConfirmation> ConfirmCategoryPoll(string gameCode, int version, Guid pollId, string[] winnerIds) =>
+            gameCache.ConfirmCategoryPollAsync(gameCode, Context.ConnectionId, version, pollId, winnerIds);
+
+        public Task<CategoryPollState> CancelCategoryPoll(string gameCode, int version, Guid pollId) =>
+            gameCache.CancelCategoryPollAsync(gameCode, Context.ConnectionId, version, pollId);
 
         public async Task ShowClue(string gameCode, CategoryClue clue)
         {

@@ -11,7 +11,9 @@ export interface IHostSignalRClient {
     resetBuzzer: () => void;
     activateBuzzer: () => void;
     showClue: (clue: IClue) => void;
-    startRound: (round: IGameRound) => void;
+    startRound: (round: IGameRound) => Promise<void>;
+    hubConnection?: signalR.HubConnection;
+    categoryVotingRejoined?: EventTarget;
     broadcastScores: (scores: { [key: string]: number }) => void;
     endGame: (scores: { [key: string]: number }) => Promise<void>;
     recordAnswer: (playerId: string, team: string, correct: boolean) => void;
@@ -26,6 +28,7 @@ export class HostSignalRClient implements IHostSignalRClient {
     jeffpardyHostController: JeffpardyHostController;
     gameCode: string;
     hostCode: string;
+    readonly categoryVotingRejoined = new EventTarget();
     private unloadHandler: () => void;
 
     constructor(jeffpardyHostController: JeffpardyHostController, gameCode: string, hostCode: string) {
@@ -49,12 +52,12 @@ export class HostSignalRClient implements IHostSignalRClient {
                 console.log("Connection started!");
                 window.addEventListener("unload", this.unloadHandler);
 
-                this.hubConnection.invoke("connectHost", this.gameCode, this.hostCode);
+                return this.connectHost();
             })
             .catch((_err) => console.log("Error while establishing connection :("));
 
         this.hubConnection.onreconnected?.(() => {
-            void this.hubConnection.invoke("connectHost", this.gameCode, this.hostCode);
+            void this.connectHost().catch((err) => console.error(err));
         });
 
         this.hubConnection.on("updateUsers", (teams: TeamDictionary) => {
@@ -75,6 +78,11 @@ export class HostSignalRClient implements IHostSignalRClient {
         });
     }
 
+    private async connectHost() {
+        await this.hubConnection.invoke("connectHost", this.gameCode, this.hostCode);
+        this.categoryVotingRejoined.dispatchEvent(new Event("rejoined"));
+    }
+
     public resetBuzzer = () => {
         this.hubConnection.invoke("resetBuzzer", this.gameCode).catch((err) => console.error(err));
     };
@@ -88,7 +96,7 @@ export class HostSignalRClient implements IHostSignalRClient {
     public startRound = (round: IGameRound) => {
         Logger.debug("HostSignalRClient:showClue");
 
-        this.hubConnection.invoke("startRound", this.gameCode, round).catch((err) => console.error(err));
+        return this.hubConnection.invoke<void>("startRound", this.gameCode, round);
     };
 
     public showClue = (clue: IClue) => {

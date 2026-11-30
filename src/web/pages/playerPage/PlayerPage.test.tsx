@@ -20,6 +20,7 @@ const mockConnection = {
 vi.mock("@microsoft/signalr", () => ({
     HubConnectionBuilder: class {
         withUrl = vi.fn().mockReturnThis();
+        withAutomaticReconnect = vi.fn().mockReturnThis();
         build = vi.fn(() => mockConnection);
     },
 }));

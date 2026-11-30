@@ -7,6 +7,7 @@ export interface IRoundIntermissionProps {
     round: number;
     totalNonFinalRounds: number;
     onStartNewRound: () => void;
+    categoryVoting?: React.ReactNode;
 }
 
 /** Displays the intermission screen between rounds, prompting the host to start the next round or Final Jeffpardy. */
@@ -22,7 +23,7 @@ export class RoundIntermission extends React.Component<IRoundIntermissionProps> 
                         <div className="title">Super</div>
                         <img src="/images/JeffpardyTitle.png" className="intermissionTitle" alt="Jeffpardy" />
                         <p />
-                        <button onClick={onStartNewRound}>Start</button>
+                        {this.props.categoryVoting ?? <button onClick={onStartNewRound}>Start</button>}
                     </>
                 )}
                 {round >= totalNonFinalRounds - 1 && (
