@@ -34,6 +34,7 @@ export interface IClue {
 export interface ICategory {
     archiveId?: string;
     lastPlayed?: string;
+    lastPlayedDate?: string;
     title: string;
     comment: string;
     airDate: string;
@@ -45,6 +46,7 @@ export interface ICategory {
 
 export interface ICategoryMetadata {
     lastPlayed?: string;
+    lastPlayedDate?: string;
     title: string;
     airDate: string;
     season: number;

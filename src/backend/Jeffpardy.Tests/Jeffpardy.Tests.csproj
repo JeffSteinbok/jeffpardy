@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Jeffpardy.csproj" />
+    <ProjectReference Include="../../../tools/RoomHistoryImport/RoomHistoryImport.csproj" />
   </ItemGroup>
 
 </Project>

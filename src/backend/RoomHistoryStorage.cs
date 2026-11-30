@@ -15,9 +15,9 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private async Task EnsurePrivateAsync()
+    private async Task EnsurePrivateAsync(bool createIfMissing = true)
     {
-        if (createContainer)
+        if (createContainer && createIfMissing)
             await container.CreateIfNotExistsAsync(PublicAccessType.None);
         if ((await container.GetPropertiesAsync()).Value.PublicAccess is PublicAccessType.Blob or PublicAccessType.BlobContainer)
             throw new InvalidOperationException("Room history requires a private blob container.");
@@ -65,6 +65,22 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
         await RebuildCategoryIndexAsync(room);
     }
 
+    public async Task<bool> ImportGameAsync(string room, CompletedGame game)
+    {
+        await EnsurePrivateAsync();
+        var blob = container.GetBlobClient($"{RoomPrefix(room)}games/{game.Id:N}.json");
+        if (!await TryWriteAsync(blob, game, null))
+        {
+            var (saved, _) = await ReadAsync<CompletedGame>(blob);
+            if (saved == null || !game.HasSamePlayRecord(saved))
+                return false;
+        }
+
+        // A prior attempt may have written the game and failed to update the index.
+        await RebuildCategoryIndexAsync(room);
+        return true;
+    }
+
     public async Task<bool> CorrectGameAsync(string room, Guid id, Func<CompletedGame, bool> correct)
     {
         await EnsurePrivateAsync();
@@ -80,7 +96,14 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
 
     public async Task<IReadOnlyList<CompletedGame>> GetGamesAsync(string room)
     {
-        await EnsurePrivateAsync();
+        try
+        {
+            await EnsurePrivateAsync(createIfMissing: false);
+        }
+        catch (RequestFailedException ex) when (createContainer && ex.Status == 404)
+        {
+            return [];
+        }
         var games = new List<CompletedGame>();
         await foreach (var item in container.GetBlobsAsync(prefix: $"{RoomPrefix(room)}games/"))
         {
@@ -108,12 +131,13 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
             // Read the version before scanning so another writer's index cannot be replaced by an older scan.
             var (_, etag) = await ReadAsync<Dictionary<string, CategoryHistory>>(blob);
             var games = await GetGamesAsync(room);
-            var index = games.SelectMany(game => game.Clues.Select(clue => (game.Id, Clue: clue)))
+            var index = games.SelectMany(game => game.Clues.Select(clue => (game.Id, game.RecordedPlayDate, Clue: clue)))
                 .GroupBy(entry => entry.Clue.CategoryId)
                 .ToDictionary(group => group.Key, group =>
                 {
                     var ids = group.Select(entry => entry.Id).Distinct().Order().ToArray();
-                    return new CategoryHistory(group.Max(entry => entry.Clue.PlayedAt), ids.Length, ids);
+                    var last = group.OrderByDescending(entry => entry.Clue.PlayedAt).ThenByDescending(entry => entry.Id).First();
+                    return new CategoryHistory(last.Clue.PlayedAt, ids.Length, ids, last.RecordedPlayDate);
                 });
 
             if (await TryWriteAsync(blob, index, etag))

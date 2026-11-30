@@ -10,6 +10,7 @@ import argparse
 import csv
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -75,8 +76,9 @@ def get_game_files(games_folder: str) -> list[str]:
     """Get all .json and .txt game files in the folder (not subfolders)."""
     result = []
     for name in sorted(os.listdir(games_folder)):
-        if name.lower().endswith((".json", ".txt")):
-            result.append(os.path.join(games_folder, name))
+        path = os.path.join(games_folder, name)
+        if name.lower().endswith((".json", ".txt")) and os.path.isfile(path):
+            result.append(path)
     return result
 
 
@@ -174,6 +176,31 @@ def cmd_check(args):
         print("Not added.")
 
 
+def cmd_import_history(args):
+    """Scan saved boards and run the server-compatible history importer."""
+    if args.apply and (not args.server or not args.review):
+        print("Apply requires both --server and --review.", file=sys.stderr)
+        sys.exit(2)
+
+    try:
+        review = Path(args.review).resolve() if args.review else None
+        boards = [
+            path for path in get_game_files(args.games_folder)
+            if review is None or Path(path).resolve() != review
+        ]
+        request = {"boards": boards, "review": str(review) if review else None,
+                   "server": args.server, "apply": args.apply}
+        project = Path(__file__).resolve().parent / "RoomHistoryImport"
+        result = subprocess.run(
+            ["dotnet", "run", "--project", str(project), "--no-launch-profile"],
+            input=json.dumps(request), encoding="utf-8", check=False,
+        )
+    except OSError:
+        print("Could not scan the games folder or start the .NET SDK.", file=sys.stderr)
+        sys.exit(1)
+    sys.exit(result.returncode)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="category_tracker",
@@ -225,6 +252,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="add the game to the CSV without prompting",
     )
     check_parser.set_defaults(func=cmd_check)
+
+    import_parser = subparsers.add_parser(
+        "import-history", help="review or import played clues into main room history",
+    )
+    import_parser.add_argument("--review", help="private JSON review manifest")
+    import_parser.add_argument("--server", help="history server origin for checking existing records")
+    import_parser.add_argument("--apply", action="store_true", help="write confirmed games to the specified server")
+    import_parser.set_defaults(func=cmd_import_history)
 
     return parser
 

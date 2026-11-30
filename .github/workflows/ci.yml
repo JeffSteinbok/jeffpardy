@@ -48,7 +48,7 @@ jobs:
             fi
             sleep 1
           done
-          dotnet test src/backend/Jeffpardy.Tests --no-build --verbosity normal
+          dotnet test src/backend/Jeffpardy.Tests --verbosity normal
 
   frontend:
     name: Frontend Build & Test

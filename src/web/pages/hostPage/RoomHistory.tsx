@@ -33,6 +33,7 @@ interface PlayedClue {
 interface CompletedGame {
     id: string;
     completedAt: string;
+    recordedPlayDate?: string;
     players: Record<string, RoomPlayer>;
     clues: PlayedClue[];
 }
@@ -95,8 +96,10 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
     };
 
     const matchingGames = date
-        ? games.filter(
-              (entry) => new Date(entry.completedAt).toDateString() === new Date(date + "T00:00:00").toDateString()
+        ? games.filter((entry) =>
+              entry.recordedPlayDate
+                  ? entry.recordedPlayDate === date
+                  : new Date(entry.completedAt).toDateString() === new Date(date + "T00:00:00").toDateString()
           )
         : games;
     const game = matchingGames.find((entry) => entry.id === selected);
@@ -175,7 +178,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                                     <option value="">Choose a game</option>
                                     {matchingGames.map((entry) => (
                                         <option key={entry.id} value={entry.id}>
-                                            {new Date(entry.completedAt).toLocaleString()}
+                                            {entry.recordedPlayDate ?? new Date(entry.completedAt).toLocaleString()}
                                         </option>
                                     ))}
                                 </select>
@@ -289,7 +292,9 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                                         <summary>
                                             Round {clue.round + 1} · {clue.category} · {clue.clue}
                                         </summary>
-                                        <p>Played {new Date(clue.playedAt).toLocaleString()}</p>
+                                        <p>
+                                            Played {game.recordedPlayDate ?? new Date(clue.playedAt).toLocaleString()}
+                                        </p>
                                         <ul>
                                             {clue.buzzes.map((buzz, slot) => (
                                                 <li key={slot}>

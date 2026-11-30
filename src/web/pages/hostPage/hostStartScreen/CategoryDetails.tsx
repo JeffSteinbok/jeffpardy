@@ -72,7 +72,11 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                         <div id="viewCategory">
                             <h2 style={{ marginBottom: 0 }}>{this.state.category.title}</h2>
                             {this.state.category.lastPlayed && (
-                                <p>Last played {new Date(this.state.category.lastPlayed).toLocaleDateString()}</p>
+                                <p>
+                                    Last played{" "}
+                                    {this.state.category.lastPlayedDate ??
+                                        new Date(this.state.category.lastPlayed).toLocaleDateString()}
+                                </p>
                             )}
                             {this.state.category.airDate && (
                                 <div className="airDate" style={{ marginTop: "0.2em", marginBottom: "1em" }}>
@@ -158,9 +162,10 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                                             <>
                                                                 {" "}
                                                                 · Last played{" "}
-                                                                {new Date(
-                                                                    categoryMetaData.lastPlayed
-                                                                ).toLocaleDateString()}
+                                                                {categoryMetaData.lastPlayedDate ??
+                                                                    new Date(
+                                                                        categoryMetaData.lastPlayed
+                                                                    ).toLocaleDateString()}
                                                             </>
                                                         )}
                                                     </ListItemText>
