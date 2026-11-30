@@ -43,10 +43,29 @@ Once the user approves the categories, generate the full game JSON. Follow these
 
 - **"clue"** is the statement/answer shown to players. It should be phrased as a statement or description — NOT as a question. Think of it as the "answer" that players must respond to.
 - **"question"** is what the player says in response. This is the correct response, typically a person, place, thing, or phrase. Keep it concise.
-- Clues should be factually accurate. Do not invent fake facts.
+- Ground each clue in a specific, verifiable fact. Check uncertain facts against reliable sources and replace clues you cannot verify. For personal trivia, use facts supplied or confirmed by the user.
+- Give enough context for one intended response. Try to answer the clue without looking at the response, then ask whether another plausible answer also fits. Add a distinguishing detail if it does.
+- Avoid giving away the response through its wording, a close variant, or an accidental hint from a different clue. Honor wordplay constraints literally and make the requested response type clear.
 - Clues should progress in difficulty from clue 1 (easiest) to clue 5 (hardest) within each category.
 - Super Jeffpardy Round clues should generally be harder than Jeffpardy Round clues.
 - Write clues in an engaging, Jeopardy-like style — informative, sometimes witty, with helpful context clues embedded in the phrasing.
+
+### Clue Examples
+
+| Issue | First draft | Revised clue | Response |
+| --- | --- | --- | --- |
+| Multiple answers fit | This planet has rings. | This ringed planet is sixth from the Sun. | Saturn |
+| Wording gives away the response | A plant's photosynthetic cells use this process to make sugars. | Plants use sunlight to turn water and carbon dioxide into sugars through this process. | Photosynthesis |
+| Too obscure for an opening clue in SPACE | Clyde Tombaugh found this world by comparing photographic plates at Lowell Observatory. | Once counted as the ninth planet, this world was reclassified as a dwarf planet in 2006. | Pluto |
+
+Use familiar facts for lower values. At higher values, ask for less familiar knowledge with enough context to reason toward the response. Match the difficulty to the group, including when a category covers a niche interest. Give Final Jeffpardy a clear scope and enough independent hints for teams to work through during the timer. Draft Final Jeffpardy so a team can start with a familiar anchor and use a second detail to rule out its closest alternative.
+
+### Review Before Delivery
+
+1. Check every clue against its response and category. Verify unusual names, dates, quotations, records, and superlatives. Read each clue aloud and revise awkward phrasing.
+2. Check that every clue points to one response, with reasonable variants of that response accepted. Review Final Jeffpardy separately for ambiguity and a fair path to the answer.
+3. Compare neighboring clues for difficulty, then compare the two rounds against the requested difficulty. Check across both rounds and Final Jeffpardy for repeated facts or responses, including aliases, and for clues that reveal another clue’s response. Revise any collisions and recheck the affected clues.
+4. Parse the generated JSON and check the round IDs, six categories per round, five clues per category, and one Final Jeffpardy clue. Keep source notes and editorial feedback outside the game JSON.
 
 ### Field Rules
 
@@ -56,7 +75,7 @@ Once the user approves the categories, generate the full game JSON. Follow these
 
 ### JSON Format
 
-The output must be valid JSON matching this exact schema:
+The example below shows the field names and nesting. In the delivered JSON, populate both rounds with all six categories and use no comments or placeholders.
 
 ```json
 {
@@ -80,9 +99,7 @@ The output must be valid JSON matching this exact schema:
         },
         {
             "id": 1,
-            "categories": [
-                // 6 more categories for Super Jeffpardy Round
-            ]
+            "categories": []
         }
     ],
     "finalJeffpardyCategory": {
