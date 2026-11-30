@@ -296,9 +296,10 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                         }}
                         jeffpardyHostController={this.jeffpardyHostController}
                         onEnterLobby={() => {
-                            this.setState({
-                                viewMode: HostPageViewMode.Lobby,
-                            });
+                            void this.jeffpardyHostController.registerRoomGame().then(
+                                () => this.setState({ viewMode: HostPageViewMode.Lobby }),
+                                () => alert("Could not prepare room history. Please try entering the lobby again.")
+                            );
                         }}
                     />
                 )}

@@ -1,0 +1,36 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Jeffpardy;
+
+public record RoomPlayer(Guid Id, string Name);
+public record PlayedBuzz(string PlayerId, string Team, int Milliseconds, bool Won, int Window = 0);
+public record AnswerRuling(string PlayerId, string Team, bool? Correct);
+public record PlayedClue(
+    int Round, string CategoryId, string Category, string ClueId, string Clue, DateTimeOffset PlayedAt,
+    List<PlayedBuzz> Buzzes, List<AnswerRuling> Rulings);
+public record CompletedGame(
+    Guid Id, DateTimeOffset CompletedAt, Dictionary<string, RoomPlayer> Players, List<PlayedClue> Clues);
+public record CategoryHistory(DateTimeOffset LastPlayed, int Count, Guid[] GameIds);
+
+internal static class HistoryIdentity
+{
+    public const string MainRoom = "main";
+
+    public static string Archive(int season, string fileName, int index) => $"archive:{season}/{fileName}/{index}";
+
+    public static string CategoryId(Category category) => category.ArchiveId ??
+        $"custom:{Hash(string.Join(" ", category.Clues.Select(ClueId).Order(StringComparer.Ordinal)))}";
+
+    public static string ClueId(CategoryClue clue) =>
+        Hash(System.Text.Json.JsonSerializer.Serialize(new[] { Normalize(clue.Clue), Normalize(clue.Question) }));
+
+    private static string Normalize(string text) =>
+        Regex.Replace((text ?? "").Normalize(NormalizationForm.FormKC).Trim(), @"\s+", " ").ToUpperInvariant();
+
+    private static string Hash(string text) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+}

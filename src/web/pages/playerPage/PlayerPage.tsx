@@ -72,6 +72,22 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
 
     teamTemp: string = "";
     nameTemp: string = "";
+    selectedRosterId: string = "";
+    roomRoster: { id: string; name: string }[] = [];
+
+    private loadRoster(gameCode: string) {
+        this.roomRoster = [];
+        this.selectedRosterId = "";
+        void fetch("/api/RoomHistory/Lobby/" + encodeURIComponent(gameCode) + "/Roster")
+            .then((response) => (response.ok ? response.json() : []))
+            .then((roster) => {
+                if (this.state.gameCode === gameCode) {
+                    this.roomRoster = roster;
+                    this.forceUpdate();
+                }
+            })
+            .catch(() => {});
+    }
     joinedViaHashCode: boolean = false;
     isReconnecting: boolean = false;
     hiddenAt: number = 0;
@@ -365,27 +381,39 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerPlayer = () => {
-        if (this.nameTemp == "" || this.teamTemp == "") {
+        const rosterPlayer = this.roomRoster.find((player) => player.id === this.selectedRosterId);
+        if ((!rosterPlayer && this.nameTemp == "") || this.teamTemp == "") {
             this.showToast("Please fill in a team name and player name.");
             return;
         }
 
         this.setState(
             {
-                name: this.nameTemp,
+                name: rosterPlayer?.name ?? this.nameTemp,
                 team: this.teamTemp,
                 playerPageState: PlayerPageState.Buzzer,
             },
             () => {
-                this.state.hubConnection
-                    .invoke(
-                        "connectPlayer",
-                        this.state.gameCode,
-                        this.teamTemp,
-                        this.nameTemp,
-                        this.getPlayerId(this.state.gameCode)
-                    )
-                    .catch((err) => console.error(err));
+                const playerId = this.getPlayerId(this.state.gameCode);
+                const join = rosterPlayer
+                    ? this.state.hubConnection.invoke(
+                          "connectRosterPlayer",
+                          this.state.gameCode,
+                          this.teamTemp,
+                          rosterPlayer.id,
+                          playerId
+                      )
+                    : this.state.hubConnection.invoke(
+                          "connectPlayer",
+                          this.state.gameCode,
+                          this.teamTemp,
+                          this.nameTemp,
+                          playerId
+                      );
+                void join.catch(() => {
+                    this.showToast("Could not join. Choose a player and try again.");
+                    this.setState({ playerPageState: PlayerPageState.Lobby });
+                });
             }
         );
     };
@@ -400,10 +428,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             .invoke("connectPlayerLobby", this.gameCodeTemp)
             .then(() => {
                 window.location.hash = this.gameCodeTemp.toUpperCase();
-                this.setState({
-                    gameCode: this.gameCodeTemp.toUpperCase(),
-                    playerPageState: PlayerPageState.Lobby,
-                });
+                this.setState(
+                    {
+                        gameCode: this.gameCodeTemp.toUpperCase(),
+                        playerPageState: PlayerPageState.Lobby,
+                    },
+                    () => this.loadRoster(this.state.gameCode)
+                );
             })
             .catch((err) => console.error(err));
     };
@@ -628,15 +659,36 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                             </datalist>
 
                                             <p />
-                                            <div>Player Name</div>
-                                            <input
-                                                type="text"
-                                                maxLength={25}
-                                                aria-label="Player name"
-                                                onChange={(e) => {
-                                                    this.nameTemp = e.target.value;
-                                                }}
-                                            />
+                                            {this.roomRoster.length > 0 && (
+                                                <label>
+                                                    Saved player{" "}
+                                                    <select
+                                                        value={this.selectedRosterId}
+                                                        onChange={(event) => {
+                                                            this.selectedRosterId = event.target.value;
+                                                            this.forceUpdate();
+                                                        }}
+                                                    >
+                                                        <option value="">Play as a guest</option>
+                                                        {this.roomRoster.map((player) => (
+                                                            <option key={player.id} value={player.id}>
+                                                                {player.name}
+                                                            </option>
+                                                        ))}
+                                                    </select>
+                                                </label>
+                                            )}
+                                            {!this.selectedRosterId && <div>Player Name</div>}
+                                            {!this.selectedRosterId && (
+                                                <input
+                                                    type="text"
+                                                    maxLength={25}
+                                                    aria-label="Player name"
+                                                    onChange={(e) => {
+                                                        this.nameTemp = e.target.value;
+                                                    }}
+                                                />
+                                            )}
                                             <p />
                                             <button type="submit">Start</button>
                                         </form>

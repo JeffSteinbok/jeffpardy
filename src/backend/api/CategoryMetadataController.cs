@@ -13,12 +13,31 @@ namespace Jeffpardy
     {
         private readonly ISeasonManifestCache _cache;
 
-        public CategoryMetadataController(ISeasonManifestCache cache)
+        private readonly RoomHistoryStorage _history;
+
+        public CategoryMetadataController(ISeasonManifestCache cache, RoomHistoryStorage history = null)
         {
             _cache = cache;
+            _history = history;
         }
 
         [Route("Search/{roundDescriptor}/{searchTerm}")]
+        public async Task<CategoryMetadata[]> SearchWithHistory(RoundDescriptor roundDescriptor, string searchTerm)
+        {
+            var results = Search(roundDescriptor, searchTerm);
+            if (_history?.Enabled == true && results.Length > 0)
+            {
+                var index = await _history.GetCategoryIndexAsync(HistoryIdentity.MainRoom);
+                foreach (var result in results)
+                {
+                    if (index.TryGetValue(HistoryIdentity.Archive(result.Season, result.FileName, result.Index), out var played))
+                        result.LastPlayed = played.LastPlayed;
+                }
+            }
+            return results;
+        }
+
+        [NonAction]
         public CategoryMetadata[] Search(RoundDescriptor roundDescriptor, string searchTerm)
         {
             IReadOnlyList<ManifestCategory> categoryList = null;

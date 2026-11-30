@@ -63,11 +63,18 @@ namespace Jeffpardy.Hubs
             }
         }
 
+        public Task ConnectRosterPlayer(string gameCode, string team, Guid rosterId, string playerId) =>
+            gameCache.ConnectRosterPlayerAsync(Context.ConnectionId, gameCode, team, rosterId, playerId);
+
+        public void RecordAnswer(string gameCode, string playerId, string team, bool correct) =>
+            gameCache.RecordAnswer(gameCode, Context.ConnectionId, playerId, team, correct);
+
         public async Task ResetBuzzer(string gameCode)
         {
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await this.gameCache.ResetBuzzerAsync(gameCode);
             }
             catch (Exception ex)
@@ -81,6 +88,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await this.gameCache.ActivateBuzzerAsync(gameCode);
             }
             catch (Exception ex)
@@ -107,6 +115,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.StartRoundAsync(gameCode, round);
             }
             catch (Exception ex)
@@ -120,6 +129,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.ShowClueAsync(gameCode, clue);
             }
             catch (Exception ex)
@@ -133,6 +143,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.BroadcastScoresAsync(gameCode, scores);
             }
             catch (Exception ex)
@@ -146,11 +157,14 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.EndGameAsync(gameCode, scores);
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error in EndGame for game {GameCode}", gameCode);
+                if (!string.IsNullOrEmpty(gameCode) && gameCache.HasHistory(gameCode))
+                    throw new HubException("Could not save the completed game. Retry saving.");
             }
         }
 
@@ -158,6 +172,7 @@ namespace Jeffpardy.Hubs
         {
             try {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.StartFinalJeffpardyAsync(gameCode, scores);
             }
             catch (Exception ex)
@@ -209,6 +224,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.ShowFinalJeffpardyClueAsync(gameCode);
             }
             catch (Exception ex)
@@ -222,6 +238,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
+                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.EndFinalJeffpardyAsync(gameCode);
             }
             catch (Exception ex)

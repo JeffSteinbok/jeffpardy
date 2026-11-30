@@ -1,3 +1,5 @@
+using Azure.Identity;
+using Azure.Storage.Blobs;
 using System;
 using System.IO;
 using Jeffpardy;
@@ -27,7 +29,7 @@ if (builder.Environment.IsDevelopment())
     // Set DevMode before AzureBlobCategoryLoader.Instance is accessed,
     // so the singleton constructor uses the connection string instead of DefaultAzureCredential.
     AzureBlobCategoryLoader.DevMode = true;
-    AzureBlobCategoryLoader.DevConnectionString = builder.Configuration["BlobConnectionString"];
+    AzureBlobCategoryLoader.DevConnectionString = builder.Configuration["BlobConnectionString"] ?? "UseDevelopmentStorage=true";
 }
 
 builder.Services.AddRazorPages();
@@ -35,6 +37,18 @@ builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<ISeasonManifestCache>(SeasonManifestCache.Instance);
 builder.Services.AddSingleton<ICategoryLoader>(AzureBlobCategoryLoader.Instance);
+builder.Services.AddSingleton(services =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    if (!config.GetValue<bool>("StatsStorage:Enabled"))
+        return new RoomHistoryStorage(null);
+    var development = services.GetRequiredService<IHostEnvironment>().IsDevelopment();
+    var connection = config["StatsStorage:ConnectionString"] ?? (development ? "UseDevelopmentStorage=true" : null);
+    var storage = !string.IsNullOrWhiteSpace(connection)
+        ? new BlobServiceClient(connection)
+        : new BlobServiceClient(new Uri("https://jeffpardy.blob.core.windows.net"), new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned));
+    return new RoomHistoryStorage(storage.GetBlobContainerClient("room-stats"), createContainer: development);
+});
 builder.Services.AddSingleton<GameCache>();
 builder.Services.AddScoped<AccessCodeFilter>();
 

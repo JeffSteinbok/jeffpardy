@@ -11,6 +11,7 @@ export interface IFinalJeffpardyTallyProps {
     teams: TeamDictionary;
     wagers: FinalJeffpardyWagerDictionary;
     answers: FinalJeffpardyAnswerDictionary;
+    onRuling?: (team: string, correct: boolean) => void;
     onScoreChange: (team: ITeam, newScore: number) => void;
     onBroadcastScores: () => void;
     onTallyCompleted: () => void;
@@ -149,6 +150,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
         }
         const teamObject: ITeam = this.props.teams[tallyTeam.name];
         tallyTeam.isCorrect = isCorrect;
+        this.props.onRuling?.(tallyTeam.name, isCorrect);
 
         let adjustment: number = maxWager;
         if (!isCorrect) {

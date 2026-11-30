@@ -5,6 +5,7 @@ export interface IPlayer {
     team: string;
     name: string;
     connectionId: string;
+    playerId?: string;
 }
 
 export interface ITeam {
@@ -31,6 +32,8 @@ export interface IClue {
 }
 
 export interface ICategory {
+    archiveId?: string;
+    lastPlayed?: string;
     title: string;
     comment: string;
     airDate: string;
@@ -41,6 +44,7 @@ export interface ICategory {
 }
 
 export interface ICategoryMetadata {
+    lastPlayed?: string;
     title: string;
     airDate: string;
     season: number;

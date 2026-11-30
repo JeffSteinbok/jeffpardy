@@ -81,6 +81,7 @@ namespace Jeffpardy
                 ret = JsonConvert.DeserializeObject<CategoryCollection>(sr.ReadToEnd()).Categories[index];
             }
 
+            ret.ArchiveId = HistoryIdentity.Archive(season, fileName, index);
             return ret;
         }
     }

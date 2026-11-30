@@ -31,3 +31,6 @@ msbuild.wrn
 # Visual Studio
 .vs/
 *.pubxml
+
+# Local Blob emulator data
+/.azurite/
