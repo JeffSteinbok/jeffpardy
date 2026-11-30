@@ -41,7 +41,7 @@ export interface IHostPageState {
 
 export interface IHostPage {
     setViewMode: (viewMode: HostPageViewMode) => void;
-    startNewRound: () => void;
+    startNewRound: (serverAlreadyStarted?: boolean) => void;
     startIntermission: () => void;
     startFinalJeffpardy: () => void;
     onGameDataLoaded: (gameData: IGameData) => void;
@@ -192,7 +192,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
         this.jeffpardyHostController.startRound(this.state.gameData.rounds[0]);
     };
 
-    public startNewRound = () => {
+    public startNewRound = (serverAlreadyStarted = false) => {
         this.jeffpardyHostController.controllingTeamChange(this.getLowestScoringTeam(this.state.teams));
         this.jeffpardyHostController.scoreboard.clearControl();
 
@@ -201,7 +201,8 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
             categories: this.state.gameData.rounds[this.state.round + 1].categories,
         });
 
-        this.jeffpardyHostController.startRound(this.state.gameData.rounds[this.state.round + 1]);
+        if (!serverAlreadyStarted)
+            this.jeffpardyHostController.startRound(this.state.gameData.rounds[this.state.round + 1]);
     };
 
     public startIntermission = () => {};
@@ -328,6 +329,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                         <div className="middleSection">
                             <div id="pageContent" className="pageContent">
                                 <JeffpardyBoard
+                                    gameCode={this.gameCode}
                                     jeffpardyHostController={this.jeffpardyHostController}
                                     categories={this.state.categories}
                                     round={this.state.round}

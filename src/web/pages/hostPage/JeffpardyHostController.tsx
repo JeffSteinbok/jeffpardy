@@ -456,7 +456,7 @@ export class JeffpardyHostController {
     // This is ugly; the controller should have the GameData and send it to the
     // host page rather than the host sending it back up here.
     public startRound(round: IGameRound) {
-        this.hostSignalRClient.startRound(round);
+        void this.hostSignalRClient.startRound(round).catch((err) => console.error(err));
     }
 
     public endRound() {
@@ -483,8 +483,8 @@ export class JeffpardyHostController {
         this.scoreboard.onStartNormalRound();
     };
 
-    public startNewRound = () => {
-        this.hostPage.startNewRound();
+    public startNewRound = (serverAlreadyStarted = false) => {
+        this.hostPage.startNewRound(serverAlreadyStarted);
         this.scoreboard.onStartCategoryReveal();
     };
 

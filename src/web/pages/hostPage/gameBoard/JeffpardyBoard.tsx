@@ -15,6 +15,7 @@ import { GameBoardGrid } from "./GameBoardGrid";
 import { CategoryReveal } from "./CategoryReveal";
 import { DailyDoubleReveal } from "./DailyDoubleReveal";
 import { ClueDisplay } from "./ClueDisplay";
+import { HostCategoryVoting } from "../HostCategoryVoting";
 import { RoundIntermission } from "./RoundIntermission";
 import { EndGame } from "./EndGame";
 import { sanitizeHtml } from "../../../utilities/sanitize";
@@ -33,6 +34,7 @@ export enum JeopardyBoardView {
 }
 
 export interface IJeffpardyBoardProps {
+    gameCode?: string;
     jeffpardyHostController: JeffpardyHostController;
     round: number;
     categories: ICategory[];
@@ -65,6 +67,7 @@ export interface IJeffpardyBoard {
     startTimer: () => void;
     stopTimer: () => void;
     endRound: () => void;
+    startNewRound: () => void;
     advanceCategoryReveal: () => void;
     showFinalJeffpardyClue: () => void;
     startFinalJeffpardyTimer: () => void;
@@ -76,6 +79,9 @@ export class JeffpardyBoard
     implements IJeffpardyBoard
 {
     private categories: ICategory = null;
+    private categoryVotingBlocksRound = false;
+    private votedRoundReady = false;
+    private startingVotedRound = false;
     private timerHandle: ReturnType<typeof setInterval>;
     private timerDurationInSeconds: number;
     private timerRemainingDurationInSeconds: number;
@@ -286,10 +292,55 @@ export class JeffpardyBoard
     };
 
     public startNewRound = () => {
+        if (this.categoryVotingBlocksRound || this.startingVotedRound) return;
+        if (this.votedRoundReady) {
+            this.startingVotedRound = true;
+            const controller = this.props.jeffpardyHostController;
+            const round = controller.gameData.rounds[this.props.round + 1];
+            void controller.hostSignalRClient
+                .startRound(round)
+                .then(() => {
+                    this.votedRoundReady = false;
+                    this.advanceRound(true);
+                })
+                .catch(() => alert("Could not start the voted round. Reconnect and try again."))
+                .finally(() => {
+                    this.startingVotedRound = false;
+                });
+            return;
+        }
+        this.advanceRound();
+    };
+
+    private setCategoryVotingRoundBlocked = (blocked: boolean) => {
+        this.categoryVotingBlocksRound = blocked;
+    };
+
+    private applyCategoryPollWinners = (winners: ICategory[]) => {
+        const round = this.props.jeffpardyHostController.gameData.rounds[this.props.round + 1];
+        round.categories = round.categories.map((category, index) => {
+            const winner = winners[index];
+            if (!winner) return category;
+            return {
+                ...winner,
+                hasDailyDouble: category.hasDailyDouble,
+                isAsked: category.isAsked,
+                clues: winner.clues.map((clue, clueIndex) => ({
+                    ...clue,
+                    value: category.clues[clueIndex]?.value ?? (clueIndex + 1) * 100 * (round.id + 1),
+                    isAsked: category.clues[clueIndex]?.isAsked ?? false,
+                    isDailyDouble: category.clues[clueIndex]?.isDailyDouble ?? false,
+                })),
+            };
+        });
+        this.votedRoundReady = true;
+    };
+
+    private advanceRound = (serverAlreadyStarted = false) => {
         const numRounds: number = this.props.jeffpardyHostController.gameData.rounds.length;
 
         if (this.props.round < numRounds - 1) {
-            this.props.jeffpardyHostController.startNewRound();
+            this.props.jeffpardyHostController.startNewRound(serverAlreadyStarted);
             if (Debug.IsFlagSet(DebugFlags.SkipCategoryReveal)) {
                 this.setState({
                     jeopardyBoardView: JeopardyBoardView.Board,
@@ -507,6 +558,21 @@ export class JeffpardyBoard
                                 round={this.props.round}
                                 totalNonFinalRounds={this.props.jeffpardyHostController.gameData.rounds.length}
                                 onStartNewRound={this.startNewRound}
+                                categoryVoting={
+                                    this.props.round === 0 &&
+                                    this.props.jeffpardyHostController.gameData.rounds[1]?.categories.length >= 2 &&
+                                    this.props.jeffpardyHostController.gameData.rounds[1]?.categories.length <= 6 &&
+                                    this.props.gameCode ? (
+                                        <HostCategoryVoting
+                                            controller={this.props.jeffpardyHostController}
+                                            gameCode={this.props.gameCode}
+                                            round={this.props.jeffpardyHostController.gameData.rounds[1]}
+                                            onStartRound={this.startNewRound}
+                                            setRoundBlocked={this.setCategoryVotingRoundBlocked}
+                                            onWinners={this.applyCategoryPollWinners}
+                                        />
+                                    ) : undefined
+                                }
                             />
                         )}
                         {/* Final views share a wrapper; "revealing"/"settling" CSS classes

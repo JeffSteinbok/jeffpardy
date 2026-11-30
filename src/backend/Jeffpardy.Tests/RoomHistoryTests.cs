@@ -192,6 +192,43 @@ public class RoomHistoryTests
         }
     }
 
+    [AzuriteFact]
+    public async Task CategoryPollExcludesRoomHistoryUnlessTheHostExplicitlyAllowsReuse()
+    {
+        var container = new BlobServiceClient("UseDevelopmentStorage=true")
+            .GetBlobContainerClient("room-stats-vote-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container, createContainer: true);
+        var hub = new Mock<IHubContext<GameHub>> { DefaultValue = DefaultValue.Mock };
+        var games = new GameCache(hub.Object, storage);
+        var request = GameCategoryVotingTests.Request();
+        request.Candidates[0].ArchiveId = "archive:1/example.json/0";
+        var now = DateTimeOffset.UtcNow;
+        try
+        {
+            await storage.SaveGameAsync("main", new CompletedGame(Guid.NewGuid(), now, [],
+                request.Candidates.Take(2).Select(category =>
+                    new PlayedClue(0, HistoryIdentity.CategoryId(category), category.Title,
+                        HistoryIdentity.ClueId(category, 0), category.Clues[0].Clue, now, [], [])).ToList()));
+            await games.ConnectHostAsync("host", "GAME", "SECRET");
+            games.RegisterHistoryGame("GAME", "SECRET");
+            await games.StartRoundAsync("GAME", new GameRound { Id = 0, Categories = [] }, "host");
+
+            var error = await Assert.ThrowsAsync<HubException>(() => games.OpenCategoryPollAsync("GAME", "host", 1, request));
+            Assert.Contains("Alpha", error.Message);
+            Assert.Contains("Beta", error.Message);
+            Assert.Null(games.GetCategoryPoll("GAME", "host", 1).Poll);
+
+            var poll = await games.OpenCategoryPollAsync("GAME", "host", 1, request with { AllowHistoryReuse = true });
+            Assert.True(poll.Poll.AllowHistoryReuse);
+            Assert.Equal(4, poll.Poll.Options.Length);
+            Assert.Null(games.GetCategoryPoll("GAME", "host", 2).Poll);
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
     private sealed class AzuriteFactAttribute : FactAttribute
     {
         public AzuriteFactAttribute()

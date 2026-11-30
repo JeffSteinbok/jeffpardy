@@ -12,7 +12,7 @@ namespace Jeffpardy
     /// Represents a game in progress.  
     /// Operations on this class may cause side-effects such as outgoing SignalR calls to other clients.
     /// </summary>
-    class Game : IDisposable
+    partial class Game : IDisposable
     {
         private readonly object _lock = new();
         /// <summary>
@@ -207,8 +207,9 @@ namespace Jeffpardy
 
         readonly Timer buzzerWindowTimer;
 
-        public Game(IHubContext<GameHub> buzzerHubContext, string gameCode, string hostCode)
+        public Game(IHubContext<GameHub> buzzerHubContext, string gameCode, string hostCode, TimeProvider pollClock = null)
         {
+            this.pollClock = pollClock ?? TimeProvider.System;
             this.GameCode = gameCode;
             this.HostCode = hostCode;
             this.hostGroupName = gameCode + "-HOST";
@@ -567,10 +568,22 @@ namespace Jeffpardy
             }
         }
 
-        public async Task StartRoundAsync(GameRound round)
+        public async Task StartRoundAsync(GameRound round, string connectionId = null)
         {
+            bool clearPoll;
             lock (_lock)
             {
+                clearPoll = categoryPoll != null;
+                if (clearPoll)
+                {
+                    RequirePollHost(connectionId);
+                    if (!categoryPoll.MatchesRound(round))
+                        throw new HubException("Confirm the category poll and start with the winning categories, or cancel the poll.");
+                }
+                if (connectionId != null && RoomId != null && !hostConnections.Contains(connectionId))
+                    return;
+
+                categoryPoll = null;
                 if (!this.gameStarted)
                 {
                     this.gameStarted = true;
@@ -590,6 +603,7 @@ namespace Jeffpardy
             }
 
             await gameHubContext.Clients.Groups(this.hostGroupName).SendAsync("startRound", round);
+            if (clearPoll) await NotifyCategoryPollAsync();
         }
 
         public async Task ShowClueAsync(CategoryClue clue)
@@ -640,18 +654,24 @@ namespace Jeffpardy
 
         public async Task EndGameAsync(Dictionary<string, int> scores)
         {
+            bool clearPoll;
             lock (_lock)
             {
+                clearPoll = categoryPoll != null;
+                categoryPoll = null;
                 this.currentPhase = GamePhase.GameOver;
                 this.latestScores = new Dictionary<string, int>(scores);
             }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("endGame", scores);
+            if (clearPoll) await NotifyCategoryPollAsync();
         }
 
         public async Task StartFinalJeffpardyAsync(Dictionary<string, int> scores)
         {
             lock (_lock)
             {
+                if (categoryPoll != null)
+                    throw new HubException("Finish the category poll before advancing the game.");
                 this.currentPhase = GamePhase.FinalJeffpardyWager;
                 this.latestScores = new Dictionary<string, int>(scores);
             }
