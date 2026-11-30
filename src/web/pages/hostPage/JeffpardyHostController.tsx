@@ -52,12 +52,14 @@ export class JeffpardyHostController {
 
     private static readonly ACCESS_CODE_COOKIE = "jeffpardy_access_code";
 
-    constructor(gameCode: string, hostCode: string) {
+    historyId: string = null;
+
+    constructor(private gameCode: string, private hostCode: string) {
         this.hostSignalRClient = new HostSignalRClient(this, gameCode, hostCode);
         this.accessCode = this.getStoredAccessCode();
     }
 
-    private getAccessCodeHeaders(): Record<string, string> {
+    public getAccessCodeHeaders(): Record<string, string> {
         return { "X-Access-Code": this.accessCode ?? "" };
     }
 
@@ -98,6 +100,38 @@ export class JeffpardyHostController {
             },
         };
         wsam.executePostApi(context, { code: code });
+    }
+
+    public async registerRoomGame() {
+        if (!this.hasStoredAccessCode()) return;
+        const response = await fetch("/api/RoomHistory/Enabled");
+        if (!response.ok) throw new Error("Could not check room history settings.");
+        if (!(await response.json()).enabled) return;
+        const registration = await fetch("/api/RoomHistory/Register", {
+            method: "POST",
+            headers: { ...this.getAccessCodeHeaders(), "Content-Type": "application/json" },
+            body: JSON.stringify({ gameCode: this.gameCode, hostCode: this.hostCode }),
+        });
+        if (!registration.ok) throw new Error("Could not register this game with the room.");
+        this.historyId = (await registration.json()).id;
+    }
+
+    public categoryExclusions(roundToReplace?: number): string {
+        const categories = this.gameData.rounds
+            .filter((round) => round.id !== roundToReplace)
+            .flatMap((round) => round.categories);
+        categories.push(this.gameData.finalJeffpardyCategory);
+        const params = new URLSearchParams();
+        categories.forEach((category) => {
+            if (category?.archiveId) params.append("exclude", category.archiveId);
+        });
+        return "?" + params.toString();
+    }
+
+    public recordAnswer(player: IPlayer, team: string, correct: boolean) {
+        if (this.historyId) {
+            this.hostSignalRClient.recordAnswer(player?.playerId ?? player?.connectionId ?? null, team, correct);
+        }
     }
 
     public loadGameData() {
@@ -146,7 +180,7 @@ export class JeffpardyHostController {
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             const context: IApiExecutionContext = {
-                apiName: "/api/Categories/RandomCategory/" + roundDescriptor,
+                apiName: "/api/Categories/RandomCategory/" + roundDescriptor + this.categoryExclusions(),
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategory) => {
@@ -209,11 +243,11 @@ export class JeffpardyHostController {
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             const context: IApiExecutionContext = {
-                apiName: "/api/Categories/GameData",
+                apiName: "/api/Categories/RandomRound/" + updateRoundId + this.categoryExclusions(),
                 json: true,
                 headers: this.getAccessCodeHeaders(),
-                success: (results: IGameData) => {
-                    this.gameData.rounds[updateRoundId] = results.rounds[updateRoundId];
+                success: (results: IGameRound) => {
+                    this.gameData.rounds[updateRoundId] = results;
                     this.onGameDataLoaded(this.gameData);
                 },
                 error: null,
@@ -351,7 +385,7 @@ export class JeffpardyHostController {
         Object.keys(this.teams).forEach((teamName) => {
             scores[teamName] = this.teams[teamName].score;
         });
-        this.hostSignalRClient.endGame(scores);
+        return this.hostSignalRClient.endGame(scores);
     };
 
     public submitWager(user: IPlayer, wager: number) {
@@ -405,8 +439,17 @@ export class JeffpardyHostController {
         this.hostPage.onControllingTeamChange(team);
     }
 
-    public showClue(clue: IClue) {
-        this.hostSignalRClient.showClue(clue);
+    public showClue(clue: IClue, category?: ICategory) {
+        const round = category && this.gameData?.rounds.find((entry) => entry.categories.includes(category));
+        const payload =
+            this.historyId && round
+                ? {
+                      ...clue,
+                      historyCategoryIndex: round.categories.indexOf(category),
+                      historyClueIndex: category.clues.indexOf(clue),
+                  }
+                : clue;
+        this.hostSignalRClient.showClue(payload);
         this.scoreboard.onClueShown(clue);
     }
 
@@ -478,7 +521,8 @@ export class JeffpardyHostController {
     };
 
     public showFinalJeffpardyClue = (clue: IClue) => {
-        this.hostSignalRClient.showClue(clue);
+        const payload = this.historyId ? { ...clue, finalHistoryCategory: this.gameData.finalJeffpardyCategory } : clue;
+        this.hostSignalRClient.showClue(payload);
         this.hostSignalRClient.showFinalJeffpardyClue();
     };
 

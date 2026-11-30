@@ -13,7 +13,8 @@ export interface IHostSignalRClient {
     showClue: (clue: IClue) => void;
     startRound: (round: IGameRound) => void;
     broadcastScores: (scores: { [key: string]: number }) => void;
-    endGame: (scores: { [key: string]: number }) => void;
+    endGame: (scores: { [key: string]: number }) => Promise<void>;
+    recordAnswer: (playerId: string, team: string, correct: boolean) => void;
     startFinalJeffpardy: (scores: { [key: string]: number }) => void;
     showFinalJeffpardyClue: () => void;
     endFinalJeffpardy: () => void;
@@ -51,6 +52,10 @@ export class HostSignalRClient implements IHostSignalRClient {
                 this.hubConnection.invoke("connectHost", this.gameCode, this.hostCode);
             })
             .catch((_err) => console.log("Error while establishing connection :("));
+
+        this.hubConnection.onreconnected?.(() => {
+            void this.hubConnection.invoke("connectHost", this.gameCode, this.hostCode);
+        });
 
         this.hubConnection.on("updateUsers", (teams: TeamDictionary) => {
             Logger.debug("HostSignalRClient:on updateUsers", teams);
@@ -101,7 +106,13 @@ export class HostSignalRClient implements IHostSignalRClient {
     public endGame = (scores: { [key: string]: number }) => {
         Logger.debug("HostSignalRClient:endGame", scores);
 
-        this.hubConnection.invoke("endGame", this.gameCode, scores).catch((err) => console.error(err));
+        return this.hubConnection.invoke<void>("endGame", this.gameCode, scores);
+    };
+
+    public recordAnswer = (playerId: string, team: string, correct: boolean) => {
+        void this.hubConnection.invoke("recordAnswer", this.gameCode, playerId, team, correct).catch(() => {
+            alert("Could not save the ruling. You can correct it in Room history after the game.");
+        });
     };
 
     public startFinalJeffpardy = (scores: { [key: string]: number }) => {

@@ -169,3 +169,38 @@ Example: `https://localhost:5001/api/Categories/GameData?accessCode=buzzer123`
 If no `AccessCode` is configured on the server, only an empty string will be accepted (the header/param must still be present).
 
 On the host page, the access code is stored in a session cookie so it persists across page refreshes until the browser is closed.
+
+### Room history and roster with Azurite
+
+Room history is disabled by default. To test it locally, run Azurite in a separate terminal from the repository root with Node.js installed:
+
+```sh
+npx --yes --package azurite@3.38.0 azurite-blob --silent --location .azurite
+```
+
+The emulator preserves data under the gitignored `.azurite/` directory. Start the web app with a development profile and independently enable the stats container:
+
+```sh
+StatsStorage__Enabled=true StatsStorage__ConnectionString=UseDevelopmentStorage=true \
+  dotnet run --project src/backend
+```
+
+Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. Add saved players from **Room history and roster** before sharing the game code. The postgame **Postgame stats** button opens the saved game once it finishes writing. Category and stats storage have separate connection settings.
+
+The backend uses the Azure Blob SDK with the same layout in both environments:
+
+| Blob under `room-stats/rooms/main/` | Contents |
+| --- | --- |
+| `games/{game-id}.json` | Completed game, played clues, buzzes, rulings and player attribution |
+| `roster.json` | Saved players keyed by stable ID |
+| `category-index.json` | Derived last-played dates, completed-game counts and game IDs |
+
+The host can correct player attribution and rulings in a saved game. Hosts may intentionally reuse an archive category from manual search. Random draws require sufficient unused categories and return a conflict when the pool is exhausted.
+
+To exercise the emulator integration tests, leave Azurite running and use:
+
+```sh
+JEFFPARDY_TEST_STATS_STORAGE=UseDevelopmentStorage=true dotnet test src/backend/Jeffpardy.Tests
+```
+
+For historical imports, use the host-authenticated `PUT /api/RoomHistory/Games/{id}/Import` endpoint with a completed-game JSON record. Use the same UUID for every retry of an imported game. Preserve unknown outcomes with empty buzz/ruling lists or `correct: null` for an existing ruling of unknown outcome. The first record for each game ID is authoritative. Use the host-authenticated `POST /api/RoomHistory/RebuildCategoryIndex` endpoint to regenerate the category index after a failed index write or to repair an index. Keep game exports and emulator data private.

@@ -27,8 +27,28 @@ jobs:
       - name: Build
         run: dotnet build --no-restore
 
+      - name: Setup Node.js for Azurite
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Install Azurite
+        run: npm install --prefix "$RUNNER_TEMP/azurite" azurite@3.38.0
+
       - name: Test
-        run: dotnet test src/backend/Jeffpardy.Tests --no-build --verbosity normal
+        env:
+          JEFFPARDY_TEST_STATS_STORAGE: UseDevelopmentStorage=true
+        run: |
+          "$RUNNER_TEMP/azurite/node_modules/.bin/azurite-blob" --silent --location "$RUNNER_TEMP/azurite-data" &
+          azurite_pid=$!
+          trap 'kill "$azurite_pid"' EXIT
+          for attempt in {1..30}; do
+            if curl --silent --output /dev/null http://127.0.0.1:10000/; then
+              break
+            fi
+            sleep 1
+          done
+          dotnet test src/backend/Jeffpardy.Tests --no-build --verbosity normal
 
   frontend:
     name: Frontend Build & Test

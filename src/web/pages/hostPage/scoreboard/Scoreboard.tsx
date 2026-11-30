@@ -275,6 +275,11 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                 return;
             }
 
+            this.props.jeffpardyHostController.recordAnswer?.(
+                this.state.activeClue.isDailyDouble ? null : this.state.buzzedInUser,
+                currentTeam.name,
+                responseCorrect
+            );
             const oldScore: number = currentTeam.score;
 
             let adjustment: number = this.state.activeClue.value;

@@ -26,6 +26,7 @@ import { WebServerApiManager, IApiExecutionContext } from "../../../utilities/We
 export interface ICategoryDetailsProps {
     roundDescriptor: RoundDescriptor;
     category: ICategory;
+    randomExclusions?: string;
     accessCode: string;
     onSave: (category: ICategory) => void;
     onCancel: () => void;
@@ -70,6 +71,9 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     <div id="categoryDetails">
                         <div id="viewCategory">
                             <h2 style={{ marginBottom: 0 }}>{this.state.category.title}</h2>
+                            {this.state.category.lastPlayed && (
+                                <p>Last played {new Date(this.state.category.lastPlayed).toLocaleDateString()}</p>
+                            )}
                             {this.state.category.airDate && (
                                 <div className="airDate" style={{ marginTop: "0.2em", marginBottom: "1em" }}>
                                     {new Date(this.state.category.airDate).toLocaleDateString()}
@@ -150,6 +154,15 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                                             airDate.getDate() +
                                                             "/" +
                                                             airDate.getFullYear()}
+                                                        {categoryMetaData.lastPlayed && (
+                                                            <>
+                                                                {" "}
+                                                                · Last played{" "}
+                                                                {new Date(
+                                                                    categoryMetaData.lastPlayed
+                                                                ).toLocaleDateString()}
+                                                            </>
+                                                        )}
                                                     </ListItemText>
                                                 </ListItemButton>
                                             </ListItem>
@@ -204,7 +217,10 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
             this.setState({ searchInProgress: true });
 
             const context: IApiExecutionContext = {
-                apiName: "/api/Categories/RandomCategory/" + this.props.roundDescriptor,
+                apiName:
+                    "/api/Categories/RandomCategory/" +
+                    this.props.roundDescriptor +
+                    (this.props.randomExclusions ?? ""),
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategory) => {

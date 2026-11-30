@@ -83,6 +83,56 @@ namespace Jeffpardy
         /// </summary>
         Dictionary<string, int> latestScores = new Dictionary<string, int>();
 
+        private readonly HashSet<string> hostConnections = new();
+        private readonly Dictionary<string, RoomPlayer> historyPlayers = new();
+        private readonly Dictionary<(int Round, int CategorySlot, int ClueSlot), PlayedClue> historyClues = new();
+        private PlayedClue activeHistoryClue;
+        private CompletedGame completedGame;
+        public Guid HistoryId { get; } = Guid.NewGuid();
+        public string RoomId { get; private set; }
+
+        public void EnableHistory()
+        {
+            lock (_lock) RoomId = HistoryIdentity.MainRoom;
+        }
+
+        public bool IsHost(string connectionId)
+        {
+            lock (_lock) return hostConnections.Contains(connectionId);
+        }
+
+        public void SetRosterPlayer(string playerId, RoomPlayer player)
+        {
+            lock (_lock) historyPlayers[playerId] = player;
+        }
+
+        public void RecordAnswer(string playerId, string team, bool correct)
+        {
+            lock (_lock)
+            {
+                if (activeHistoryClue == null || completedGame != null) return;
+                if (playerId != null && (!players.TryGetValue(playerId, out var player) || player.Team != team))
+                    playerId = null;
+                if (playerId != null)
+                    historyPlayers.TryAdd(playerId, new RoomPlayer(Guid.Empty, players[playerId].Name));
+                var rulings = activeHistoryClue.Rulings;
+                var ordinal = rulings.FindIndex(ruling => ruling.Team == team);
+                var result = new AnswerRuling(playerId, team, correct);
+                if (ordinal < 0) rulings.Add(result);
+                else rulings[ordinal] = result;
+            }
+        }
+
+        public CompletedGame CompleteHistory()
+        {
+            lock (_lock)
+            {
+                if (RoomId == null) return null;
+                return completedGame ??= new CompletedGame(HistoryId, DateTimeOffset.UtcNow,
+                    new Dictionary<string, RoomPlayer>(historyPlayers), historyClues.Values.ToList());
+            }
+        }
+
         GameRound latestRound;
         CategoryClue latestClue;
         bool isShowingClue = false;
@@ -192,6 +242,7 @@ namespace Jeffpardy
 
         public async Task ConnectHostAsync(string connectionId)
         {
+            lock (_lock) hostConnections.Add(connectionId);
             await this.gameHubContext.Groups.AddToGroupAsync(connectionId, this.hostGroupName);
             await this.AddConnectionToGame(connectionId);
             await this.SendUserListAsync(connectionId);
@@ -218,6 +269,8 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.connectionToPlayerId[connectionId] = playerId;
+                if (RoomId != null && completedGame == null)
+                    historyPlayers.TryAdd(playerId, new RoomPlayer(Guid.Empty, name));
 
                 if (this.players.TryGetValue(playerId, out Player existing))
                 {
@@ -346,6 +399,7 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.connections.Remove(connectionId);
+                hostConnections.Remove(connectionId);
 
                 // Drop the connection→player mapping, but keep the player's
                 // durable slot so a reconnect (with the same PlayerId) reclaims
@@ -448,8 +502,15 @@ namespace Jeffpardy
                 {
                     return;
                 }
-            }
 
+                var buzzes = activeHistoryClue?.Buzzes;
+                if (completedGame == null && buzzes != null)
+                {
+                    var i = buzzes.FindIndex(buzz => buzz.Window == generation &&
+                        buzz.PlayerId == winner.PlayerId && buzz.Milliseconds == winningTime);
+                    if (i >= 0) buzzes[i] = buzzes[i] with { Won = true };
+                }
+            }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("assignWinner", winner, winningTime, topBuzzers);
         }
 
@@ -457,7 +518,7 @@ namespace Jeffpardy
         {
             lock (_lock)
             {
-                Player buzzerUser = this.ResolvePlayer(connectionId, playerId);
+                Player buzzerUser = this.ResolvePlayer(connectionId, RoomId == null ? playerId : null);
                 if (buzzerUser == null)
                 {
                     return;
@@ -497,6 +558,12 @@ namespace Jeffpardy
                 }
 
                 this.buzzerAttempts.Add((buzzerUser, timeInMilliseconds));
+                if (activeHistoryClue != null && completedGame == null)
+                {
+                    historyPlayers.TryAdd(buzzerUser.PlayerId, new RoomPlayer(Guid.Empty, buzzerUser.Name));
+                    activeHistoryClue.Buzzes.Add(new PlayedBuzz(
+                        buzzerUser.PlayerId, buzzerUser.Team, timeInMilliseconds, false, buzzerGeneration));
+                }
             }
         }
 
@@ -511,6 +578,7 @@ namespace Jeffpardy
 
                 this.currentPhase = GamePhase.Round;
                 this.latestRound = round;
+                activeHistoryClue = null;
                 this.latestClue = null;
                 this.isShowingClue = false;
 
@@ -529,6 +597,33 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.latestClue = clue;
+                if (RoomId != null && completedGame == null)
+                {
+                    var category = clue.FinalHistoryCategory;
+                    var categories = latestRound?.Categories;
+                    if (category == null && clue.HistoryCategoryIndex is int index && categories != null &&
+                        index >= 0 && index < categories.Length)
+                        category = categories[index];
+
+                    var clueIndex = clue.FinalHistoryCategory != null ? 0 : clue.HistoryClueIndex ?? -1;
+                    var categoryClues = category?.Clues;
+                    var matches = categoryClues != null && clueIndex >= 0 && clueIndex < categoryClues.Length &&
+                        categoryClues[clueIndex].Clue == clue.Clue && categoryClues[clueIndex].Question == clue.Question;
+                    activeHistoryClue = null;
+                    if (matches)
+                    {
+                        var round = clue.FinalHistoryCategory != null ? 2 : latestRound.Id;
+                        var categoryId = HistoryIdentity.CategoryId(category);
+                        var clueId = category.ArchiveId == null ? HistoryIdentity.ClueId(clue) : $"{categoryId}/{clueIndex}";
+                        var key = (round, clue.HistoryCategoryIndex ?? 0, clueIndex);
+                        if (!historyClues.TryGetValue(key, out activeHistoryClue))
+                        {
+                            activeHistoryClue = new PlayedClue(round, categoryId, category.Title, clueId, clue.Clue,
+                                DateTimeOffset.UtcNow, [], []);
+                            historyClues.Add(key, activeHistoryClue);
+                        }
+                    }
+                }
                 this.isShowingClue = true;
             }
             await gameHubContext.Clients.Groups(this.hostGroupName).SendAsync("showClue", clue);

@@ -1,3 +1,4 @@
+import { RoomHistory } from "../RoomHistory";
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
@@ -250,7 +251,20 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                             </div>
                         )}
                         {this.props.gameData == null && this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                            <div>Validating access code...</div>
+                            <div>
+                                <RoomHistory controller={this.props.jeffpardyHostController} />
+                                <button onClick={() => this.props.jeffpardyHostController.loadGameData()}>
+                                    Load Categories
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        this.props.jeffpardyHostController.clearAccessCode();
+                                        this.forceUpdate();
+                                    }}
+                                >
+                                    Back to custom game setup
+                                </button>
+                            </div>
                         )}
                         {this.props.gameData != null && (
                             <div className="gameDataLoaded hostLobbyFadeIn">
@@ -417,6 +431,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     </div>
                                     <div className="lobbyButtonGroup">
                                         <button onClick={this.props.onEnterLobby}>Enter Game Lobby</button>
+                                        {this.props.jeffpardyHostController.hasStoredAccessCode() && (
+                                            <RoomHistory controller={this.props.jeffpardyHostController} />
+                                        )}
                                     </div>
                                 </div>
 
@@ -462,6 +479,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     <CategoryDetails
                                         roundDescriptor={this.state.selectedCategoryRoundDescriptor}
                                         category={this.state.selectedCategory}
+                                        randomExclusions={this.props.jeffpardyHostController.categoryExclusions()}
                                         accessCode={this.props.jeffpardyHostController.accessCode}
                                         onSave={(category: ICategory) => {
                                             this.props.jeffpardyHostController.replaceSingleCategory(

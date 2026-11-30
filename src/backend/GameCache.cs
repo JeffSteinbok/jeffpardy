@@ -19,9 +19,50 @@ namespace Jeffpardy
         readonly ConcurrentDictionary<string, string> connectionToGameDictionary = new ConcurrentDictionary<string, string>();
         readonly ConcurrentDictionary<string, Game> games = new ConcurrentDictionary<string, Game>();
 
-        public GameCache(IHubContext<GameHub> gameHubContext)
+        private readonly RoomHistoryStorage history;
+
+        public GameCache(IHubContext<GameHub> gameHubContext, RoomHistoryStorage history = null)
         {
             this.gameHubContext = gameHubContext;
+            this.history = history;
+        }
+
+        public Guid RegisterHistoryGame(string gameCode, string hostCode)
+        {
+            var game = GetGameAsHost(gameCode, hostCode);
+            game.EnableHistory();
+            return game.HistoryId;
+        }
+
+        public bool HasHistory(string gameCode) => GetGame(gameCode)?.RoomId != null;
+
+        public bool CanHost(string gameCode, string connectionId)
+        {
+            var game = GetGame(gameCode);
+            return game?.RoomId == null || game.IsHost(connectionId);
+        }
+
+        public async Task<RoomPlayer[]> GetLobbyRosterAsync(string gameCode)
+        {
+            var room = GetGame(gameCode)?.RoomId;
+            return room == null ? [] : await history.GetRosterAsync(room);
+        }
+
+        public async Task ConnectRosterPlayerAsync(string connectionId, string gameCode, string team, Guid rosterId, string playerId)
+        {
+            var game = GetGame(gameCode);
+            var player = Array.Find(await GetLobbyRosterAsync(gameCode), entry => entry.Id == rosterId)
+                ?? throw new ArgumentException("Player is unavailable in this room.");
+            if (!Guid.TryParse(playerId, out _)) throw new ArgumentException("Invalid player identity.");
+            game.SetRosterPlayer(playerId, player);
+            await ConnectPlayerAsync(connectionId, gameCode, team, player.Name, playerId);
+        }
+
+        public void RecordAnswer(string gameCode, string connectionId, string playerId, string team, bool correct)
+        {
+            var game = GetGame(gameCode);
+            if (game?.RoomId != null && game.IsHost(connectionId))
+                game.RecordAnswer(playerId, team, correct);
         }
 
         public async Task ConnectHostAsync(string connectionId, string gameCode, string hostCode)
@@ -120,6 +161,8 @@ namespace Jeffpardy
             Game game = this.GetGame(gameCode);
             if (game == null) return;
             await game.EndGameAsync(scores);
+            if (game.CompleteHistory() is { } completed)
+                await history.SaveGameAsync(game.RoomId, completed);
         }
 
         public async Task StartFinalJeffpardyAsync(string gameCode, Dictionary<string, int> scores)

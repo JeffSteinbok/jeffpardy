@@ -247,7 +247,7 @@ export class JeffpardyBoard
                 activeCategory: category,
                 jeopardyBoardView: JeopardyBoardView.Clue,
             });
-            this.props.jeffpardyHostController.showClue(clue);
+            this.props.jeffpardyHostController.showClue(clue, category);
         }
     };
 
@@ -420,7 +420,6 @@ export class JeffpardyBoard
     onTallyCompleted = () => {
         Logger.debug("JeffpardyBoard:onTallyCompleted");
         this.props.jeffpardyHostController.setViewMode(HostPageViewMode.End);
-        this.props.jeffpardyHostController.endGame();
         this.setState({
             jeopardyBoardView: JeopardyBoardView.EndGame,
         });
@@ -588,6 +587,9 @@ export class JeffpardyBoard
                                             teams={this.props.teams}
                                             wagers={this.props.finalJeffpardyWagers}
                                             answers={this.props.finalJeffpardyAnswers}
+                                            onRuling={(team, correct) =>
+                                                this.props.jeffpardyHostController.recordAnswer(null, team, correct)
+                                            }
                                             onScoreChange={this.props.onScoreChange}
                                             onBroadcastScores={this.onBroadcastScores}
                                             onTallyCompleted={this.onTallyCompleted}
@@ -597,7 +599,7 @@ export class JeffpardyBoard
                             </div>
                         )}
                         {this.state.jeopardyBoardView == JeopardyBoardView.EndGame && (
-                            <EndGame teams={this.props.teams} />
+                            <EndGame controller={this.props.jeffpardyHostController} />
                         )}
                     </div>
                 </div>
