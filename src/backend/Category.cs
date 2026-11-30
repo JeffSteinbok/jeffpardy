@@ -20,6 +20,8 @@ namespace Jeffpardy
 
         public DateTimeOffset? LastPlayed { get; set; }
 
+        public DateOnly? LastPlayedDate { get; set; }
+
         public string Title { get; set; }
 
         public DateTime AirDate { get; set; }
@@ -32,6 +34,8 @@ namespace Jeffpardy
     public class CategoryMetadata
     {
         public DateTimeOffset? LastPlayed { get; set; }
+
+        public DateOnly? LastPlayedDate { get; set; }
 
         public string Title { get; set; }
 

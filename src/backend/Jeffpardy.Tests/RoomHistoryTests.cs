@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using Jeffpardy.Hubs;
 using Microsoft.AspNetCore.SignalR;
 using Moq;
+using System.Security.Cryptography;
 
 namespace Jeffpardy.Tests;
 
@@ -80,12 +81,12 @@ public class RoomHistoryTests
     }
 
     [AzuriteFact]
-    public async Task ArchiveDrawSkipsHistoryAndBoardWhileManualPickShowsLastPlayed()
+    public async Task ImportedArchiveClueAppearsInHistoryAndRerollsSkipItsCategory()
     {
         var container = new BlobServiceClient("UseDevelopmentStorage=true")
             .GetBlobContainerClient("room-stats-test-" + Guid.NewGuid().ToString("N"));
         var storage = new RoomHistoryStorage(container, createContainer: true);
-        var day = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var day = new DateOnly(2024, 1, 1);
         var played = new ManifestCategory { Season = 1, FileName = "test.json", Index = 0 };
         var board = new ManifestCategory { Season = 1, FileName = "test.json", Index = 1 };
         var fresh = new ManifestCategory { Season = 1, FileName = "test.json", Index = 2 };
@@ -104,15 +105,41 @@ public class RoomHistoryTests
 
         try
         {
-            await storage.SaveGameAsync(HistoryIdentity.MainRoom, new CompletedGame(Guid.NewGuid(), day, [],
-                [new(0, playedId, "Played", "played-clue", "Test clue", day, [], [])]));
+            var (archive, _) = BuildSyntheticImport();
+            var gameCache = new GameCache(Mock.Of<IHubContext<GameHub>>(), storage);
+            var history = new RoomHistoryController(storage, gameCache)
+            {
+                ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            };
+            var before = Assert.IsType<OkObjectResult>(await history.History());
+            Assert.Empty(Assert.IsAssignableFrom<IEnumerable<CompletedGame>>(before.Value));
+            Assert.False(await container.ExistsAsync());
+
+            Assert.IsType<NoContentResult>(await history.Import(archive.Id, archive));
+            await container.DeleteBlobAsync("rooms/main/category-index.json");
+            Assert.IsType<NoContentResult>(await history.Import(archive.Id, archive));
+            Assert.True(await container.GetBlobClient("rooms/main/category-index.json").ExistsAsync());
+            Assert.IsType<ConflictResult>(await history.Import(archive.Id, archive with { Clues = [] }));
+
+            var result = Assert.IsType<OkObjectResult>(await history.History());
+            var saved = Assert.Single(Assert.IsAssignableFrom<IEnumerable<CompletedGame>>(result.Value));
+            var clue = Assert.Single(saved.Clues, clue => clue.Round == 0);
+            Assert.Equal(playedId, clue.CategoryId);
+            Assert.Equal(playedId + "/1", clue.ClueId);
+            Assert.Equal("Synthetic known clue", clue.Clue);
+            Assert.Equal(day, saved.RecordedPlayDate);
+            Assert.Empty(saved.Players);
+            Assert.Empty(clue.Buzzes);
+            Assert.Empty(clue.Rulings);
+
             var excluded = Uri.EscapeDataString(HistoryIdentity.Archive(board.Season, board.FileName, board.Index));
             controller.Request.QueryString = new QueryString("?exclude=" + excluded);
             Assert.Same(expected, await controller.GetRandomCategory(RoundDescriptor.Jeffpardy));
 
             controller.Request.QueryString = new QueryString("?index=0");
             var manual = await controller.GetCategoryFromFilename(played.Season, played.FileName);
-            Assert.Equal(day, manual.LastPlayed);
+            Assert.Equal(day, manual.LastPlayedDate);
+            Assert.Equal(archive.CompletedAt, manual.LastPlayed);
 
             await container.SetAccessPolicyAsync(PublicAccessType.Blob);
             await Assert.ThrowsAsync<InvalidOperationException>(() => storage.GetGamesAsync(HistoryIdentity.MainRoom));
@@ -120,6 +147,48 @@ public class RoomHistoryTests
         finally
         {
             await container.DeleteIfExistsAsync();
+        }
+    }
+
+    [Fact]
+    public void ImportUsesReviewedSelectionsAndSharedIdentityRules()
+    {
+        var (first, unconfirmed) = BuildSyntheticImport();
+        var (renamedCopy, _) = BuildSyntheticImport();
+        Assert.Equal(first.Id, renamedCopy.Id);
+        Assert.True(first.HasSamePlayRecord(renamedCopy));
+        Assert.Equal(1, unconfirmed);
+        var finalClue = Assert.Single(first.Clues, clue => clue.Round == 2);
+        var custom = new CategoryClue { Clue = "Synthetic final clue", Question = "Synthetic final answer" };
+        Assert.Equal(HistoryIdentity.ClueId(custom), finalClue.ClueId);
+        Assert.Equal(HistoryIdentity.CategoryId(new Category { Clues = [custom] }), finalClue.CategoryId);
+        Assert.Equal(new DateOnly(2024, 1, 1), first.RecordedPlayDate);
+    }
+
+    private static (CompletedGame, int) BuildSyntheticImport()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path, """
+                {"rounds":[{"id":0,"categories":[{"title":"Played","airDate":"1999-02-03","clues":[
+                    {"clue":"Synthetic skipped clue","question":"Synthetic answer"},
+                    {"clue":"Synthetic known clue","question":"Synthetic answer"}
+                ]}]}],"finalJeffpardyCategory":{"title":"Synthetic final","airDate":"","clues":[
+                    {"clue":"Synthetic final clue","question":"Synthetic final answer"}
+                ]}}
+                """);
+            var digest = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(path)));
+            Assert.Throws<HistoryImport.ImportException>(() => HistoryImport.BuildGame(path, null!));
+            var review = new HistoryImport.Review("synthetic-game-key", digest, "2024-01-01",
+                [new(0, 0, [1], "archive:1/test.json/0"), new(2, 0, [0], "custom")]);
+            Assert.Throws<HistoryImport.ImportException>(() =>
+                HistoryImport.BuildGame(path, review with { BoardSha256 = "incorrect digest" }));
+            return HistoryImport.BuildGame(path, review);
+        }
+        finally
+        {
+            File.Delete(path);
         }
     }
 

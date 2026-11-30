@@ -614,7 +614,7 @@ namespace Jeffpardy
                     {
                         var round = clue.FinalHistoryCategory != null ? 2 : latestRound.Id;
                         var categoryId = HistoryIdentity.CategoryId(category);
-                        var clueId = category.ArchiveId == null ? HistoryIdentity.ClueId(clue) : $"{categoryId}/{clueIndex}";
+                        var clueId = HistoryIdentity.ClueId(category, clueIndex);
                         var key = (round, clue.HistoryCategoryIndex ?? 0, clueIndex);
                         if (!historyClues.TryGetValue(key, out activeHistoryClue))
                         {

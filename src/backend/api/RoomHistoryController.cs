@@ -140,8 +140,7 @@ public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache 
                 clue.Rulings.Any(ruling => ruling == null ||
                     (ruling.PlayerId != null && !game.Players.ContainsKey(ruling.PlayerId)))))
             return BadRequest();
-        await storage.SaveGameAsync(Room, game);
-        return NoContent();
+        return await storage.ImportGameAsync(Room, game) ? NoContent() : Conflict();
     }
 
     [HttpPost("RebuildCategoryIndex")]

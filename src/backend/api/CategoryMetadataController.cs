@@ -31,7 +31,10 @@ namespace Jeffpardy
                 foreach (var result in results)
                 {
                     if (index.TryGetValue(HistoryIdentity.Archive(result.Season, result.FileName, result.Index), out var played))
+                    {
                         result.LastPlayed = played.LastPlayed;
+                        result.LastPlayedDate = played.LastPlayedDate;
+                    }
                 }
             }
             return results;

@@ -127,7 +127,10 @@ namespace Jeffpardy
             if (_history?.Enabled == true &&
                 (await _history.GetCategoryIndexAsync(HistoryIdentity.MainRoom))
                     .TryGetValue(HistoryIdentity.Archive(season, fileName, index), out var played))
+            {
                 category.LastPlayed = played.LastPlayed;
+                category.LastPlayedDate = played.LastPlayedDate;
+            }
             return category;
         }
 
