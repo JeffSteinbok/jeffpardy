@@ -85,9 +85,8 @@ namespace Jeffpardy
 
         private readonly HashSet<string> hostConnections = new();
         private readonly Dictionary<string, RoomPlayer> historyPlayers = new();
-        private readonly Dictionary<(int Round, string Category, string Clue), PlayedClue> historyClues = new();
+        private readonly Dictionary<(int Round, int CategorySlot, int ClueSlot), PlayedClue> historyClues = new();
         private PlayedClue activeHistoryClue;
-        private int firstBuzzInWindow;
         private CompletedGame completedGame;
         public Guid HistoryId { get; } = Guid.NewGuid();
         public string RoomId { get; private set; }
@@ -447,7 +446,6 @@ namespace Jeffpardy
                 this.winningBuzzerTimeInMilliseconds = int.MaxValue;
                 this.buzzerAttempts.Clear();
                 this.buzzerWindowTimer.Stop();
-                firstBuzzInWindow = activeHistoryClue?.Buzzes.Count ?? 0;
                 this.isBuzzerActive = true;
                 this.buzzerGeneration++;
             }
@@ -504,16 +502,12 @@ namespace Jeffpardy
                 {
                     return;
                 }
-            }
 
-            lock (_lock)
-            {
-                if (generation != buzzerGeneration) return;
                 var buzzes = activeHistoryClue?.Buzzes;
                 if (completedGame == null && buzzes != null)
                 {
-                    var i = buzzes.FindIndex(firstBuzzInWindow,
-                        buzz => buzz.PlayerId == winner.PlayerId && buzz.Milliseconds == winningTime);
+                    var i = buzzes.FindIndex(buzz => buzz.Window == generation &&
+                        buzz.PlayerId == winner.PlayerId && buzz.Milliseconds == winningTime);
                     if (i >= 0) buzzes[i] = buzzes[i] with { Won = true };
                 }
             }
@@ -621,7 +615,7 @@ namespace Jeffpardy
                         var round = clue.FinalHistoryCategory != null ? 2 : latestRound.Id;
                         var categoryId = HistoryIdentity.CategoryId(category);
                         var clueId = category.ArchiveId == null ? HistoryIdentity.ClueId(clue) : $"{categoryId}/{clueIndex}";
-                        var key = (round, categoryId, clueId);
+                        var key = (round, clue.HistoryCategoryIndex ?? 0, clueIndex);
                         if (!historyClues.TryGetValue(key, out activeHistoryClue))
                         {
                             activeHistoryClue = new PlayedClue(round, categoryId, category.Title, clueId, clue.Clue,

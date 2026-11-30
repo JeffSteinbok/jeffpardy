@@ -1,4 +1,6 @@
 using Azure.Storage.Blobs;
+using Azure.Storage.Blobs.Models;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Jeffpardy.Hubs;
 using Microsoft.AspNetCore.SignalR;
@@ -70,6 +72,50 @@ public class RoomHistoryTests
             await storage.SaveGameAsync(room, first);
             saved = Assert.Single(await storage.GetGamesAsync(room), game => game.Id == first.Id);
             Assert.True(Assert.Single(saved.Clues[1].Rulings).Correct);
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
+    [AzuriteFact]
+    public async Task ArchiveDrawSkipsHistoryAndBoardWhileManualPickShowsLastPlayed()
+    {
+        var container = new BlobServiceClient("UseDevelopmentStorage=true")
+            .GetBlobContainerClient("room-stats-test-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container, createContainer: true);
+        var day = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
+        var played = new ManifestCategory { Season = 1, FileName = "test.json", Index = 0 };
+        var board = new ManifestCategory { Season = 1, FileName = "test.json", Index = 1 };
+        var fresh = new ManifestCategory { Season = 1, FileName = "test.json", Index = 2 };
+        var playedId = HistoryIdentity.Archive(played.Season, played.FileName, played.Index);
+        var cache = new Mock<ISeasonManifestCache>();
+        cache.SetupGet(value => value.JeopardyCategoryList).Returns([played, board, fresh]);
+        var loader = new Mock<ICategoryLoader>();
+        var expected = new Category { Title = "Unused" };
+        loader.Setup(value => value.LoadCategoryAsync(fresh)).ReturnsAsync(expected);
+        loader.Setup(value => value.LoadCategoryAsync(played.Season, played.FileName, played.Index))
+            .ReturnsAsync(new Category { Title = "Played" });
+        var controller = new CategoriesController(cache.Object, loader.Object, storage)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        try
+        {
+            await storage.SaveGameAsync(HistoryIdentity.MainRoom, new CompletedGame(Guid.NewGuid(), day, [],
+                [new(0, playedId, "Played", "played-clue", "Test clue", day, [], [])]));
+            var excluded = Uri.EscapeDataString(HistoryIdentity.Archive(board.Season, board.FileName, board.Index));
+            controller.Request.QueryString = new QueryString("?exclude=" + excluded);
+            Assert.Same(expected, await controller.GetRandomCategory(RoundDescriptor.Jeffpardy));
+
+            controller.Request.QueryString = new QueryString("?index=0");
+            var manual = await controller.GetCategoryFromFilename(played.Season, played.FileName);
+            Assert.Equal(day, manual.LastPlayed);
+
+            await container.SetAccessPolicyAsync(PublicAccessType.Blob);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => storage.GetGamesAsync(HistoryIdentity.MainRoom));
         }
         finally
         {

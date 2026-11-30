@@ -32,6 +32,13 @@ if (builder.Environment.IsDevelopment())
     AzureBlobCategoryLoader.DevConnectionString = builder.Configuration["BlobConnectionString"] ?? "UseDevelopmentStorage=true";
 }
 
+var statsEnabled = builder.Configuration.GetValue<bool>("StatsStorage:Enabled");
+if (statsEnabled && !builder.Environment.IsDevelopment() &&
+    string.IsNullOrWhiteSpace(builder.Configuration["AccessCode"]))
+{
+    throw new InvalidOperationException("Room history requires a host access code.");
+}
+
 builder.Services.AddRazorPages();
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
@@ -40,10 +47,11 @@ builder.Services.AddSingleton<ICategoryLoader>(AzureBlobCategoryLoader.Instance)
 builder.Services.AddSingleton(services =>
 {
     var config = services.GetRequiredService<IConfiguration>();
-    if (!config.GetValue<bool>("StatsStorage:Enabled"))
+    if (!statsEnabled)
         return new RoomHistoryStorage(null);
     var development = services.GetRequiredService<IHostEnvironment>().IsDevelopment();
-    var connection = config["StatsStorage:ConnectionString"] ?? (development ? "UseDevelopmentStorage=true" : null);
+    var connection = config["StatsStorage:ConnectionString"];
+    if (development && string.IsNullOrWhiteSpace(connection)) connection = "UseDevelopmentStorage=true";
     var storage = !string.IsNullOrWhiteSpace(connection)
         ? new BlobServiceClient(connection)
         : new BlobServiceClient(new Uri("https://jeffpardy.blob.core.windows.net"), new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned));
