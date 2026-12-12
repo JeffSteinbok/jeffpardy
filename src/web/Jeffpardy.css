@@ -1932,6 +1932,12 @@ div#jeffpardyBoard .finalTallySingleTeam .tallyAction button {
     overflow: hidden;
 }
 
+/* Paint history status and controls above the full-board artwork. */
+.jeffpardyEndGame > button,
+.jeffpardyEndGame > [role="status"] {
+    position: relative;
+}
+
 .endGameImage {
     position: absolute;
     top: 0;
