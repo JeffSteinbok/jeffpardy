@@ -9,6 +9,7 @@ import { FinalJeffpardyAnswerDictionary, FinalJeffpardyWagerDictionary } from ".
 import { ICategory, IClue, ITeam, TeamDictionary } from "../../../Types";
 import { Debug, DebugFlags } from "../../../utilities/Debug";
 import { FinalJeffpardySubmissionList } from "./FinalJeffpardySubmissionList";
+import { FinalClueLayout } from "./FinalClueLayout";
 import { FinalJeffpardyTally } from "./FinalJeffpardyTally";
 import { HostPageViewMode } from "../HostPage";
 import { GameBoardGrid } from "./GameBoardGrid";
@@ -18,7 +19,6 @@ import { ClueDisplay } from "./ClueDisplay";
 import { HostCategoryVoting } from "../HostCategoryVoting";
 import { RoundIntermission } from "./RoundIntermission";
 import { EndGame } from "./EndGame";
-import { sanitizeHtml } from "../../../utilities/sanitize";
 
 export enum JeopardyBoardView {
     Board,
@@ -508,6 +508,8 @@ export class JeffpardyBoard
 
         const dailyDoubleMaxBet =
             this.state.activeClue != null && this.state.activeClue.isDailyDouble ? this.getDailyDoubleMaxBet() : 0;
+        const showingFinalClue = this.state.jeopardyBoardView == JeopardyBoardView.FinalClue;
+        const showingFinalTally = this.state.jeopardyBoardView == JeopardyBoardView.FinalTally;
 
         return (
             <div id="jeffpardyBoardFrame">
@@ -578,8 +580,8 @@ export class JeffpardyBoard
                         {/* Final views share a wrapper; "revealing"/"settling" CSS classes
                             drive the zoom-in and ease-out animations for the category name */}
                         {(this.state.jeopardyBoardView == JeopardyBoardView.FinalCategory ||
-                            this.state.jeopardyBoardView == JeopardyBoardView.FinalClue ||
-                            this.state.jeopardyBoardView == JeopardyBoardView.FinalTally) && (
+                            showingFinalClue ||
+                            showingFinalTally) && (
                             <div
                                 className={
                                     "jeffpardyFinal" +
@@ -619,48 +621,38 @@ export class JeffpardyBoard
                                             </div>
                                         </div>
                                     )}
-                                {this.state.jeopardyBoardView == JeopardyBoardView.FinalClue && (
-                                    <div className="jeffpardyFinalClue">
-                                        {this.state.finalJeffpardyTimerActive && (
-                                            <audio autoPlay>
-                                                <source src="/sounds/finalJeopardy.mp3" type="audio/mp3" />
-                                            </audio>
+                                {(showingFinalClue || showingFinalTally) && (
+                                    <FinalClueLayout
+                                        reviewing={showingFinalTally}
+                                        clue={this.props.categories[0].clues[0].clue}
+                                    >
+                                        {showingFinalClue ? (
+                                            <>
+                                                {this.state.finalJeffpardyTimerActive ? (
+                                                    <audio autoPlay>
+                                                        <source src="/sounds/finalJeopardy.mp3" type="audio/mp3" />
+                                                    </audio>
+                                                ) : (
+                                                    <div className="categoryRevealHint jeffpardy-label">
+                                                        Hit Space to Start Timer
+                                                    </div>
+                                                )}
+                                                <Timer percentageRemaining={this.state.timerPercentageRemaining} />
+                                            </>
+                                        ) : (
+                                            <FinalJeffpardyTally
+                                                teams={this.props.teams}
+                                                wagers={this.props.finalJeffpardyWagers}
+                                                answers={this.props.finalJeffpardyAnswers}
+                                                onRuling={(team, correct) =>
+                                                    this.props.jeffpardyHostController.recordAnswer(null, team, correct)
+                                                }
+                                                onScoreChange={this.props.onScoreChange}
+                                                onBroadcastScores={this.onBroadcastScores}
+                                                onTallyCompleted={this.onTallyCompleted}
+                                            />
                                         )}
-                                        <div
-                                            className="clue"
-                                            dangerouslySetInnerHTML={{
-                                                __html: sanitizeHtml(this.props.categories[0].clues[0].clue),
-                                            }}
-                                        />
-                                        {!this.state.finalJeffpardyTimerActive && (
-                                            <div className="categoryRevealHint jeffpardy-label">
-                                                Hit Space to Start Timer
-                                            </div>
-                                        )}
-                                        <div className="flexGrowSpacer"></div>
-                                        <Timer percentageRemaining={this.state.timerPercentageRemaining}></Timer>
-                                    </div>
-                                )}
-                                {this.state.jeopardyBoardView == JeopardyBoardView.FinalTally && (
-                                    <div className="jeffpardyFinalTally">
-                                        <div
-                                            className="clue"
-                                            dangerouslySetInnerHTML={{
-                                                __html: sanitizeHtml(this.props.categories[0].clues[0].clue),
-                                            }}
-                                        />
-                                        <FinalJeffpardyTally
-                                            teams={this.props.teams}
-                                            wagers={this.props.finalJeffpardyWagers}
-                                            answers={this.props.finalJeffpardyAnswers}
-                                            onRuling={(team, correct) =>
-                                                this.props.jeffpardyHostController.recordAnswer(null, team, correct)
-                                            }
-                                            onScoreChange={this.props.onScoreChange}
-                                            onBroadcastScores={this.onBroadcastScores}
-                                            onTallyCompleted={this.onTallyCompleted}
-                                        />
-                                    </div>
+                                    </FinalClueLayout>
                                 )}
                             </div>
                         )}

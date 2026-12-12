@@ -1,0 +1,74 @@
+<!doctype html>
+<meta charset="utf-8">
+<!-- From the repo root run node_modules/.bin/vite and open /tools/final-clue-zoom.html. -->
+<title>Final clue zoom regression</title>
+<style>
+    body { overflow: auto !important; color: white !important; }
+    #jeffpardyBoard { position: relative !important; inset: auto !important; height: 500px; }
+</style>
+<pre id="results">Checking Final clue layout…</pre>
+<div id="jeffpardyBoard"></div>
+<script type="module">
+    import { createElement as h } from "react";
+    import { createRoot } from "react-dom/client";
+    import { flushSync } from "react-dom";
+    import "../src/web/Jeffpardy.css";
+    import { FinalClueLayout } from "../src/web/pages/hostPage/gameBoard/FinalClueLayout.tsx";
+
+    const board = document.querySelector("#jeffpardyBoard");
+    const root = createRoot(board);
+    const results = document.querySelector("#results");
+    const clue = "This river flows through the heart of <i>Paris</i>, passing under dozens of bridges " +
+        "before reaching the English Channel near the port of Le Havre.<br>Name this river.";
+
+    // A DOM-only test cannot see the browser's word wrapping.
+    function lines(text) {
+        const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+        const rows = new Map();
+        while (walker.nextNode()) {
+            const node = walker.currentNode;
+            for (const word of node.data.matchAll(/\S+/g)) {
+                const range = new Range();
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                const y = Math.round(range.getBoundingClientRect().top);
+                if (!rows.has(y)) rows.set(y, []);
+                rows.get(y).push(word[0]);
+            }
+        }
+        return JSON.stringify([...rows.values()]);
+    }
+
+    function render(reviewing) {
+        flushSync(() => root.render(h("div", { className: "jeffpardyFinal" },
+            h(FinalClueLayout, { clue, reviewing }, reviewing ? h("div", { className: "tallyTeamCard" }, "Team") : null)
+        )));
+    }
+
+    for (const width of [1234, 1394]) {
+        board.style.width = width + "px";
+        render(false);
+        await document.fonts.ready;
+        await new Promise(requestAnimationFrame);
+        const text = board.querySelector(".clue > div");
+        const before = text.getBoundingClientRect();
+        const expected = lines(text);
+        render(true);
+        const animation = board.querySelector(".clue").getAnimations()[0];
+        animation.pause();
+        for (const ms of [0, 150, 300, 450, 600, 900]) {
+            animation.currentTime = ms;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const rect = text.getBoundingClientRect();
+            const card = board.querySelector(".tallyTeamCard").getBoundingClientRect();
+            if (lines(text) !== expected || rect.bottom > card.top + 1 ||
+                (ms === 0 && (rect.top !== before.top || rect.width !== before.width)) ||
+                (ms === 300 && !(rect.width < before.width && rect.width > before.width * 1.6 / 3.5)) ||
+                (ms >= 600 && Math.abs(rect.width / before.width - 1.6 / 3.5) > 0.001)) {
+                results.textContent = `FAIL at ${width}px, ${ms}ms`;
+                throw new Error(results.textContent);
+            }
+        }
+        results.textContent += `\nPASS at ${width}px`;
+    }
+</script>

@@ -1598,36 +1598,49 @@ div#jeffpardyBoard div.jeffpardyFinalCategory {
     width: 100%;
 }
 
-div#jeffpardyBoard div.jeffpardyFinalClue {
-    padding-top: 40px;
-    justify-content: center;
+div#jeffpardyBoard .jeffpardyFinalClue,
+div#jeffpardyBoard .jeffpardyFinalTally {
+    flex: 1 1 0;
+    min-height: 0;
 }
 
-div#jeffpardyBoard div.jeffpardyFinalTally {
-    padding-top: 0;
-}
-
-div#jeffpardyBoard div.jeffpardyFinalClue div.clue {
+div#jeffpardyBoard .jeffpardyFinal .clue {
+    flex: none;
+    width: 100%;
+    margin-top: 40px;
     font-size: 3.5rem;
+    transform-origin: top center;
+    transform: scale(var(--clue-scale));
+    height: calc(var(--clue-height) * var(--clue-scale));
 }
 
-div#jeffpardyBoard div.jeffpardyFinalTally div.clue {
-    font-size: 1.6rem;
-    animation: clueShirink 0.6s ease-out forwards;
+div#jeffpardyBoard .jeffpardyFinalTally .clue {
+    animation: finalClueShrink 0.6s ease-out forwards;
 }
 
-@keyframes clueShirink {
-    from {
-        font-size: 3.5rem;
-        padding-top: 30px;
-    }
+@keyframes finalClueShrink {
     to {
-        font-size: 1.6rem;
-        padding-top: 0;
+        /* Scale 3.5rem to the original 1.6rem review size, reserving only the visible height. */
+        transform: scale(calc(var(--clue-scale) * 1.6 / 3.5));
+        height: calc(var(--clue-height) * var(--clue-scale) * 1.6 / 3.5);
+        margin-top: 0;
     }
+}
+
+.finalTallySpace {
+    width: 100%;
+    flex: 1 1 0;
+    min-height: 0;
+}
+
+.finalTallyContent {
+    display: flex;
+    min-height: 100%;
+    transform-origin: top center;
 }
 
 div#jeffpardyBoard .finalTallyDivider {
+    flex-shrink: 0;
     width: 60%;
     height: 1px;
     background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
@@ -1636,7 +1649,7 @@ div#jeffpardyBoard .finalTallyDivider {
 
 div#jeffpardyBoard .postTally {
     margin-top: auto;
-    padding-bottom: 30px;
+    padding-bottom: 40px;
 }
 
 div#jeffpardyBoard div.jeffpardyIntermission,
