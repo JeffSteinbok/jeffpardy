@@ -1,4 +1,5 @@
 ﻿@page
+@inject Jeffpardy.GameCache Games
 @model Jeffpardy.Pages.PlayerModel
 @{
     Layout = "";
@@ -7,6 +8,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    @if (Games.PlayerViewEnabled)
+    {
+        <meta name="player-view" content="enabled" />
+    }
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="~/js/dist/assets/style.css" />
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />

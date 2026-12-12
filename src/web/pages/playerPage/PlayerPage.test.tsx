@@ -61,6 +61,8 @@ describe("PlayerPage", () => {
         await Promise.resolve();
 
         expect(mockInvoke).toHaveBeenCalledWith("connectPlayer", "GAME1", "TeamA", "Alice", "player-alice");
+        expect(mockInvoke).not.toHaveBeenCalledWith("FollowGame", "GAME1");
+        expect(handlers.has("playerView")).toBe(false);
         expect(page.state.playerPageState).toBe(synchronizedPageState);
         expect(page.state.finalJeffpardyMaxWager).toBe(1200);
     });

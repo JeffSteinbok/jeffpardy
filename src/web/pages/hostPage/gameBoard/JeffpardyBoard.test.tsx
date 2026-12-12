@@ -11,6 +11,8 @@ import { FinalJeffpardyWagerDictionary, FinalJeffpardyAnswerDictionary } from ".
 import { JeffpardyHostController } from "../JeffpardyHostController";
 import { JeffpardyBoard, JeopardyBoardView } from "./JeffpardyBoard";
 
+const flags = vi.hoisted(() => ({ playerViewEnabled: false }));
+vi.mock("../../../utilities/playerView", () => flags);
 vi.mock("../HostPage", () => ({ HostPageViewMode: { End: "End" } }));
 vi.mock("@microsoft/applicationinsights-web", () => ({
     ApplicationInsights: class {
@@ -21,6 +23,8 @@ vi.mock("@microsoft/applicationinsights-web", () => ({
 }));
 vi.mock("../HostSignalRClient", () => ({
     HostSignalRClient: class {
+        categoryVotingRejoined = new EventTarget();
+        hubConnection = { invoke: vi.fn().mockResolvedValue(undefined) };
         endFinalJeffpardy = vi.fn();
         endGame = vi.fn().mockResolvedValue(undefined);
         broadcastScores = vi.fn();
@@ -29,6 +33,8 @@ vi.mock("../HostSignalRClient", () => ({
 }));
 
 afterEach(() => {
+    flags.playerViewEnabled = false;
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
@@ -38,6 +44,13 @@ function startFinal(
     wagers: FinalJeffpardyWagerDictionary = {},
     answers: FinalJeffpardyAnswerDictionary = {}
 ) {
+    vi.stubGlobal(
+        "ResizeObserver",
+        class {
+            observe() {}
+            disconnect() {}
+        }
+    );
     vi.useFakeTimers();
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const controller = new JeffpardyHostController("game", "host");
@@ -151,4 +164,19 @@ it.each([
     await advance(2000);
     expect(onScoreChange).toHaveBeenCalledTimes(2);
     expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Red: 100, Blue: score });
+});
+
+it("sends the Final clock once, without publishing private submissions or timer ticks", async () => {
+    flags.playerViewEnabled = true;
+    const { client } = startFinal({}, { alice: 312 }, { alice: { answer: "private answer", responseTime: 31 } });
+    const invoke = vi.mocked(client.hubConnection.invoke);
+    expect(invoke).toHaveBeenLastCalledWith(
+        "PresentBoard",
+        undefined,
+        expect.objectContaining({ phase: "FinalClue", remainingMs: 31000 })
+    );
+    expect(JSON.stringify(invoke.mock.calls)).not.toContain("private answer");
+    invoke.mockClear();
+    await advance(12500);
+    expect(invoke).not.toHaveBeenCalled();
 });

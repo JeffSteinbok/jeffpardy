@@ -989,7 +989,8 @@ div#introVideo::after {
     z-index: 1;
 }
 
-div#jeffpardyBoardFrame {
+div#jeffpardyBoardFrame,
+div#playerPage.following {
     width: 100%;
     display: flex;
     flex-grow: 1;
@@ -1002,7 +1003,8 @@ div#jeffpardyBoardFrame {
     box-sizing: border-box;
 }
 
-div#jeffpardyBoardInnerFrame {
+div#jeffpardyBoardInnerFrame,
+.playerFrame {
     width: 100%;
     flex-grow: 1;
     background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
@@ -1015,7 +1017,8 @@ div#jeffpardyBoardInnerFrame {
     position: relative;
 }
 
-div#jeffpardyBoard {
+div#jeffpardyBoard,
+.playerGrid {
     position: absolute;
     top: 6px;
     left: 6px;
@@ -1230,7 +1233,8 @@ div#jeffpardyBoard div.categoryRevealHint {
     letter-spacing: 0.1em;
 }
 
-div#jeffpardyBoard div.jeffpardyBoardClues {
+div#jeffpardyBoard div.jeffpardyBoardClues,
+.playerGrid {
     display: grid;
     grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
     grid-template-rows: 1.5fr 1fr 1fr 1fr 1fr 1fr;
@@ -1240,7 +1244,8 @@ div#jeffpardyBoard div.jeffpardyBoardClues {
     animation: boardFadeIn 0.3s ease-out;
 }
 
-div#jeffpardyBoard div.jeffpardyCategory {
+div#jeffpardyBoard div.jeffpardyCategory,
+.playerGrid .jeffpardyCategory {
     text-transform: none;
     background-color: var(--color-game-board);
     font-size: 2rem;
@@ -1253,7 +1258,8 @@ div#jeffpardyBoard div.jeffpardyCategory {
     box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.3);
 }
 
-div#jeffpardyBoard div.jeffpardyClue {
+div#jeffpardyBoard div.jeffpardyClue,
+.playerGrid .jeffpardyClue {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
@@ -1264,7 +1270,8 @@ div#jeffpardyBoard div.jeffpardyClue {
     transition: transform 0.1s ease, box-shadow 0.15s ease;
 }
 
-div#jeffpardyBoard div.jeffpardyClue a {
+div#jeffpardyBoard div.jeffpardyClue a,
+.playerGrid .jeffpardyClue span {
     display: flex;
     flex-grow: 1;
     width: 100%;
@@ -3463,4 +3470,233 @@ div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
     gap: 0.75rem;
     padding: 0.5rem;
     text-align: left;
+}
+
+/* Player board. The buzzer stays in reach while long clues and ballots scroll. */
+div#playerPage.following {
+    --player-font: Arial, Helvetica, sans-serif;
+    font-family: var(--player-font);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) max(12px, env(safe-area-inset-right)) calc(116px + env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left));
+}
+div#playerPage.following::before {
+    display: none;
+}
+div#playerPage.following img.title {
+    height: 34px;
+    padding: 8px 0 0;
+}
+div#playerPage.following div.gameCode {
+    font-size: 0.88rem;
+    margin: 2px 0 8px;
+}
+div#playerPage.following #playerPageMain {
+    padding: 0;
+    align-items: center;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+div#playerPage.following .buzzerCurrentUserView {
+    width: min(100%, 920px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+div#playerPage.following .buzzerCurrentUserView > div.liveScores {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 6px 18px;
+    padding-bottom: 12px;
+}
+.liveScores b,
+.playerBoard .roundName,
+.playerBoard .publicAnswer {
+    color: var(--color-gold);
+}
+div#playerPage.following .buzzerCurrentUserView > div > h1,
+div#playerPage.following .buzzerCurrentUserView > div > h2,
+div#playerPage.following .buzzerHint,
+div#playerPage.following .buzzerUserListView {
+    display: none;
+}
+.playerBoard {
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--color-game-board);
+    text-shadow: 1px 2px 2px #000;
+    padding: 14px 8px;
+    border-radius: 8px;
+    box-shadow: 0 5px 22px #0005;
+}
+.playerBoard h3 {
+    font-size: clamp(1.15rem, 4vw, 2rem);
+    text-transform: uppercase;
+    margin: 12px 0;
+}
+.playerBoard img {
+    max-width: 100%;
+    max-height: 36dvh;
+}
+.playerBoard p {
+    font: bold clamp(1.35rem, 4.8vw, 2.5rem) / 1.25 var(--player-font);
+    margin: 1em 4%;
+}
+.showingBoard .playerBoard {
+    background: none;
+    box-shadow: none;
+    padding: 0;
+}
+.playerFrame {
+    min-width: 0;
+    height: min(54dvh, 550px);
+    margin-top: 10px;
+}
+.playerGrid {
+    width: auto;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 1.7fr repeat(5, minmax(0, 1fr));
+    container-type: size;
+}
+.playerGrid .jeffpardyCategory {
+    padding: 0;
+    min-height: 0;
+    font-size: clamp(12px, 2cqw, 22px);
+    line-height: 1.08;
+}
+.playerGrid .jeffpardyCategory span {
+    padding-inline: 2px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+.playerGrid .jeffpardyClue span {
+    font-size: min(8cqh, 5cqw);
+    line-height: 1;
+}
+.rotatePrompt {
+    display: none;
+}
+.liveScores .inControl {
+    font-weight: bold;
+    border-bottom: 2px solid var(--color-gold);
+}
+.playerClock {
+    height: 8px;
+    background: #ff5050;
+    animation: playerCountdown linear forwards;
+}
+@keyframes playerCountdown {
+    to {
+        transform: scaleX(0);
+    }
+}
+div#playerPage.following #buzzer {
+    position: fixed;
+    z-index: 4;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    margin: auto;
+    width: min(92%, 470px);
+    border-radius: 40px;
+    height: clamp(64px, 11dvh, 92px);
+}
+div#playerPage.following .buzzerCurrentUserView .buzzedInUser {
+    order: -1;
+    margin: 0 0 8px;
+    padding: 4px;
+}
+div#playerPage.following .buzzerCurrentUserView .buzzedInUser > div {
+    display: inline;
+    margin: 0 4px;
+    font-size: 1rem;
+}
+
+/* Only the full board needs a wide viewport. All interactive phases stay usable in portrait. */
+@media (orientation: portrait) and (max-width: 600px) {
+    .showingBoard .playerFrame {
+        display: none;
+    }
+    .showingBoard .rotatePrompt {
+        display: block;
+        margin-top: 10dvh;
+    }
+    .rotatePrompt svg {
+        color: var(--color-gold);
+    }
+    .playerBoard .rotatePrompt p {
+        font-size: 1rem;
+        font-weight: normal;
+        line-height: 1.5;
+    }
+    div#playerPage.showingBoard .rotatePrompt button:not(#buzzer) {
+        font-size: 1rem;
+        min-height: 44px;
+    }
+}
+@media (max-height: 600px) and (max-width: 1024px) and (orientation: landscape) {
+    div#playerPage.following {
+        padding: max(4px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right))
+            calc(68px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    }
+    div#playerPage.following img.title,
+    div#playerPage.following div.gameCode,
+    div#playerPage.following .attribution,
+    div#playerPage.showingBoard .roundName,
+    div#playerPage.showingBoard .handicapSection,
+    div#playerPage.showingBoard #buzzer {
+        display: none;
+    }
+    div#playerPage.following .buzzerCurrentUserView > div.liveScores {
+        font-size: clamp(12px, 4dvh, 16px);
+        padding-bottom: 4px;
+        flex: none;
+        gap: 2px 14px;
+    }
+    div#playerPage.following #buzzer {
+        height: 54px;
+        bottom: calc(6px + env(safe-area-inset-bottom));
+        width: min(70%, 470px);
+    }
+    .playerBoard {
+        padding: 6px;
+    }
+    .playerBoard h3 {
+        font-size: 1rem;
+        margin: 4px 0;
+    }
+    .playerBoard p {
+        font-size: clamp(17px, 6dvh, 24px);
+        margin: 0.5em 2%;
+    }
+    div#playerPage.showingBoard {
+        padding-bottom: max(4px, env(safe-area-inset-bottom));
+    }
+    div#playerPage.showingBoard #playerPageMain,
+    div#playerPage.showingBoard .buzzerCurrentUserView,
+    div#playerPage.showingBoard .playerControls,
+    .showingBoard .playerBoard,
+    .playerFrame {
+        flex: 1 1 0;
+        height: auto;
+        min-height: 0;
+        margin: 0;
+        width: 100%;
+    }
+    .showingBoard .playerBoard {
+        display: flex;
+    }
+    .playerGrid {
+        inset: 3px;
+        gap: 2px;
+        padding: 2px;
+        grid-template-rows: minmax(0, 2.3fr) repeat(5, minmax(0, 1fr));
+    }
+    .playerGrid .jeffpardyCategory {
+        font-size: clamp(12px, 1.95cqw, 18px);
+        text-shadow: 1px 1px black;
+    }
 }

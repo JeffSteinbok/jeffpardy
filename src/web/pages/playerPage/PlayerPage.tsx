@@ -14,6 +14,8 @@ import { SpecialKey } from "../../utilities/Key";
 import { WakeLock } from "../../utilities/WakeLock";
 import { Attribution } from "../../components/attribution/Attribution";
 
+import { playerViewEnabled } from "../../utilities/playerView";
+import { PlayerBoard, PlayerView, PlayerSync } from "./PlayerBoard";
 import { PlayerCategoryVoting } from "./PlayerCategoryVoting";
 
 enum PlayerPageState {
@@ -32,6 +34,7 @@ enum ConnectionStatus {
 }
 
 export interface IPlayerPageState {
+    view?: PlayerView;
     gameCode: string;
     teams: TeamDictionary;
     hubConnection: signalR.HubConnection;
@@ -212,6 +215,45 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
+        if (playerViewEnabled) {
+            hubConnection.on("playerView", (view: PlayerView) => {
+                if (hubConnection !== this.state.hubConnection) return;
+                this.setState((previous) => ((previous.view?.revision ?? 0) < view.revision ? { view } : null));
+            });
+            hubConnection.on("playerSync", (sync: PlayerSync) => {
+                if (hubConnection !== this.state.hubConnection) return;
+                if (sync.active) this.buzzerActivateTime = new Date(Date.now() - sync.elapsed);
+                if (sync.finalElapsed) this.finalJeffpardyClueShownTime = new Date(Date.now() - sync.finalElapsed);
+                this.setState({
+                    view: sync.view,
+                    reactionTime: 0,
+                    scores: sync.scores,
+                    buzzerActive: sync.active,
+                    buzzerLocked: sync.locked || !!sync.winner,
+                    isTeamWinner: sync.locked,
+                    buzzed: false,
+                    buzzedInUser: sync.winner,
+                    buzzedInUserReactionTime: sync.winningTime,
+                    isWinner: sync.winner?.connectionId === hubConnection.connectionId,
+                });
+                // Reconcile optimistic form locks with the server after a dropped submission.
+                if (sync.view?.phase === "FinalCategory") {
+                    this.setState({ finalJeffpardyWagerEnabled: !sync.wagered }, () => {
+                        if (!sync.wagered && (sync.scores[this.state.team] ?? 0) <= 0) {
+                            this.finalJeffpardyWagerTemp = 0;
+                            this.submitFinalJeffpardyWager();
+                        }
+                    });
+                }
+                if (sync.view?.phase === "FinalClue" || sync.view?.phase === "FinalTally") {
+                    this.setState({
+                        finalJeffpardyAnswerEnabled: sync.view.phase === "FinalClue" && !sync.answered,
+                        finalJeffpardyAnswer: sync.answered ? "" : null,
+                    });
+                }
+            });
+        }
+
         hubConnection.on("updateUsers", (teams: { [key: string]: ITeam }) => {
             Logger.debug("Update Users: " + JSON.stringify(teams));
             this.setState({ teams: teams });
@@ -262,7 +304,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         hubConnection.on("activateBuzzer", (_nick: string, _receivedMessage: string) => {
             this.buzzerActivateTime = new Date();
             Logger.debug("Buzzer activated at " + this.buzzerActivateTime.getTime());
-            if (!this.state.isTeamWinner) {
+            if (playerViewEnabled || !this.state.isTeamWinner) {
                 this.setState({ buzzed: false });
                 this.setState({ buzzerLocked: false });
                 this.setState({ buzzedInUser: null });
@@ -292,7 +334,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             });
 
             // If max wager is 0, just set it.
-            if (maxWager == 0) {
+            if (maxWager == 0 && (!playerViewEnabled || this.state.registeredConnection)) {
                 this.finalJeffpardyWagerTemp = 0;
                 this.submitFinalJeffpardyWager();
             }
@@ -404,7 +446,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     private markRegistered(hubConnection: signalR.HubConnection) {
-        if (this.state.hubConnection === hubConnection) this.setState({ registeredConnection: hubConnection });
+        if (this.state.hubConnection !== hubConnection) return;
+        this.setState({ registeredConnection: hubConnection });
+        if (playerViewEnabled) {
+            void hubConnection
+                .invoke("FollowGame", this.state.gameCode)
+                .catch(() => this.showToast("Live board unavailable. Check your game code and rejoin."));
+        }
     }
 
     registerPlayer = () => {
@@ -475,6 +523,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             e.preventDefault();
         }
 
+        if (
+            playerViewEnabled &&
+            (!this.state.registeredConnection ||
+                this.state.playerPageState !== PlayerPageState.Buzzer ||
+                this.state.isTeamWinner)
+        )
+            return;
         if (this.state.buzzed) {
             Logger.debug("Buzzer clicked when already buzzed. Time:", new Date().getTime());
         } else if (this.state.buzzerLocked || this.state.buzzerEarlyClickLock) {
@@ -605,8 +660,20 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             showBuzzerReactionTime = true;
         }
 
+        const live = playerViewEnabled && !!this.state.view;
+        const view = this.state.view;
+        const showingBoard =
+            live && !!view.board && !this.state.buzzerActive && this.state.playerPageState === PlayerPageState.Buzzer;
+        if (live && this.state.isTeamWinner && !this.state.buzzedInUser) {
+            buzzerButtonText = "Locked";
+            buzzerClassName = "lockedout";
+        }
+        if (live && !this.state.registeredConnection) {
+            buzzerButtonText = "Offline";
+            buzzerClassName = "inactive";
+        }
         return (
-            <div id="playerPage">
+            <div id="playerPage" className={showingBoard ? "following showingBoard" : live ? "following" : undefined}>
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
                     <button className="backButton" onClick={() => (window.location.href = "/")}>
                         ← Back
@@ -658,6 +725,22 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                 {this.state.playerPageState != PlayerPageState.FrontPage && (
                     <div id="playerPageMain">
                         <div className="buzzerCurrentUserView">
+                            {live && (
+                                <div className="liveScores">
+                                    {this.state.gameOver && <strong>Final scores</strong>}
+                                    {Object.keys(this.state.teams)
+                                        .sort((a, b) => (this.state.scores?.[b] ?? 0) - (this.state.scores?.[a] ?? 0))
+                                        .map((team) => (
+                                            <span key={team} className={team === view.team ? "inControl" : undefined}>
+                                                {team === this.state.team && this.state.name + " · "}
+                                                {team} <b>{this.state.scores?.[team] ?? 0}</b>
+                                            </span>
+                                        ))}
+                                </div>
+                            )}
+                            {live && this.state.playerPageState === PlayerPageState.FinalJeffpardy && (
+                                <PlayerBoard view={view} />
+                            )}
                             {this.state.playerPageState == PlayerPageState.Lobby && (
                                 <div>
                                     <h1>Register</h1>
@@ -726,7 +809,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
-                                <div>
+                                <div className="playerControls">
                                     <h1>{this.state.name}</h1>
                                     <h2>{this.state.team}</h2>
 
@@ -734,13 +817,24 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         connection={this.state.registeredConnection}
                                         gameCode={this.state.gameCode}
                                     >
+                                        {live && <PlayerBoard view={view} stopped={!!this.state.buzzedInUser} />}
                                         <div className="buzzerHint">
                                             Wait for the button to turn green before buzzing in.
                                             <br />
                                             Click, touch or press SPACE to activate.
                                         </div>
 
-                                        <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
+                                        <button
+                                            hidden={
+                                                live &&
+                                                (this.state.gameOver ||
+                                                    view.dailyDouble ||
+                                                    view.phase === "Intermission")
+                                            }
+                                            id="buzzer"
+                                            className={buzzerClassName}
+                                            onPointerDown={this.buzzIn}
+                                        >
                                             <div>{buzzerButtonText}</div>
                                             {showBuzzerReactionTime && (
                                                 <div className="reactionTime">{this.state.reactionTime} ms</div>
@@ -785,74 +879,93 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                     </PlayerCategoryVoting>
                                 </div>
                             )}
-                            {this.state.playerPageState == PlayerPageState.FinalJeffpardy && (
-                                <div className="finalJeffpardy">
-                                    <h1>{this.state.name}</h1>
-                                    <h2>Team: {this.state.team}</h2>
-                                    <div>Wager Amount</div>
-                                    <form
-                                        onSubmit={(e) => {
-                                            e.preventDefault();
-                                            this.submitFinalJeffpardyWager();
-                                        }}
-                                    >
-                                        <input
-                                            autoFocus
-                                            type="number"
-                                            min={0}
-                                            max={this.state.finalJeffpardyMaxWager}
-                                            aria-label="Final Jeffpardy wager"
-                                            onChange={(e) => {
-                                                this.finalJeffpardyWagerTemp = Number.parseInt(e.target.value, 10);
-                                            }}
-                                            disabled={!this.state.finalJeffpardyWagerEnabled}
-                                            defaultValue={this.state.finalJeffpardyMaxWager == 0 ? "0" : ""}
-                                        />
-                                        {this.state.finalJeffpardyMaxWager > 0 && (
+                            {this.state.playerPageState == PlayerPageState.FinalJeffpardy &&
+                                !(live && this.state.gameOver) && (
+                                    <div className="finalJeffpardy">
+                                        <h1>{this.state.name}</h1>
+                                        <h2>Team: {this.state.team}</h2>
+                                        {live &&
+                                            view.phase === "FinalCategory" &&
+                                            !this.state.finalJeffpardyWagerEnabled && <strong>Wager locked</strong>}
+                                        {(!live || this.state.finalJeffpardyWagerEnabled) && (
+                                            <>
+                                                <div>Wager Amount</div>
+                                                <form
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        this.submitFinalJeffpardyWager();
+                                                    }}
+                                                >
+                                                    <input
+                                                        autoFocus
+                                                        type="number"
+                                                        min={0}
+                                                        max={this.state.finalJeffpardyMaxWager}
+                                                        aria-label="Final Jeffpardy wager"
+                                                        onChange={(e) => {
+                                                            this.finalJeffpardyWagerTemp = Number.parseInt(
+                                                                e.target.value,
+                                                                10
+                                                            );
+                                                        }}
+                                                        disabled={!this.state.finalJeffpardyWagerEnabled}
+                                                        defaultValue={this.state.finalJeffpardyMaxWager == 0 ? "0" : ""}
+                                                    />
+                                                    {this.state.finalJeffpardyMaxWager > 0 && (
+                                                        <div>
+                                                            <i>
+                                                                Enter a value up to {this.state.finalJeffpardyMaxWager}.
+                                                            </i>
+                                                        </div>
+                                                    )}
+                                                    {this.state.finalJeffpardyWagerEnabled && (
+                                                        <button type="submit">Submit Wager</button>
+                                                    )}
+                                                    {!this.state.finalJeffpardyWagerEnabled && (
+                                                        <div>Wager Locked 🔒</div>
+                                                    )}
+                                                </form>
+                                                {this.state.finalJeffpardyWager >= 0 && (
+                                                    <div className="finalTallyDivider"></div>
+                                                )}
+                                            </>
+                                        )}
+                                        {(live
+                                            ? view.phase === "FinalClue" || view.phase === "FinalTally"
+                                            : this.state.finalJeffpardyWager >= 0) && (
                                             <div>
-                                                <i>Enter a value up to {this.state.finalJeffpardyMaxWager}.</i>
+                                                <form
+                                                    onSubmit={(e) => {
+                                                        e.preventDefault();
+                                                        this.submitFinalJeffpardyAnswer();
+                                                    }}
+                                                >
+                                                    <div>Response</div>
+                                                    <input
+                                                        autoFocus
+                                                        disabled={!this.state.finalJeffpardyAnswerEnabled}
+                                                        aria-label="Final Jeffpardy response"
+                                                        onChange={(e) => {
+                                                            this.finalJeffpardyAnswerTemp = e.target.value;
+                                                        }}
+                                                    />
+                                                    <br />
+                                                    {this.state.finalJeffpardyAnswerEnabled && (
+                                                        <button type="submit">Submit Response</button>
+                                                    )}
+                                                    {!this.state.finalJeffpardyAnswerEnabled &&
+                                                        this.state.finalJeffpardyAnswer != null && (
+                                                            <div>Response Submitted</div>
+                                                        )}
+                                                    {!this.state.finalJeffpardyAnswerEnabled &&
+                                                        this.state.finalJeffpardyAnswer == null && (
+                                                            <div>Response Not Submitted in Time</div>
+                                                        )}
+                                                </form>
                                             </div>
                                         )}
-                                        {this.state.finalJeffpardyWagerEnabled && (
-                                            <button type="submit">Submit Wager</button>
-                                        )}
-                                        {!this.state.finalJeffpardyWagerEnabled && <div>Wager Locked 🔒</div>}
-                                    </form>
-                                    {this.state.finalJeffpardyWager >= 0 && <div className="finalTallyDivider"></div>}
-                                    {this.state.finalJeffpardyWager >= 0 && (
-                                        <div>
-                                            <form
-                                                onSubmit={(e) => {
-                                                    e.preventDefault();
-                                                    this.submitFinalJeffpardyAnswer();
-                                                }}
-                                            >
-                                                <div>Response</div>
-                                                <input
-                                                    autoFocus
-                                                    disabled={!this.state.finalJeffpardyAnswerEnabled}
-                                                    aria-label="Final Jeffpardy response"
-                                                    onChange={(e) => {
-                                                        this.finalJeffpardyAnswerTemp = e.target.value;
-                                                    }}
-                                                />
-                                                <br />
-                                                {this.state.finalJeffpardyAnswerEnabled && (
-                                                    <button type="submit">Submit Response</button>
-                                                )}
-                                                {!this.state.finalJeffpardyAnswerEnabled &&
-                                                    this.state.finalJeffpardyAnswer != null && (
-                                                        <div>Response Submitted</div>
-                                                    )}
-                                                {!this.state.finalJeffpardyAnswerEnabled &&
-                                                    this.state.finalJeffpardyAnswer == null && (
-                                                        <div>Response Not Submitted in Time</div>
-                                                    )}
-                                            </form>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                                    </div>
+                                )}
                         </div>
 
                         <div className="buzzerUserListView">

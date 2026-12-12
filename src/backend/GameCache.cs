@@ -1,5 +1,6 @@
 ﻿using Jeffpardy.Hubs;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Configuration;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -21,10 +22,22 @@ namespace Jeffpardy
 
         private readonly RoomHistoryStorage history;
 
-        public GameCache(IHubContext<GameHub> gameHubContext, RoomHistoryStorage history = null)
+        public GameCache(IHubContext<GameHub> gameHubContext, RoomHistoryStorage history = null,
+            IConfiguration config = null)
         {
             this.gameHubContext = gameHubContext;
             this.history = history;
+            PlayerViewEnabled = bool.TryParse(config?["PlayerView:Enabled"], out var enabled) && enabled;
+        }
+
+        public bool PlayerViewEnabled { get; }
+
+        internal Game PlayerViewGame(string code, string connectionId)
+        {
+            if (!PlayerViewEnabled || !connectionToGameDictionary.TryGetValue(connectionId, out var joined) ||
+                !string.Equals(code, joined, StringComparison.OrdinalIgnoreCase) || GetGame(code) is not Game game)
+                throw new HubException("Board unavailable.");
+            return game;
         }
 
         public Guid RegisterHistoryGame(string gameCode, string hostCode)
@@ -64,11 +77,23 @@ namespace Jeffpardy
                 game.RecordAnswer(playerId, team, correct);
         }
 
+        private void TrackConnection(string connectionId, string gameCode)
+        {
+            if (PlayerViewEnabled)
+            {
+                if (!string.Equals(connectionToGameDictionary.GetOrAdd(connectionId, gameCode),
+                    gameCode, StringComparison.OrdinalIgnoreCase))
+                    throw new HubException("Already joined another game.");
+                return;
+            }
+            connectionToGameDictionary[connectionId] = gameCode;
+        }
+
         public async Task ConnectHostAsync(string connectionId, string gameCode, string hostCode)
         {
             Game game = this.GetGameAsHost(gameCode, hostCode);
 
-            connectionToGameDictionary[connectionId] = gameCode;
+            TrackConnection(connectionId, gameCode);
             
             await game.ConnectHostAsync(connectionId);
         }
@@ -78,7 +103,7 @@ namespace Jeffpardy
             Game game = this.GetGame(gameCode);
             if (game == null) return;
 
-            connectionToGameDictionary[connectionId] = gameCode;
+            TrackConnection(connectionId, gameCode);
             
             await game.ConnectPlayerLobbyAsync(connectionId);
         }
@@ -88,7 +113,7 @@ namespace Jeffpardy
             Game game = this.GetGame(gameCode);
             if (game == null) return;
 
-            connectionToGameDictionary[connectionId] = gameCode;
+            TrackConnection(connectionId, gameCode);
             
             await game.ConnectPlayerAsync(connectionId, team, name, playerId);
         }
@@ -243,7 +268,7 @@ namespace Jeffpardy
             gameCode = gameCode.ToUpperInvariant();
             hostCode = hostCode.ToUpperInvariant();
 
-            var game = games.GetOrAdd(gameCode, code => new Game(this.gameHubContext, code, hostCode));
+            var game = games.GetOrAdd(gameCode, code => new Game(this.gameHubContext, code, hostCode, playerViewEnabled: PlayerViewEnabled));
 
             if (game.HostCode != hostCode)
             {
