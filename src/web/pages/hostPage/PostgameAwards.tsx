@@ -3,11 +3,13 @@ import { gameAwards, minimumAnswers, PlayerSummary } from "./postgame";
 import "./PostgameAwards.css";
 
 function Award({
+    icon,
     title,
     rule,
     winners,
     metric,
 }: {
+    icon: React.ReactNode;
     title: string;
     rule: string;
     winners: PlayerSummary[];
@@ -15,10 +17,22 @@ function Award({
 }) {
     return (
         <article>
-            <h4>
+            <h3>
+                <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    {icon}
+                </svg>
                 {title}
-                {winners.length > 1 && " · Tie"}
-            </h4>
+                {winners.length > 1 && <small>Tie</small>}
+            </h3>
             {winners.length === 0 ? (
                 <p>No qualifying players</p>
             ) : (
@@ -39,18 +53,24 @@ export function PostgameAwards({ players }: { players: PlayerSummary[] }) {
     const { fastest, accurate } = gameAwards(players);
     return (
         <section className="postgameAwards" aria-label="Game awards">
-            <h3>Game awards</h3>
-            <p>Full game · Guests included · Team-only and unknown answers excluded</p>
             <div>
                 <Award
+                    icon={<path d="M14 2 4 14h7l-1 8 10-12h-7z" />}
                     title="Fastest Finger"
-                    rule="Shortest winning buzz time above 0 ms, including any handicap."
+                    rule="Fastest winning buzz above 0 ms, including any handicap."
                     winners={fastest}
                     metric={(player) => player.fastestMs + " ms"}
                 />
                 <Award
+                    icon={
+                        <>
+                            <circle cx="12" cy="12" r="10" />
+                            <circle cx="12" cy="12" r="6" />
+                            <circle cx="12" cy="12" r="2" />
+                        </>
+                    }
                     title="Most Accurate"
-                    rule={`Highest correct percentage with at least ${minimumAnswers} judged answers and 1 correct.`}
+                    rule={`Best accuracy with at least ${minimumAnswers} judged answers and 1 correct.`}
                     winners={accurate}
                     metric={(player) =>
                         `${Number(((100 * player.correct) / player.answers).toFixed(1))}% · ${player.correct}/${
@@ -59,6 +79,7 @@ export function PostgameAwards({ players }: { players: PlayerSummary[] }) {
                     }
                 />
             </div>
+            <p>Guests qualify. Team-only and unknown answers don’t count toward accuracy.</p>
         </section>
     );
 }

@@ -1,0 +1,311 @@
+.room-history-modal.MuiDialog-root {
+    /* The host's viewport warning must sit behind the modal. */
+    z-index: 10001;
+}
+
+.room-history.MuiPaper-root {
+    --history-border: #d9e0ec;
+    --history-tint: #f2f6fc;
+    --history-blue: #214383;
+    font: 1rem/1.4 system-ui, sans-serif;
+    color: #16264a;
+    overflow-wrap: anywhere;
+}
+
+.room-history .room-history-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font: 750 1.6rem/1.2 system-ui, sans-serif;
+    letter-spacing: -0.03em;
+    padding-block: 14px 2px;
+}
+
+.room-history .MuiTabs-root {
+    padding-inline: 16px;
+}
+
+.room-history .MuiTab-root {
+    font-weight: 600;
+    letter-spacing: normal;
+    text-transform: none;
+    font-size: 1rem;
+}
+
+.room-history h3 {
+    margin: 24px 0 10px;
+    font-size: 1.1rem;
+}
+
+.room-history section > h3:first-child {
+    margin-top: 0;
+}
+
+.room-history-controls,
+.room-history form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+}
+
+.room-history-controls {
+    padding: 12px;
+    border-radius: 8px;
+    background: var(--history-tint);
+}
+
+.room-history-field {
+    display: grid;
+    flex: 1 1 165px;
+    min-width: 0;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.room-history select,
+.room-history input:not([type="checkbox"]),
+.room-history button:not(.MuiTab-root) {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 44px;
+    border: 1px solid #a5b4ca;
+    border-radius: 6px;
+    padding: 6px 10px;
+    background: white;
+    color: inherit;
+    font: inherit;
+    font-size: 1rem;
+}
+
+.room-history input[type="date"] {
+    min-width: 0;
+    width: 100%;
+}
+
+.room-history button:not(.MuiTab-root) {
+    color: var(--history-blue);
+    font-weight: 600;
+}
+
+.room-history button[type="submit"]:enabled {
+    background: var(--history-blue);
+    color: white;
+}
+
+.room-history button:disabled {
+    opacity: 0.55;
+}
+
+.room-history :focus-visible,
+.room-history .Mui-focusVisible {
+    outline: 2px solid #245ab9;
+    outline-offset: 2px;
+}
+
+.room-history .MuiTab-root.Mui-focusVisible {
+    outline-offset: -3px;
+}
+
+.room-history-status:empty {
+    margin: 0;
+}
+
+.room-history-status:not(:empty) {
+    margin-bottom: 12px;
+    color: #225d3a;
+}
+
+.room-history [role="alert"] {
+    color: #9b251d;
+}
+
+.room-history table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+    font-size: 0.94rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.room-history table th,
+.room-history table td {
+    border-bottom: 1px solid var(--history-border);
+    padding: 10px 8px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.room-history table th:first-child {
+    width: 29%;
+    text-align: left;
+}
+
+.room-history thead {
+    background: var(--history-tint);
+}
+
+.room-history details {
+    border: 1px solid var(--history-border);
+    border-radius: 6px;
+    margin: 8px 0;
+    padding-inline: 10px;
+}
+
+.room-history summary {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding-block: 11px;
+    color: var(--history-blue);
+    cursor: pointer;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.room-history details form {
+    align-items: center;
+    margin-block: 8px;
+}
+
+.room-history details form label {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+
+.room-history-roster,
+.room-history-categories {
+    list-style: none;
+    padding: 0;
+}
+
+.room-history-roster li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--history-border);
+    overflow-wrap: anywhere;
+}
+
+.room-history-roster span {
+    min-width: 0;
+}
+
+.room-history-categories li {
+    margin-block: 6px;
+}
+
+.room-history .MuiDialogContent-root {
+    padding-block: 18px;
+}
+
+.room-history .MuiDialogContent-root:focus-visible {
+    outline-offset: -3px;
+}
+
+.room-history .history-date {
+    margin: 0 0 14px;
+    color: #465b7d;
+    font-weight: 550;
+    font-size: 0.94rem;
+}
+
+.room-history .room-history-field > * {
+    min-width: 0;
+    width: 100%;
+}
+
+.room-history details form > * {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.room-history-games,
+.history-player-list {
+    margin: 0;
+    list-style: none;
+    padding: 0;
+}
+
+.room-history-games li button {
+    width: 100%;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    text-align: left;
+    padding: 14px;
+}
+
+.room-history button:enabled:not(.MuiTab-root):hover {
+    background: var(--history-tint);
+    color: var(--history-blue);
+}
+
+.room-history table thead {
+    color: #465b7d;
+    font-size: 0.85rem;
+}
+
+.history-player-list li {
+    padding: 10px 0;
+    border-top: 1px solid var(--history-border);
+}
+
+.history-player-list dl {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin: 6px 0 0;
+    gap: 6px;
+}
+
+.history-player-list dt {
+    color: #465b7d;
+    font-size: 0.8rem;
+}
+
+.history-player-list dd {
+    margin: 0;
+    font-weight: 600;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .room-history .MuiDialogTitle-root,
+    .room-history .MuiDialogContent-root {
+        padding-inline: 12px;
+    }
+
+    .room-history .MuiTabs-root {
+        padding-inline: 4px;
+    }
+
+    .room-history .MuiTab-root {
+        flex: 1;
+        min-width: 0;
+        padding-inline: 4px;
+    }
+
+    .room-history details ul {
+        padding-inline-start: 16px;
+    }
+
+    .room-history .room-history-field {
+        flex-basis: 100%;
+    }
+    .room-history .room-history-title {
+        padding-top: 8px;
+        font-size: 1.35rem;
+    }
+    .room-history .MuiDialogContent-root {
+        padding-block: 12px;
+    }
+}

@@ -1,59 +1,86 @@
-.postgameAwards {
-    font-family: system-ui, sans-serif;
-    overflow-wrap: anywhere;
-}
-
-.postgameAwards h3 {
-    margin-bottom: 4px;
-}
-
-.postgameAwards p {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.45;
-}
-
 .postgameAwards > div {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
     gap: 12px;
-    margin-top: 12px;
 }
 
 .postgameAwards article {
-    background: linear-gradient(120deg, #142871, #11164c);
-    color: #fff;
-    border-radius: 12px;
-    padding: 16px;
+    background: radial-gradient(ellipse at top right, #3150aa, transparent 70%), #111e58;
+    color: white;
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
 }
 
-.postgameAwards h4 {
+.postgameAwards article + article {
+    background: radial-gradient(ellipse at top right, #5b47ae, transparent 70%), #241c5b;
+}
+
+.postgameAwards article h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     margin: 0;
-    color: #ffdb75;
-    font-size: 1.125rem;
+    color: #ffdf85;
+    font-size: 1.06rem;
+}
+
+.postgameAwards h3 small {
+    border: 1px solid;
+    border-radius: 20px;
+    padding: 1px 10px;
+    font-size: 0.8rem;
+    margin-left: auto;
 }
 
 .postgameAwards ul {
     padding: 0;
     list-style: none;
-    margin: 12px 0;
+    margin: 14px 0;
 }
 
 .postgameAwards li {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto;
     align-items: baseline;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    font-size: 1.25rem;
+    gap: 12px;
+    font-size: 1.18rem;
+}
+
+.postgameAwards li + li {
+    margin-top: 6px;
 }
 
 .postgameAwards span {
-    font-size: 1rem;
+    font-size: 0.98rem;
     font-variant-numeric: tabular-nums;
 }
 
+.postgameAwards p {
+    margin: 10px 0 0;
+    font-size: 0.86rem;
+    color: #465b7d;
+}
+
 .postgameAwards article p {
-    color: #dce4ff;
-    margin-top: 12px;
+    margin-top: auto;
+    color: #e2e9ff;
+}
+
+.postgameAwards article p:first-of-type:not(:last-child) {
+    margin-block: 12px;
+    font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+    .postgameAwards article {
+        padding: 14px;
+    }
+    .postgameAwards li {
+        font-size: 1.05rem;
+    }
+    .postgameAwards ul {
+        margin-block: 10px;
+    }
 }

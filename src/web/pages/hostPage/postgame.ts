@@ -45,7 +45,7 @@ export interface PlayerSummary {
     fastestMs?: number;
     answers: number;
     correct: number;
-    hasUnknown: boolean;
+    unknown: number;
 }
 
 export function summarizeGame(game?: Pick<CompletedGame, "players" | "clues">) {
@@ -63,7 +63,7 @@ export function summarizeGame(game?: Pick<CompletedGame, "players" | "clues">) {
             wins: 0,
             answers: 0,
             correct: 0,
-            hasUnknown: false,
+            unknown: 0,
         };
         summary.slots.push(slot);
         players.set(id, summary);
@@ -86,7 +86,7 @@ export function summarizeGame(game?: Pick<CompletedGame, "players" | "clues">) {
             const player = bySlot.get(ruling.playerId);
             if (!player) continue;
             if (typeof ruling.correct !== "boolean") {
-                player.hasUnknown = true;
+                player.unknown++;
                 continue;
             }
             player.answers++;

@@ -105,13 +105,73 @@ it("uses the selected game, ignores report filters and refreshes both awards aft
     const region = () => within(screen.getByRole("region", { name: "Game awards" }));
     await screen.findByText("150 ms");
     expect(region().getByText("66.7% · 2/3 correct")).toBeVisible();
-    fireEvent.change(screen.getByLabelText(/^Player$/), { target: { value: "guest:c" } });
+    expect(screen.queryByLabelText("Player name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "Player results" })).toBeVisible();
+    fireEvent.click(screen.getByText("Clue results and corrections"));
+    fireEvent.change(await screen.findByLabelText(/^Player$/), { target: { value: "guest:c" } });
     expect(region().getAllByText("Rae")).toHaveLength(2);
-    fireEvent.change(screen.getAllByLabelText("Rae")[0], { target: { value: "" } });
+    fireEvent.click(screen.getByText("Correct player selection"));
+    fireEvent.change((await screen.findAllByLabelText("Rae"))[0], { target: { value: "" } });
     fireEvent.change(screen.getAllByLabelText("Guest name")[0], { target: { value: "Jo" } });
     fireEvent.click(screen.getAllByText("Save selection")[0]);
     await screen.findByText("No qualifying players");
     expect(region().getByText("Jo")).toBeVisible();
-    fireEvent.change(screen.getByLabelText(/^Game$/), { target: { value: "older" } });
+    fireEvent.click(screen.getByRole("tab", { name: "Games" }));
+    fireEvent.click(screen.getByRole("button", { name: /0 clues/ }));
     expect(region().getAllByText("No qualifying players")).toHaveLength(2);
+});
+
+it("opens the game browser from room history and keeps roster editing separate", async () => {
+    const game = {
+        id: "archived",
+        recordedPlayDate: "2026-06-10",
+        completedAt: "2026-07-19",
+        players,
+        clues: [clue("a", null, 210)],
+    };
+    const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
+        if (options?.method === "PUT") return new Response(null, { status: 204 });
+        if (path.endsWith("Enabled")) return Response.json({ enabled: true });
+        return Response.json(path.endsWith("Games") ? [game] : [players.a]);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} />);
+    fireEvent.click(await screen.findByText("Room history and roster"));
+    expect(screen.getByRole("tab", { name: "Games" })).toHaveAttribute("aria-selected", "true");
+    await screen.findByText("View recap ›");
+    fireEvent.change(screen.getByLabelText("Filter by date"), { target: { value: "2026-07-19" } });
+    expect(screen.getByText("No completed games on this date.")).toBeVisible();
+    fireEvent.click(screen.getByText("Clear date"));
+    fireEvent.click(screen.getByText("View recap ›"));
+    expect(screen.getByText("210 ms")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Roster" }));
+    expect(screen.queryByText("210 ms")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Rename Rae" }));
+    fireEvent.change(screen.getByLabelText("Player name"), { target: { value: "Ray" } });
+    fireEvent.click(screen.getByText("Save name"));
+    await screen.findByText("Change saved.");
+    expect(fetchMock).toHaveBeenCalledWith(
+        "/api/RoomHistory/Roster/roster",
+        expect.objectContaining({ method: "PUT", body: JSON.stringify({ id: "roster", name: "Ray" }) })
+    );
+});
+
+it("never substitutes another game for a missing postgame record, including on reopen", async () => {
+    const game = { id: "other", completedAt: "2026-07-19", players, clues: [clue("a", true, 123)] };
+    vi.stubGlobal("fetch", async (path: string) => Response.json(path.endsWith("Games") ? [game] : []));
+    render(
+        <RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="missing" />
+    );
+    const launch = screen.getByText("Postgame stats");
+    fireEvent.click(launch);
+    await screen.findByText("Refresh");
+    expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Games" }));
+    fireEvent.click(screen.getByText("View recap ›"));
+    expect(screen.getByText("123 ms")).toBeVisible();
+    fireEvent.click(screen.getByText("Close"));
+    fireEvent.click(launch);
+    await screen.findByText("Refresh");
+    expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
 });
