@@ -1947,6 +1947,110 @@ div#jeffpardyBoard .finalTallySingleTeam .tallyAction button {
     object-fit: cover;
 }
 
+/* Let the finished game fit the viewport even on hosts narrower than the clue grid. */
+div#jeffpardyBoardInnerFrame:has(.endGameWithHistory) {
+    min-width: 0;
+}
+
+.endGameWithHistory {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-scoreboard-bg);
+    container-type: size;
+}
+
+.endGameBackdrop {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(24px) saturate(1.3);
+    opacity: 0.28;
+}
+
+/* Keep the sign and actions in separate rows, shrinking only the artwork on short screens. */
+.endGameWithHistory .endGameImage {
+    position: relative;
+    width: auto;
+    height: min(100%, 54.55cqw);
+    min-height: 0;
+    object-fit: contain;
+    mask-image: linear-gradient(transparent, black 12%, black 86%, transparent),
+        linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-composite: intersect;
+}
+
+.endGameWithHistory .endGameActions {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.65em;
+    flex: none;
+    padding: 0.5em 0 1.2em;
+    font-size: clamp(1.125rem, 2.8cqh, 1.5rem);
+    color: white;
+}
+
+.endGameActions [role="status"] {
+    margin: 0;
+    padding: 0.65em;
+}
+
+div#jeffpardyBoard .endGameActions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    padding: 0.65em 1.6em;
+    min-height: 48px;
+    border: 2px solid var(--color-gold);
+    border-radius: 0.45em;
+    background: linear-gradient(color-mix(in srgb, var(--color-game-board), white 12%), var(--color-game-board));
+    color: white;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.5);
+    font: bold 1em/1.15 Arial, Helvetica, sans-serif;
+    text-shadow: 0 1px 2px black;
+}
+
+.endGameActions button svg {
+    color: var(--color-gold);
+}
+
+div#jeffpardyBoard .endGameActions button:hover {
+    background: color-mix(in srgb, var(--color-game-board), white 18%);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold) 35%, transparent);
+}
+
+div#jeffpardyBoard .endGameActions button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+}
+
+.endGameWithHistory .endGameHint {
+    position: static;
+    font-size: max(0.875rem, 0.72em);
+    font-weight: 400;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    color: #d4dbee;
+}
+
+@container (aspect-ratio < 1) {
+    .endGameWithHistory .endGameImage {
+        height: min(100%, 70cqw);
+    }
+
+    .endGameWithHistory .endGameActions {
+        font-size: max(1.125rem, 5.8cqw);
+        padding-block: 0.15em;
+        gap: 0.55em;
+    }
+}
+
 .endGameScores {
     display: flex;
     gap: 20px;

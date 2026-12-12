@@ -1,0 +1,99 @@
+.postgameAwards > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 12px;
+}
+
+.postgameAwards article {
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-game-board), white 5%),
+        color-mix(in srgb, var(--color-game-board), black 8%)
+    );
+    border: 1px solid color-mix(in srgb, var(--color-gold) 65%, transparent);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.postgameAwards article h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: white;
+    font-size: 1.15rem;
+    text-shadow: 2px 2px black;
+}
+
+.postgameAwards svg,
+.postgameAwards h3 small {
+    color: var(--color-gold);
+    text-shadow: none;
+}
+
+.postgameAwards h3 small {
+    border: 1px solid;
+    border-radius: 20px;
+    padding: 1px 10px;
+    font-size: 0.8rem;
+    margin-left: auto;
+}
+
+.postgameAwards ul {
+    padding: 0;
+    list-style: none;
+    margin: 14px 0;
+}
+
+.postgameAwards li {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 1.18rem;
+}
+
+.postgameAwards li + li {
+    margin-top: 6px;
+}
+
+.postgameAwards span {
+    font: bold 1.05rem Arial, Helvetica, sans-serif;
+    color: var(--color-gold);
+    text-shadow: 1px 2px black;
+    font-variant-numeric: tabular-nums;
+}
+
+.postgameAwards p {
+    margin: 10px 0 0;
+    font-size: 0.86rem;
+    color: var(--history-muted);
+}
+
+.postgameAwards article p {
+    margin-top: auto;
+    color: #e2e9ff;
+}
+
+.postgameAwards article p:first-of-type:not(:last-child) {
+    margin-block: 12px;
+    font-size: 1.1rem;
+}
+
+@media (max-width: 600px) {
+    .postgameAwards article {
+        padding: 14px;
+    }
+    .postgameAwards span {
+        font-size: 0.96rem;
+    }
+    .postgameAwards li {
+        font-size: 1.05rem;
+    }
+    .postgameAwards ul {
+        margin-block: 10px;
+    }
+}
