@@ -19,12 +19,15 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
     React.useEffect(save, [save]);
 
     return (
-        <div className="jeffpardyEndGame">
+        <div className={controller.historyId ? "jeffpardyEndGame endGameWithHistory" : "jeffpardyEndGame"}>
+            {controller.historyId && <img src="/images/EndGame.png" className="endGameBackdrop" alt="" />}
             <img src="/images/EndGame.png" className="endGameImage" alt="Thank you for playing Jeffpardy!" />
             {controller.historyId && (
                 <>
                     {status === "saving" && <p role="status">Saving game history…</p>}
-                    {status === "saved" && <RoomHistory controller={controller} gameId={controller.historyId} />}
+                    {status === "saved" && (
+                        <RoomHistory key={controller.historyId} controller={controller} gameId={controller.historyId} />
+                    )}
                     {status === "failed" && <button onClick={save}>Retry saving game history</button>}
                 </>
             )}

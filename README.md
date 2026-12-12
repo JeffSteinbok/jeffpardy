@@ -185,9 +185,9 @@ StatsStorage__Enabled=true StatsStorage__ConnectionString=UseDevelopmentStorage=
   dotnet run --project src/backend
 ```
 
-Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. Add saved players from **Room history and roster** before sharing the game code. The postgame **Postgame stats** button opens the saved game once it finishes writing. Category and stats storage have separate connection settings.
+Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. Add saved players from **Room history and roster** before sharing the game code. Category and stats storage have separate connection settings.
 
-**Postgame stats** opens the just-completed game’s **Recap** with awards and player results. From **Room history and roster**, choose **View recap** on the **Games** tab. Filter games by date there, or use **Roster** to add or rename saved players.
+Once the game is saved, select **View Stats** on the host’s Game Over screen to see the finished game’s awards and player results. **Close** returns to Game Over. Select **View Stats** again to reopen the same recap. From **Room history and roster**, choose **View recap** on the **Games** tab. Filter games by date there, or use **Roster** to add or rename saved players.
 
 Expand **Clue results and corrections** below the player results to filter by category or player and review buzzes and rulings. Open **Correct player selection** to change a guest name or assign a saved player. Awards refresh after corrections and always cover the full game.
 

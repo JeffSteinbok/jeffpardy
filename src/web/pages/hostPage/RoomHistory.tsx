@@ -205,6 +205,8 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
     return (
         <>
             <button
+                type="button"
+                aria-haspopup="dialog"
                 onClick={() => {
                     setGames([]);
                     setOpen(true);
@@ -218,7 +220,12 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                     void load();
                 }}
             >
-                {gameId ? "Postgame stats" : "Room history and roster"}
+                {gameId && (
+                    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M2 12h5v10H2zM10 2h5v20h-5zM18 7h5v15h-5z" />
+                    </svg>
+                )}
+                {gameId ? "View Stats" : "Room history and roster"}
             </button>
             <Dialog
                 className="room-history-modal"

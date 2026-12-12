@@ -101,7 +101,7 @@ it("uses the selected game, ignores report filters and refreshes both awards aft
     const controller = { getAccessCodeHeaders: () => ({}) } as JeffpardyHostController;
     render(<RoomHistory controller={controller} gameId="selected" />);
     expect(fetchMock).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("Postgame stats"));
+    fireEvent.click(screen.getByText("View Stats"));
     const region = () => within(screen.getByRole("region", { name: "Game awards" }));
     await screen.findByText("150 ms");
     expect(region().getByText("66.7% · 2/3 correct")).toBeVisible();
@@ -163,7 +163,7 @@ it("never substitutes another game for a missing postgame record, including on r
     render(
         <RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="missing" />
     );
-    const launch = screen.getByText("Postgame stats");
+    const launch = screen.getByText("View Stats");
     fireEvent.click(launch);
     await screen.findByText("Refresh");
     expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
@@ -179,7 +179,7 @@ it("never substitutes another game for a missing postgame record, including on r
 it("uses device width only while the dialog is open and respects an existing viewport", async () => {
     vi.stubGlobal("fetch", async () => Response.json([]));
     render(<RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="demo" />);
-    const launcher = screen.getByText("Postgame stats");
+    const launcher = screen.getByText("View Stats");
     const viewport = () => document.querySelector('meta[name="viewport"]');
     fireEvent.click(launcher);
     await screen.findByText("Refresh");
