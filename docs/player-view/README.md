@@ -23,6 +23,12 @@ ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:51831 \
 
 The built-in JSON sample works without a season archive. An empty emulator may log a missing category container on startup. The server continues with the custom game editor available.
 
+## Playing on a phone
+
+Turn the phone sideways to see the full board. When the browser offers **Use landscape**, tapping it requests a native landscape lock and may enter full screen. If the browser lacks that capability or declines it, rotate manually with device rotation enabled. The prompt applies only to the board. Clues, timed buzzing, category ballots and Final work in portrait too.
+
+In compact landscape the scores sit above the six columns. The inactive buzzer steps aside while the board is visible. It returns with the clue, before buzzing opens. On the local demo use responsive mode on the same computer, since the loopback address is private to that computer.
+
 ## State and privacy
 
 Only a connected host can call `PresentBoard`. Its message contains presentation details such as phase, column and available values. The server selects visible text from its current round and clue. Only the regular answer reveal includes an answer. Daily Double wagering and Final wagering omit the clue. The Final tally reports the team and ruling while individual wagers and responses stay on the host channel.
@@ -31,4 +37,13 @@ After registration, `FollowGame` subscribes a browser to that game's player grou
 
 ## Browser captures
 
-[Desktop board](desktop.png) · [Phone board](board.png) · [Open buzzer](clue.png) · [Category vote](ballot.png) · [Final](final.png)
+[Host reference](host.png) · [Desktop player](desktop.png) · [Portrait prompt](portrait.png) · [Manual rotation](rotate.png)
+
+| Phone at 740 × 320 | Before | After |
+| --- | --- | --- |
+| Board | [Covered rows](before-landscape.png) | [Full board](board.png) |
+| Open buzzer | [Serif clue](before-clue.png) | [Sans-serif clue](landscape-clue.png) |
+
+[Long titles at 568 × 240](short.png) · [Simulated safe areas at 844 × 390](safe.png) · [Portrait buzzer](clue.png) · [Category vote](ballot.png) · [Final](final.png)
+
+Chromium reported Arial Bold for category labels, values, the clue heading and clue text. The font stack falls back to Helvetica and then the system sans-serif. The host board screenshots were byte-identical before and after the layout change. The phone captures use emulation. Native rotation behavior still needs testing on physical devices.

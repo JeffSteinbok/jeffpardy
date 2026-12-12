@@ -662,6 +662,8 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
 
         const live = playerViewEnabled && !!this.state.view;
         const view = this.state.view;
+        const showingBoard =
+            live && !!view.board && !this.state.buzzerActive && this.state.playerPageState === PlayerPageState.Buzzer;
         if (live && this.state.isTeamWinner && !this.state.buzzedInUser) {
             buzzerButtonText = "Locked";
             buzzerClassName = "lockedout";
@@ -671,7 +673,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             buzzerClassName = "inactive";
         }
         return (
-            <div id="playerPage" className={live ? "following" : undefined}>
+            <div id="playerPage" className={showingBoard ? "following showingBoard" : live ? "following" : undefined}>
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
                     <button className="backButton" onClick={() => (window.location.href = "/")}>
                         ← Back
@@ -729,7 +731,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                     {Object.keys(this.state.teams)
                                         .sort((a, b) => (this.state.scores?.[b] ?? 0) - (this.state.scores?.[a] ?? 0))
                                         .map((team) => (
-                                            <span key={team}>
+                                            <span key={team} className={team === view.team ? "inControl" : undefined}>
                                                 {team === this.state.team && this.state.name + " · "}
                                                 {team} <b>{this.state.scores?.[team] ?? 0}</b>
                                             </span>
@@ -807,7 +809,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
-                                <div>
+                                <div className="playerControls">
                                     <h1>{this.state.name}</h1>
                                     <h2>{this.state.team}</h2>
 

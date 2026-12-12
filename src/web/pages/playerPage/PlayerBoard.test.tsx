@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
 import { PlayerBoard, type PlayerView } from "./PlayerBoard";
 
 const board: PlayerView = {
@@ -36,4 +36,41 @@ it("shows available values, a sanitized active clue and only the public reveal",
     expect(screen.getByText("Mars")).toBeVisible();
     rerender(<PlayerBoard view={board} />);
     expect(screen.queryByText("Mars")).toBeNull();
+});
+
+it("keeps the host's six columns and blank spent tiles without host links", () => {
+    const { container } = render(
+        <PlayerBoard
+            view={{
+                ...board,
+                board: Array.from({ length: 6 }, (_, index) => ({
+                    title: "Category " + index,
+                    values: [100, null, 300, 400, 500],
+                })),
+            }}
+        />
+    );
+    expect(container.querySelectorAll(".jeffpardyCategory")).toHaveLength(6);
+    expect(container.querySelectorAll(".jeffpardyClue")).toHaveLength(30);
+    expect(container.querySelectorAll(".jeffpardyClue")[1]).toHaveTextContent("");
+    expect(container.querySelectorAll(".jeffpardyClue")[29]).toHaveStyle({ gridColumn: "6", gridRow: "6" });
+    expect(screen.queryByRole("link")).toBeNull();
+});
+
+it("requests landscape only on the explicit gesture and leaves play available after rejection", async () => {
+    const lock = vi.fn().mockRejectedValue(new Error("unavailable"));
+    vi.stubGlobal("screen", { orientation: { lock } });
+    try {
+        const { rerender } = render(<PlayerBoard view={board} />);
+        expect(lock).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole("button", { name: /Use landscape/ }));
+        expect(lock).toHaveBeenCalledWith("landscape");
+        expect(await screen.findByRole("status")).toHaveTextContent("rotation");
+        for (const phase of ["Clue", "FinalCategory", "FinalClue", "Intermission"]) {
+            rerender(<PlayerBoard view={{ ...board, phase, board: null }} />);
+            expect(screen.queryByText("Rotate to landscape")).toBeNull();
+        }
+    } finally {
+        vi.unstubAllGlobals();
+    }
 });

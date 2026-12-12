@@ -1,3 +1,4 @@
+import { PlayerGrid } from "./PlayerGrid";
 import { sanitizeHtml } from "../../utilities/sanitize";
 import type { IPlayer } from "../../Types";
 
@@ -38,18 +39,7 @@ export function PlayerBoard({ view, stopped }: { view: PlayerView; stopped?: boo
                 {view.dailyDouble && " · Daily Double"}
                 {view.team && (view.dailyDouble || view.phase === "Board") && " · " + view.team}
             </div>
-            {view.board && (
-                <div className="playerGrid">
-                    {view.board.map(({ title, values }, index) => (
-                        <div key={index}>
-                            <strong>{title}</strong>
-                            {values.map((value, row) => (
-                                <span key={row}>{value ?? " "}</span>
-                            ))}
-                        </div>
-                    ))}
-                </div>
-            )}
+            {view.board && <PlayerGrid board={view.board} />}
             {view.phase === "CategoryReveal" && !view.category && <h3>Categories</h3>}
             {view.phase === "Intermission" && <h3>Intermission</h3>}
             {view.phase === "EndGame" && <h3>Thanks for playing!</h3>}
