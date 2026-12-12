@@ -107,6 +107,20 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
     const [error, setError] = React.useState("");
     const [loading, setLoading] = React.useState(false);
 
+    React.useLayoutEffect(() => {
+        // Host.cshtml leaves the desktop board scaled to fit. Use the phone width only while reading history.
+        if (!open || document.querySelector('meta[name="viewport"]')) return;
+        const viewport = document.createElement("meta");
+        viewport.name = "viewport";
+        viewport.content = "width=device-width, initial-scale=1";
+        document.head.appendChild(viewport);
+        return () => {
+            // Removing the element alone leaves Chromium zoomed into the board.
+            viewport.content = "";
+            viewport.remove();
+        };
+    }, [open]);
+
     React.useEffect(() => {
         if (!gameId) {
             void fetch("/api/RoomHistory/Enabled")
@@ -220,7 +234,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                 PaperProps={{ className: "room-history" }}
             >
                 <DialogTitle id={id + "-title"} className="room-history-title">
-                    {view === "recap" ? "Game recap" : "Room history"}
+                    <span className="jeffpardy-label">{view === "recap" ? "Game recap" : "Room history"}</span>
                     <button type="button" autoFocus onClick={() => setOpen(false)}>
                         Close
                     </button>

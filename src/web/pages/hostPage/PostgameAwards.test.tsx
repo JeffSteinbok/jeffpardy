@@ -175,3 +175,28 @@ it("never substitutes another game for a missing postgame record, including on r
     await screen.findByText("Refresh");
     expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
 });
+
+it("uses device width only while the dialog is open and respects an existing viewport", async () => {
+    vi.stubGlobal("fetch", async () => Response.json([]));
+    render(<RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="demo" />);
+    const launcher = screen.getByText("Postgame stats");
+    const viewport = () => document.querySelector('meta[name="viewport"]');
+    fireEvent.click(launcher);
+    await screen.findByText("Refresh");
+    expect(viewport()).toHaveAttribute("content", "width=device-width, initial-scale=1");
+    fireEvent.click(screen.getByText("Close"));
+    expect(viewport()).toBeNull();
+    const existing = document.createElement("meta");
+    existing.name = "viewport";
+    existing.content = "width=1024";
+    document.head.appendChild(existing);
+    try {
+        fireEvent.click(launcher);
+        await screen.findByText("Refresh");
+        expect(document.querySelectorAll('meta[name="viewport"]')).toHaveLength(1);
+        fireEvent.click(screen.getByText("Close"));
+        expect(viewport()).toHaveAttribute("content", "width=1024");
+    } finally {
+        existing.remove();
+    }
+});

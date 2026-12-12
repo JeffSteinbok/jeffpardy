@@ -5,16 +5,17 @@
 }
 
 .postgameAwards article {
-    background: radial-gradient(ellipse at top right, #3150aa, transparent 70%), #111e58;
-    color: white;
-    border-radius: 14px;
-    padding: 18px;
+    background: linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--color-game-board), white 5%),
+        color-mix(in srgb, var(--color-game-board), black 8%)
+    );
+    border: 1px solid color-mix(in srgb, var(--color-gold) 65%, transparent);
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    padding: 16px;
     display: flex;
     flex-direction: column;
-}
-
-.postgameAwards article + article {
-    background: radial-gradient(ellipse at top right, #5b47ae, transparent 70%), #241c5b;
 }
 
 .postgameAwards article h3 {
@@ -22,8 +23,15 @@
     align-items: center;
     gap: 8px;
     margin: 0;
-    color: #ffdf85;
-    font-size: 1.06rem;
+    color: white;
+    font-size: 1.15rem;
+    text-shadow: 2px 2px black;
+}
+
+.postgameAwards svg,
+.postgameAwards h3 small {
+    color: var(--color-gold);
+    text-shadow: none;
 }
 
 .postgameAwards h3 small {
@@ -53,14 +61,16 @@
 }
 
 .postgameAwards span {
-    font-size: 0.98rem;
+    font: bold 1.05rem Arial, Helvetica, sans-serif;
+    color: var(--color-gold);
+    text-shadow: 1px 2px black;
     font-variant-numeric: tabular-nums;
 }
 
 .postgameAwards p {
     margin: 10px 0 0;
     font-size: 0.86rem;
-    color: #465b7d;
+    color: var(--history-muted);
 }
 
 .postgameAwards article p {
@@ -76,6 +86,9 @@
 @media (max-width: 600px) {
     .postgameAwards article {
         padding: 14px;
+    }
+    .postgameAwards span {
+        font-size: 0.96rem;
     }
     .postgameAwards li {
         font-size: 1.05rem;

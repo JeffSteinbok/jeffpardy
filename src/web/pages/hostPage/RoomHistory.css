@@ -4,11 +4,17 @@
 }
 
 .room-history.MuiPaper-root {
-    --history-border: #d9e0ec;
-    --history-tint: #f2f6fc;
-    --history-blue: #214383;
-    font: 1rem/1.4 system-ui, sans-serif;
-    color: #16264a;
+    --history-border: rgba(255, 255, 255, 0.2);
+    --history-muted: #cad5ef;
+    color-scheme: dark;
+    color: white;
+    background: linear-gradient(160deg, var(--color-board-inner-frame), var(--color-scoreboard-bg) 75%);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    box-sizing: border-box;
+    box-shadow: 0 0 0 6px var(--color-board-frame), 0 10px 36px rgba(0, 0, 0, 0.65);
+    font-size: 1rem;
+    line-height: 1.4;
+    font-family: inherit;
     overflow-wrap: anywhere;
 }
 
@@ -17,9 +23,27 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    font: 750 1.6rem/1.2 system-ui, sans-serif;
-    letter-spacing: -0.03em;
+    font-size: 1.65rem;
+    line-height: 1.2;
+    font-family: inherit;
     padding-block: 14px 2px;
+}
+
+.room-history .room-history-title .jeffpardy-label {
+    color: var(--color-gold);
+    letter-spacing: 0.04em;
+}
+
+.room-history .MuiTabs-indicator {
+    background: var(--color-gold);
+    height: 3px;
+}
+
+.room-history .MuiTab-root.Mui-selected,
+.room-history .MuiTab-root:hover,
+.room-history-games button span,
+.room-history summary:hover {
+    color: var(--color-gold);
 }
 
 .room-history .MuiTabs-root {
@@ -27,7 +51,9 @@
 }
 
 .room-history .MuiTab-root {
-    font-weight: 600;
+    color: var(--history-muted);
+    font-family: inherit;
+    font-weight: bold;
     letter-spacing: normal;
     text-transform: none;
     font-size: 1rem;
@@ -35,7 +61,8 @@
 
 .room-history h3 {
     margin: 24px 0 10px;
-    font-size: 1.1rem;
+    font: bold 1.15rem Arial, Helvetica, sans-serif;
+    text-shadow: 1px 2px black;
 }
 
 .room-history section > h3:first-child {
@@ -53,7 +80,7 @@
 .room-history-controls {
     padding: 12px;
     border-radius: 8px;
-    background: var(--history-tint);
+    background: var(--color-board-inner-frame);
 }
 
 .room-history-field {
@@ -70,13 +97,28 @@
     box-sizing: border-box;
     max-width: 100%;
     min-height: 44px;
-    border: 1px solid #a5b4ca;
+    border: 1px solid rgba(255, 255, 255, 0.45);
     border-radius: 6px;
     padding: 6px 10px;
-    background: white;
+    background: rgba(0, 0, 0, 0.3);
     color: inherit;
     font: inherit;
     font-size: 1rem;
+}
+
+.room-history select option {
+    background-color: var(--color-board-frame);
+    color: white;
+}
+
+.room-history input::placeholder {
+    color: var(--history-muted);
+}
+
+.room-history input[type="checkbox"] {
+    accent-color: var(--color-gold);
+    width: 18px;
+    height: 18px;
 }
 
 .room-history input[type="date"] {
@@ -85,22 +127,23 @@
 }
 
 .room-history button:not(.MuiTab-root) {
-    color: var(--history-blue);
+    color: white;
     font-weight: 600;
 }
 
 .room-history button[type="submit"]:enabled {
-    background: var(--history-blue);
+    background: var(--color-host-control-btn);
     color: white;
 }
 
 .room-history button:disabled {
-    opacity: 0.55;
+    color: var(--history-muted);
+    opacity: 0.65;
 }
 
 .room-history :focus-visible,
 .room-history .Mui-focusVisible {
-    outline: 2px solid #245ab9;
+    outline: 2px solid var(--color-gold);
     outline-offset: 2px;
 }
 
@@ -114,14 +157,16 @@
 
 .room-history-status:not(:empty) {
     margin-bottom: 12px;
-    color: #225d3a;
+    color: #9fe6b5;
 }
 
 .room-history [role="alert"] {
-    color: #9b251d;
+    color: #ffb8b3;
 }
 
 .room-history table {
+    color: inherit;
+    font-family: inherit;
     width: 100%;
     table-layout: fixed;
     border-collapse: collapse;
@@ -144,10 +189,17 @@
 }
 
 .room-history thead {
-    background: var(--history-tint);
+    background: var(--color-board-inner-frame);
+    color: var(--history-muted);
+    font-size: 0.85rem;
+}
+
+.room-history tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.035);
 }
 
 .room-history details {
+    background: rgba(0, 0, 0, 0.18);
     border: 1px solid var(--history-border);
     border-radius: 6px;
     margin: 8px 0;
@@ -158,7 +210,7 @@
     box-sizing: border-box;
     min-height: 44px;
     padding-block: 11px;
-    color: var(--history-blue);
+    color: white;
     cursor: pointer;
     font-weight: 600;
     overflow-wrap: anywhere;
@@ -202,6 +254,7 @@
 }
 
 .room-history .MuiDialogContent-root {
+    border-color: var(--history-border);
     padding-block: 18px;
 }
 
@@ -211,7 +264,7 @@
 
 .room-history .history-date {
     margin: 0 0 14px;
-    color: #465b7d;
+    color: var(--history-muted);
     font-weight: 550;
     font-size: 0.94rem;
 }
@@ -245,13 +298,13 @@
 }
 
 .room-history button:enabled:not(.MuiTab-root):hover {
-    background: var(--history-tint);
-    color: var(--history-blue);
+    background: rgba(0, 0, 0, 0.45);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
+    border-color: var(--color-gold);
 }
 
-.room-history table thead {
-    color: #465b7d;
-    font-size: 0.85rem;
+.room-history button[type="submit"]:enabled:not(.MuiTab-root):hover {
+    background: color-mix(in srgb, var(--color-host-control-btn-hover), black 15%);
 }
 
 .history-player-list li {
@@ -268,7 +321,7 @@
 }
 
 .history-player-list dt {
-    color: #465b7d;
+    color: var(--history-muted);
     font-size: 0.8rem;
 }
 
