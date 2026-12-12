@@ -2,43 +2,10 @@ import * as React from "react";
 import { Dialog, DialogContent, DialogTitle } from "@mui/material";
 import { JeffpardyHostController } from "./JeffpardyHostController";
 
-export interface RoomPlayer {
-    id: string;
-    name: string;
-}
+import { CompletedGame, guestId, RoomPlayer, summarizeGame } from "./postgame";
+import { PostgameAwards } from "./PostgameAwards";
 
-interface Ruling {
-    playerId: string | null;
-    team: string;
-    correct: boolean | null;
-}
-
-interface Buzz {
-    playerId: string;
-    team: string;
-    milliseconds: number;
-    won: boolean;
-}
-
-interface PlayedClue {
-    categoryId: string;
-    category: string;
-    round: number;
-    clue: string;
-    playedAt: string;
-    buzzes: Buzz[];
-    rulings: Ruling[];
-}
-
-interface CompletedGame {
-    id: string;
-    completedAt: string;
-    recordedPlayDate?: string;
-    players: Record<string, RoomPlayer>;
-    clues: PlayedClue[];
-}
-
-const guestId = "00000000-0000-0000-0000-000000000000";
+export type { RoomPlayer } from "./postgame";
 
 export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostController; gameId?: string }) {
     const [enabled, setEnabled] = React.useState(!!gameId);
@@ -105,13 +72,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
     const game = matchingGames.find((entry) => entry.id === selected);
     const players = Object.entries(game?.players ?? {});
     const playerName = (id: string | null, team: string) => (id ? game?.players[id]?.name ?? team : team);
-    const reportPlayers = new Map<string, { name: string; slots: string[] }>();
-    for (const [slot, player] of players) {
-        const id = player.id === guestId ? slot : player.id;
-        const entry = reportPlayers.get(id) ?? { name: player.name, slots: [] };
-        entry.slots.push(slot);
-        reportPlayers.set(id, entry);
-    }
+    const reportPlayers = React.useMemo(() => summarizeGame(game), [game]);
 
     const slots = reportPlayers.get(playerId)?.slots ?? [];
     const categoryNames = new Map(game?.clues.map((clue) => [clue.categoryId, clue.category]));
@@ -134,7 +95,19 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
             >
                 {gameId ? "Postgame stats" : "Room history and roster"}
             </button>
-            <Dialog open={open} onClose={() => setOpen(false)} maxWidth="md" fullWidth>
+            <Dialog
+                open={open}
+                onClose={() => setOpen(false)}
+                maxWidth="md"
+                fullWidth
+                sx={{
+                    "& .MuiDialog-paper": {
+                        mx: { xs: 1, sm: 4 },
+                        width: { xs: "calc(100% - 16px)", sm: "calc(100% - 64px)" },
+                    },
+                    "& input, & select": { maxWidth: "100%", boxSizing: "border-box" },
+                }}
+            >
                 <DialogTitle>Room history and roster</DialogTitle>
                 <DialogContent>
                     <button onClick={() => setOpen(false)}>Close</button>
@@ -187,26 +160,16 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                     )}
                     {game && (
                         <>
+                            {!loading && !error && <PostgameAwards players={Array.from(reportPlayers.values())} />}
                             <h3>Player summary</h3>
                             <ul>
-                                {Array.from(reportPlayers, ([id, player]) => {
-                                    const buzzes = game.clues
-                                        .flatMap((clue) => clue.buzzes)
-                                        .filter((buzz) => player.slots.includes(buzz.playerId));
-                                    const rulings = game.clues
-                                        .flatMap((clue) => clue.rulings)
-                                        .filter((ruling) => player.slots.includes(ruling.playerId));
-                                    return (
-                                        <li key={id}>
-                                            {player.name} buzzed {buzzes.length} times, won{" "}
-                                            {buzzes.filter((buzz) => buzz.won).length}, and answered{" "}
-                                            {rulings.filter((ruling) => ruling.correct === true).length} correctly and{" "}
-                                            {rulings.filter((ruling) => ruling.correct === false).length} incorrectly.
-                                            {rulings.some((ruling) => ruling.correct === null) &&
-                                                " Some outcomes are unknown."}
-                                        </li>
-                                    );
-                                })}
+                                {Array.from(reportPlayers, ([id, player]) => (
+                                    <li key={id}>
+                                        {player.name} buzzed {player.buzzes} times, won {player.wins}, and answered{" "}
+                                        {player.correct} correctly and {player.answers - player.correct} incorrectly.
+                                        {player.hasUnknown && " Some outcomes are unknown."}
+                                    </li>
+                                ))}
                             </ul>
                             <details>
                                 <summary>Correct player selection</summary>

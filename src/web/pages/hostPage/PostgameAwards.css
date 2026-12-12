@@ -1,0 +1,59 @@
+.postgameAwards {
+    font-family: system-ui, sans-serif;
+    overflow-wrap: anywhere;
+}
+
+.postgameAwards h3 {
+    margin-bottom: 4px;
+}
+
+.postgameAwards p {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.postgameAwards > div {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.postgameAwards article {
+    background: linear-gradient(120deg, #142871, #11164c);
+    color: #fff;
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.postgameAwards h4 {
+    margin: 0;
+    color: #ffdb75;
+    font-size: 1.125rem;
+}
+
+.postgameAwards ul {
+    padding: 0;
+    list-style: none;
+    margin: 12px 0;
+}
+
+.postgameAwards li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 1.25rem;
+}
+
+.postgameAwards span {
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.postgameAwards article p {
+    color: #dce4ff;
+    margin-top: 12px;
+}

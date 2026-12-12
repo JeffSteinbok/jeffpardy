@@ -187,6 +187,14 @@ StatsStorage__Enabled=true StatsStorage__ConnectionString=UseDevelopmentStorage=
 
 Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. Add saved players from **Room history and roster** before sharing the game code. The postgame **Postgame stats** button opens the saved game once it finishes writing. Category and stats storage have separate connection settings.
 
+Open **Postgame stats** or select a completed game in **Room history and roster** to see two awards for the full game. Changes to player assignments, buzzes or rulings update the awards after saving. Clue filters only affect the detailed report.
+
+- **Fastest Finger** goes to the shortest recorded winning buzz above zero milliseconds, including any handicap. The answer outcome does not affect this award.
+- **Most Accurate** uses correct answers divided by known individual rulings. Players need at least three judged answers and one correct answer. Unknown and team-only outcomes are excluded.
+
+Tied players share the award, using unrounded results. Slots linked to the same saved player count together. Each guest slot counts separately. If nobody qualifies, the card says so. See the synthetic [desktop](docs/postgame/jeff-awards-desktop.jpg) and [mobile](docs/postgame/jeff-awards-mobile.jpg) examples.
+
+
 The backend uses the Azure Blob SDK with the same layout in both environments:
 
 | Blob under `room-stats/rooms/main/` | Contents |
