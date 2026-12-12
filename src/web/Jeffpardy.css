@@ -2067,13 +2067,16 @@ div#playerPage {
     color: white;
     display: flex;
     flex-direction: column;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
     box-sizing: border-box;
     align-content: center;
     align-items: center;
 }
 
 div#playerPage > *:not(.backButton) {
+    flex-shrink: 0;
     position: relative;
     z-index: 1;
 }
@@ -2120,6 +2123,12 @@ div#playerPage div.gameCodeEntry h1 {
     margin-bottom: 16px;
 }
 
+div#playerPage form,
+div#playerPage .buzzerRegistration,
+div#playerPage .buzzerRegistration label {
+    max-width: 100%;
+}
+
 div#playerPage form {
     display: flex;
     flex-direction: column;
@@ -2134,7 +2143,7 @@ div#playerPage div.gameCodeEntry input {
     letter-spacing: 0.1em;
 }
 
-div#playerPage input,
+div#playerPage input:not([type="radio"]),
 div#playerPage select {
     font-size: 1.3rem;
     padding: 10px 14px;
@@ -2145,10 +2154,11 @@ div#playerPage select {
     outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
     width: 280px;
+    max-width: 100%;
     box-sizing: border-box;
 }
 
-div#playerPage input:focus,
+div#playerPage input:not([type="radio"]):focus,
 div#playerPage select:focus {
     border-color: var(--color-gold);
     box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold) 30%, transparent);
@@ -2172,6 +2182,8 @@ div#playerPageMain {
 
 div#playerPageMain > div {
     min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 div#buzzerView div.buzzerViewTitle {
@@ -2196,7 +2208,6 @@ div#playerPage div.buzzerCurrentUserView {
     padding: 24px;
     width: 350px;
     box-sizing: border-box;
-    overflow: hidden;
 }
 
 div#playerPage div.buzzerCurrentUserView > div {
@@ -2277,12 +2288,6 @@ div#playerPage div.buzzerRegistration form > div {
     margin-bottom: 4px;
 }
 
-div#playerPage div.buzzerRegistration input,
-div#playerPage div.finalJeffpardy input {
-    max-width: calc(100% - 24px);
-    box-sizing: border-box;
-}
-
 div#playerPage div.buzzerCurrentUserView div.playerName {
     font-size: 1.5rem;
     margin-bottom: 20px;
@@ -2340,8 +2345,9 @@ button#buzzer div.reactionTime {
     opacity: 0.8;
 }
 
-button#buzzer:focus {
-    outline: 0;
+button#buzzer:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 3px;
 }
 
 button#buzzer.active {
@@ -2821,29 +2827,18 @@ div.buzzerUserListView .playerScoreTable .winnerCrown {
     margin-right: 6px;
 }
 
-/* Phone responsive layout for player/buzzer page */
-@media (max-width: 600px) {
+/* Stack when two 350px cards, their gap and page padding no longer fit. */
+@media (max-width: 783px) {
     div#playerPageMain {
-        grid-template-columns: 1fr;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
         padding: 12px;
         gap: 16px;
     }
 
-    div#buzzerView div.buzzerViewTitle {
-        grid-column-start: span 1;
-        font-size: 2rem;
-    }
-
-    div#buzzerView div.buzzerViewTitleGameCode {
-        grid-column-start: span 1;
-    }
-
-    div#playerPage div.buzzerCurrentUserView {
-        order: 1;
-    }
-
-    div.buzzerUserListView {
-        order: 2;
+    div#playerPage .backButton + img.title {
+        margin-top: 24px;
     }
 }
 
@@ -3316,13 +3311,29 @@ div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
     margin-block: 0.8em;
 }
 
+.playerCategoryPoll,
+.playerCategoryPoll fieldset {
+    width: 100%;
+    min-width: 0;
+}
+
 .playerCategoryPoll fieldset {
     border: 0;
     padding: 0;
     margin: 0 0 0.75rem;
 }
 
+.playerCategoryPoll input[type="radio"] {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+}
+
 .playerCategoryPoll label {
+    box-sizing: border-box;
+    min-height: 44px;
+    cursor: pointer;
     display: flex;
     align-items: center;
     gap: 0.75rem;
