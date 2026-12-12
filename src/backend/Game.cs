@@ -207,12 +207,13 @@ namespace Jeffpardy
 
         readonly Timer buzzerWindowTimer;
 
-        public Game(IHubContext<GameHub> buzzerHubContext, string gameCode, string hostCode, TimeProvider pollClock = null)
+        public Game(IHubContext<GameHub> buzzerHubContext, string gameCode, string hostCode, TimeProvider pollClock = null, bool playerViewEnabled = false)
         {
             this.pollClock = pollClock ?? TimeProvider.System;
             this.GameCode = gameCode;
             this.HostCode = hostCode;
-            this.hostGroupName = gameCode + "-HOST";
+            PlayerViewEnabled = playerViewEnabled;
+            this.hostGroupName = playerViewEnabled ? "host:" + gameCode : gameCode + "-HOST";
             this.gameHubContext = buzzerHubContext;
 
             this.buzzerWindowTimer = new Timer(500);
@@ -378,6 +379,13 @@ namespace Jeffpardy
         /// </summary>
         private Player ResolvePlayer(string connectionId, string playerId)
         {
+            if (PlayerViewEnabled)
+            {
+                // Only the registered connection can act for this game, including after a reconnect.
+                return connectionToPlayerId.TryGetValue(connectionId, out var id) &&
+                    players.TryGetValue(id, out var registered) && registered.ConnectionId == connectionId
+                    ? registered : null;
+            }
             if (!string.IsNullOrEmpty(playerId) && this.players.TryGetValue(playerId, out Player byPlayerId))
             {
                 // Keep the live connection id fresh so the player object stays current.
@@ -448,6 +456,7 @@ namespace Jeffpardy
                 this.buzzerAttempts.Clear();
                 this.buzzerWindowTimer.Stop();
                 this.isBuzzerActive = true;
+                if (PlayerViewEnabled) activatedAt = Now;
                 this.buzzerGeneration++;
             }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("activateBuzzer");
@@ -580,7 +589,7 @@ namespace Jeffpardy
                     if (!categoryPoll.MatchesRound(round))
                         throw new HubException("Confirm the category poll and start with the winning categories, or cancel the poll.");
                 }
-                if (connectionId != null && RoomId != null && !hostConnections.Contains(connectionId))
+                if (connectionId != null && (PlayerViewEnabled || RoomId != null) && !hostConnections.Contains(connectionId))
                     return;
 
                 categoryPoll = null;
@@ -591,6 +600,13 @@ namespace Jeffpardy
 
                 this.currentPhase = GamePhase.Round;
                 this.latestRound = round;
+                if (PlayerViewEnabled)
+                {
+                    view = null;
+                    wagers.Clear();
+                    responses.Clear();
+                    finalShownAt = 0;
+                }
                 activeHistoryClue = null;
                 this.latestClue = null;
                 this.isShowingClue = false;
@@ -688,6 +704,8 @@ namespace Jeffpardy
                 {
                     return false;
                 }
+                if (PlayerViewEnabled && (currentPhase != GamePhase.FinalJeffpardyWager || !wagers.Add(player.PlayerId)))
+                    return false;
             }
 
             await gameHubContext.Clients.Group(this.hostGroupName).SendAsync("submitWager",
@@ -709,6 +727,8 @@ namespace Jeffpardy
                 {
                     return false;
                 }
+                if (PlayerViewEnabled && (currentPhase != GamePhase.FinalJeffpardyClue || !responses.Add(player.PlayerId)))
+                    return false;
             }
 
             await gameHubContext.Clients.Group(this.hostGroupName).SendAsync("submitAnswer",
@@ -742,6 +762,7 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.currentPhase = GamePhase.FinalJeffpardyClue;
+                if (PlayerViewEnabled) finalShownAt = Now;
             }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("showFinalJeffpardyClue");
         }

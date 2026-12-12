@@ -3464,3 +3464,145 @@ div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
     padding: 0.5rem;
     text-align: left;
 }
+
+/* Player board. The buzzer stays in reach while long clues and ballots scroll. */
+div#playerPage.following {
+    padding: 0 12px calc(116px + env(safe-area-inset-bottom));
+}
+div#playerPage.following img.title {
+    height: 34px;
+    padding: 8px 0 0;
+}
+div#playerPage.following div.gameCode {
+    font-size: 0.88rem;
+    margin: 2px 0 8px;
+}
+div#playerPage.following #playerPageMain {
+    padding: 0;
+    align-items: center;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+div#playerPage.following .buzzerCurrentUserView {
+    width: min(100%, 920px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+div#playerPage.following .buzzerCurrentUserView > div.liveScores {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: center;
+    gap: 6px 18px;
+    padding-bottom: 12px;
+}
+.liveScores b,
+.playerBoard .roundName,
+.playerBoard .publicAnswer {
+    color: #ffcf72;
+}
+div#playerPage.following .buzzerCurrentUserView > div > h1,
+div#playerPage.following .buzzerCurrentUserView > div > h2,
+div#playerPage.following .buzzerHint,
+div#playerPage.following .buzzerUserListView {
+    display: none;
+}
+.playerBoard {
+    width: 100%;
+    box-sizing: border-box;
+    background: linear-gradient(#151ca9, #06096d);
+    text-shadow: 1px 2px 2px #000;
+    padding: 14px 8px;
+    border-radius: 8px;
+    box-shadow: 0 5px 22px #0005;
+}
+.playerBoard h3 {
+    font-size: clamp(1.15rem, 4vw, 2rem);
+    text-transform: uppercase;
+    margin: 12px 0;
+}
+.playerBoard img {
+    max-width: 100%;
+    max-height: 36dvh;
+}
+.playerBoard p {
+    font: bold clamp(1.35rem, 4.8vw, 2.5rem) / 1.25 Georgia, serif;
+    margin: 1em 4%;
+}
+.playerGrid {
+    display: flex;
+    gap: 3px;
+    background: #02032d;
+    margin-top: 10px;
+}
+.playerGrid > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.playerGrid strong,
+.playerGrid span {
+    display: grid;
+    place-items: center;
+    background: linear-gradient(#1626ba, #0a1193);
+    padding: 4px 1px;
+}
+.playerGrid strong {
+    flex: 1;
+    text-transform: uppercase;
+    font-size: clamp(0.65rem, 2.45vw, 1.1rem);
+    min-height: 52px;
+}
+.playerGrid span {
+    color: #ffc869;
+    font: bold clamp(0.92rem, 3.8vw, 2rem) Arial, sans-serif;
+    min-height: clamp(32px, 5.5dvh, 62px);
+}
+.playerClock {
+    height: 8px;
+    background: #ff5050;
+    animation: playerCountdown linear forwards;
+}
+@keyframes playerCountdown {
+    to {
+        transform: scaleX(0);
+    }
+}
+div#playerPage.following #buzzer {
+    position: fixed;
+    z-index: 4;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 0;
+    right: 0;
+    margin: auto;
+    width: min(92%, 470px);
+    border-radius: 40px;
+    height: clamp(64px, 11dvh, 92px);
+}
+div#playerPage.following .buzzerCurrentUserView .buzzedInUser {
+    order: -1;
+    margin: 0 0 8px;
+    padding: 4px;
+}
+div#playerPage.following .buzzerCurrentUserView .buzzedInUser > div {
+    display: inline;
+    margin: 0 4px;
+    font-size: 1rem;
+}
+@media (max-width: 560px) {
+    .playerGrid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        row-gap: 8px;
+    }
+    .playerGrid strong {
+        font-size: 0.77rem;
+        min-height: 32px;
+    }
+    .playerGrid span {
+        min-height: 20px;
+        padding: 2px;
+    }
+}

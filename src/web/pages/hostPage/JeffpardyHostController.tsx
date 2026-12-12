@@ -17,9 +17,11 @@ import {
     FinalJeffpardyAnswerDictionary,
 } from "./Types";
 import { ICategory, IClue } from "../../Types";
+import { playerViewEnabled } from "../../utilities/playerView";
 import { ApplicationInsights } from "@microsoft/applicationinsights-web";
 const appInsights = new ApplicationInsights({
     config: {
+        disableTelemetry: playerViewEnabled && location.hostname === "127.0.0.1",
         instrumentationKey: "bd4b6a26-6089-4825-b9d4-0f7db9f5631a",
         /* ...Other Configuration Options... */
     },
@@ -367,6 +369,27 @@ export class JeffpardyHostController {
             }
         }
 
+        // Final submissions are keyed by connection on the host. Reattach them
+        // to the durable player's new connection without sending their contents.
+        if (playerViewEnabled) {
+            const previous = new Map(
+                Object.values(this.teams).flatMap((team) =>
+                    team.players.map((player) => [player.playerId, player.connectionId] as const)
+                )
+            );
+            for (const team of Object.values(teams)) {
+                for (const { playerId, connectionId } of team.players) {
+                    const old = playerId && previous.get(playerId);
+                    if (!old || old === connectionId) continue;
+                    for (const entries of [this.finalJeffpardyWagers, this.finalJeffpardyAnswers]) {
+                        if (Object.prototype.hasOwnProperty.call(entries, old)) {
+                            entries[connectionId] = entries[old];
+                            delete entries[old];
+                        }
+                    }
+                }
+            }
+        }
         this.teams = teams;
         this.teamCount = teamCount;
         this.hostPage.onUpdateTeams(this.teams);

@@ -142,6 +142,12 @@ namespace Jeffpardy.Hubs
         public Task<CategoryPollState> CancelCategoryPoll(string gameCode, int version, Guid pollId) =>
             gameCache.CancelCategoryPollAsync(gameCode, Context.ConnectionId, version, pollId);
 
+        public Task FollowGame(string gameCode) =>
+            gameCache.PlayerViewGame(gameCode, Context.ConnectionId).FollowAsync(Context.ConnectionId);
+
+        public Task PresentBoard(string gameCode, BoardTransition change) =>
+            gameCache.PlayerViewGame(gameCode, Context.ConnectionId).PresentAsync(Context.ConnectionId, change);
+
         public async Task ShowClue(string gameCode, CategoryClue clue)
         {
             try

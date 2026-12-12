@@ -4,6 +4,7 @@
 import * as React from "react";
 import { Logger } from "../../../utilities/Logger";
 import { JeffpardyHostController } from "../JeffpardyHostController";
+import { playerViewEnabled } from "../../../utilities/playerView";
 import { Timer } from "./Timer";
 import { FinalJeffpardyAnswerDictionary, FinalJeffpardyWagerDictionary } from "../Types";
 import { ICategory, IClue, ITeam, TeamDictionary } from "../../../Types";
@@ -146,7 +147,56 @@ export class JeffpardyBoard
         this.props.jeffpardyHostController.setJeffpardyBoard(this);
     }
 
+    // Publish only changes to the public presentation. Board fill, timer ticks,
+    // team updates and private Final submissions don't change this projection.
+    private review: { team: string; correct: boolean | null };
+    private countdownEnds = 0;
+    private present = () => {
+        const { categories, gameCode, jeffpardyHostController } = this.props;
+        const { jeopardyBoardView, activeCategory, activeClue, revealCategoryIndex, revealShowingName } = this.state;
+        const phase = JeopardyBoardView[jeopardyBoardView];
+        const column = activeCategory
+            ? categories.indexOf(activeCategory)
+            : revealShowingName
+            ? revealCategoryIndex
+            : -1;
+        const cells =
+            phase === "Board"
+                ? categories.map((category) => category.clues.map((cell) => (cell.isAsked ? null : cell.value)))
+                : null;
+        void jeffpardyHostController.hostSignalRClient.hubConnection
+            .invoke("PresentBoard", gameCode, {
+                phase,
+                ...(phase === "FinalTally" ? this.review : { team: this.props.controllingTeam?.name }),
+                column,
+                cells,
+                value: activeClue?.value ?? 0,
+                dailyDouble: !!activeClue?.isDailyDouble,
+                remainingMs: Math.max(0, this.countdownEnds - Date.now()),
+            })
+            .catch((err) => console.error(err));
+    };
+
+    componentDidUpdate(previous: IJeffpardyBoardProps, state: IJeffpardyBoardState) {
+        if (
+            playerViewEnabled &&
+            (state.jeopardyBoardView !== this.state.jeopardyBoardView ||
+                previous.round !== this.props.round ||
+                previous.controllingTeam?.name !== this.props.controllingTeam?.name ||
+                state.revealShowingName !== this.state.revealShowingName ||
+                state.finalJeffpardyTimerActive !== this.state.finalJeffpardyTimerActive)
+        )
+            this.present();
+    }
+
     componentDidMount() {
+        if (playerViewEnabled) {
+            this.props.jeffpardyHostController.hostSignalRClient.categoryVotingRejoined.addEventListener(
+                "rejoined",
+                this.present
+            );
+            this.present();
+        }
         // Pre-cache all sound effects
         this.finalRevealSound.load();
         this.boardFillSound.load();
@@ -161,6 +211,11 @@ export class JeffpardyBoard
     }
 
     componentWillUnmount() {
+        if (playerViewEnabled)
+            this.props.jeffpardyHostController.hostSignalRClient.categoryVotingRejoined.removeEventListener(
+                "rejoined",
+                this.present
+            );
         if (this.boardFillTimeout) clearTimeout(this.boardFillTimeout);
         if (this.revealNameTimeout) clearTimeout(this.revealNameTimeout);
         if (this.timerHandle) clearTimeout(this.timerHandle);
@@ -421,11 +476,17 @@ export class JeffpardyBoard
     };
 
     public startTimer = () => {
+        if (playerViewEnabled) {
+            this.countdownEnds = Date.now() + this.timerDurationInSeconds * 1000;
+            // Let activateBuzzer go first. Final publishes via its state transition.
+            if (this.state.jeopardyBoardView === JeopardyBoardView.Clue) queueMicrotask(this.present);
+        }
         this.timerRemainingDurationInSeconds = this.timerDurationInSeconds;
         this.timerHandle = setTimeout(this.onTimerFire, 250);
     };
 
     public stopTimer = () => {
+        this.countdownEnds = 0;
         clearTimeout(this.timerHandle);
     };
 
@@ -652,6 +713,16 @@ export class JeffpardyBoard
                                                 teams={this.props.teams}
                                                 wagers={this.props.finalJeffpardyWagers}
                                                 answers={this.props.finalJeffpardyAnswers}
+                                                onReview={
+                                                    playerViewEnabled
+                                                        ? (team, correct) => {
+                                                              const first = !this.review;
+                                                              this.review = { team, correct };
+                                                              // Initial mount is published by the parent phase change.
+                                                              if (!first) this.present();
+                                                          }
+                                                        : undefined
+                                                }
                                                 onRuling={(team, correct) =>
                                                     this.props.jeffpardyHostController.recordAnswer(null, team, correct)
                                                 }

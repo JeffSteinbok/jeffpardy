@@ -11,6 +11,7 @@ export interface IFinalJeffpardyTallyProps {
     teams: TeamDictionary;
     wagers: FinalJeffpardyWagerDictionary;
     answers: FinalJeffpardyAnswerDictionary;
+    onReview?: (team: string, correct: boolean | null) => void;
     onRuling?: (team: string, correct: boolean) => void;
     onScoreChange: (team: ITeam, newScore: number) => void;
     onBroadcastScores: () => void;
@@ -122,7 +123,16 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
 
     componentDidMount = () => {
         window.addEventListener("keydown", this.handleKeyDown);
+        if (this.tallyTeams.length) this.props.onReview?.(this.tallyTeams[0].name, null);
     };
+
+    componentDidUpdate(_props: IFinalJeffpardyTallyProps, previous: IFinalJeffpardyTallyState) {
+        const { currentTeamIndex, showResult } = this.state;
+        if (previous.currentTeamIndex !== currentTeamIndex || (!previous.showResult && showResult)) {
+            const team = this.tallyTeams[currentTeamIndex];
+            this.props.onReview?.(team.name, showResult ? team.isCorrect : null);
+        }
+    }
 
     componentWillUnmount() {
         window.removeEventListener("keydown", this.handleKeyDown);

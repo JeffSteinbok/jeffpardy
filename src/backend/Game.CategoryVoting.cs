@@ -26,7 +26,7 @@ partial class Game
     public bool CanUseHostControls(string connectionId)
     {
         lock (_lock)
-            return (RoomId == null && categoryPoll == null) || hostConnections.Contains(connectionId);
+            return (!PlayerViewEnabled && RoomId == null && categoryPoll == null) || hostConnections.Contains(connectionId);
     }
 
     private void RequirePollHost(string connectionId)
