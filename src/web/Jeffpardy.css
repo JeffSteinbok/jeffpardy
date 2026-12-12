@@ -2124,6 +2124,7 @@ div#playerPage div.gameCodeEntry h1 {
 }
 
 div#playerPage form,
+div#playerPage .finalJeffpardy > div,
 div#playerPage .buzzerRegistration,
 div#playerPage .buzzerRegistration label {
     max-width: 100%;
