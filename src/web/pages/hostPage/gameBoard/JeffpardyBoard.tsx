@@ -436,6 +436,9 @@ export class JeffpardyBoard
     };
 
     public onTimerFire = () => {
+        // A duplicate tick can arrive before React commits the view change.
+        if (this.timerRemainingDurationInSeconds <= 0) return;
+
         this.timerRemainingDurationInSeconds = this.timerRemainingDurationInSeconds - 0.25;
         const percentRemaing = this.timerRemainingDurationInSeconds / this.timerDurationInSeconds;
         if (percentRemaing != this.state.timerPercentageRemaining) {
@@ -449,10 +452,14 @@ export class JeffpardyBoard
             // Time's up!
             if (this.state.jeopardyBoardView == JeopardyBoardView.FinalClue) {
                 this.props.jeffpardyHostController.endFinalJeffpardy();
-                this.setState({
-                    jeopardyBoardView: JeopardyBoardView.FinalTally,
-                    finalJeffpardyTimerActive: false,
-                });
+                if (Object.keys(this.props.teams).length === 0) {
+                    this.onTallyCompleted();
+                } else {
+                    this.setState({
+                        jeopardyBoardView: JeopardyBoardView.FinalTally,
+                        finalJeffpardyTimerActive: false,
+                    });
+                }
             } else {
                 // Stop honoring buzzes the instant the timer ends. The answer
                 // reveal below is still delayed so the "time's up" sound can
@@ -473,6 +480,7 @@ export class JeffpardyBoard
         this.props.jeffpardyHostController.setViewMode(HostPageViewMode.End);
         this.setState({
             jeopardyBoardView: JeopardyBoardView.EndGame,
+            finalJeffpardyTimerActive: false,
         });
     };
 
