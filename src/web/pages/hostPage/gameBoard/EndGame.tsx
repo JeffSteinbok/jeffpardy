@@ -22,16 +22,22 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
         <div className={controller.historyId ? "jeffpardyEndGame endGameWithHistory" : "jeffpardyEndGame"}>
             {controller.historyId && <img src="/images/EndGame.png" className="endGameBackdrop" alt="" />}
             <img src="/images/EndGame.png" className="endGameImage" alt="Thank you for playing Jeffpardy!" />
-            {controller.historyId && (
-                <>
-                    {status === "saving" && <p role="status">Saving game history…</p>}
-                    {status === "saved" && (
-                        <RoomHistory key={controller.historyId} controller={controller} gameId={controller.historyId} />
-                    )}
-                    {status === "failed" && <button onClick={save}>Retry saving game history</button>}
-                </>
-            )}
-            <div className="endGameHint">Reload to start a new game</div>
+            <div className="endGameActions">
+                {controller.historyId && (
+                    <>
+                        {status === "saving" && <p role="status">Saving game history…</p>}
+                        {status === "saved" && (
+                            <RoomHistory
+                                key={controller.historyId}
+                                controller={controller}
+                                gameId={controller.historyId}
+                            />
+                        )}
+                        {status === "failed" && <button onClick={save}>Retry saving game history</button>}
+                    </>
+                )}
+                <div className="endGameHint">Reload to start a new game</div>
+            </div>
         </div>
     );
 }

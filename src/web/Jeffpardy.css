@@ -1956,81 +1956,98 @@ div#jeffpardyBoardInnerFrame:has(.endGameWithHistory) {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
-    box-sizing: border-box;
-    padding-bottom: 48px;
-}
-
-.endGameWithHistory > [role="status"] {
-    padding: 10px 16px;
-    margin: 0;
-    background: var(--color-scoreboard-bg);
-    color: white;
-    border-radius: 6px;
-}
-
-div#jeffpardyBoard .endGameWithHistory > button {
-    display: inline-flex;
-    align-items: center;
     justify-content: center;
-    gap: 0.5em;
-    padding: 0.5em 1.25em;
-    border: 2px solid white;
-    border-radius: 0.45em;
-    color: var(--color-board-inner-frame);
-    background: var(--color-gold);
-    box-shadow: 0 4px 0 var(--color-brown), 0 6px 20px rgba(0, 0, 0, 0.75);
-    font: bold 1.5rem/1.2 Arial, Helvetica, sans-serif;
-}
-
-div#jeffpardyBoard .endGameWithHistory > button:hover {
-    background: color-mix(in srgb, var(--color-gold), white 30%);
-}
-
-div#jeffpardyBoard .endGameWithHistory > button:focus-visible {
-    outline: 4px solid white;
-    outline-offset: 4px;
-    box-shadow: 0 0 0 10px var(--color-board-inner-frame);
+    background: var(--color-scoreboard-bg);
+    container-type: size;
 }
 
 .endGameBackdrop {
-    display: none;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(24px) saturate(1.3);
+    opacity: 0.28;
 }
 
-@media (max-aspect-ratio: 4/5) {
-    .endGameWithHistory {
-        justify-content: center;
-        padding-bottom: 0;
-        background: var(--color-scoreboard-bg);
-    }
+/* Keep the sign and actions in separate rows, shrinking only the artwork on short screens. */
+.endGameWithHistory .endGameImage {
+    position: relative;
+    width: auto;
+    height: min(100%, 54.55cqw);
+    min-height: 0;
+    object-fit: contain;
+    mask-image: linear-gradient(transparent, black 12%, black 86%, transparent),
+        linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+    mask-composite: intersect;
+}
 
-    .endGameBackdrop {
-        display: block;
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        filter: blur(24px);
-        opacity: 0.3;
-    }
+.endGameWithHistory .endGameActions {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.65em;
+    flex: none;
+    padding: 0.5em 0 1.2em;
+    font-size: clamp(1.125rem, 2.8cqh, 1.5rem);
+    color: white;
+}
 
+.endGameActions [role="status"] {
+    margin: 0;
+    padding: 0.65em;
+}
+
+div#jeffpardyBoard .endGameActions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    padding: 0.65em 1.6em;
+    min-height: 48px;
+    border: 2px solid var(--color-gold);
+    border-radius: 0.45em;
+    background: linear-gradient(color-mix(in srgb, var(--color-game-board), white 12%), var(--color-game-board));
+    color: white;
+    box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.5);
+    font: bold 1em/1.15 Arial, Helvetica, sans-serif;
+    text-shadow: 0 1px 2px black;
+}
+
+.endGameActions button svg {
+    color: var(--color-gold);
+}
+
+div#jeffpardyBoard .endGameActions button:hover {
+    background: color-mix(in srgb, var(--color-game-board), white 18%);
+    box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold) 35%, transparent);
+}
+
+div#jeffpardyBoard .endGameActions button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 4px;
+}
+
+.endGameWithHistory .endGameHint {
+    position: static;
+    font-size: max(0.875rem, 0.72em);
+    font-weight: 400;
+    line-height: 1.3;
+    text-transform: none;
+    letter-spacing: 0.02em;
+    color: #d4dbee;
+}
+
+@container (aspect-ratio < 1) {
     .endGameWithHistory .endGameImage {
-        position: relative;
-        height: auto;
-        margin-bottom: 10vw;
-        mask-image: linear-gradient(transparent, black 15%, black 85%, transparent);
+        height: min(100%, 70cqw);
     }
 
-    div#jeffpardyBoard .endGameWithHistory > button {
-        font-size: max(1.5rem, 6.25vw);
-    }
-
-    .endGameWithHistory .endGameHint {
-        position: relative;
-        bottom: auto;
-        margin-top: 6vw;
-        font-size: max(1rem, 3vw);
+    .endGameWithHistory .endGameActions {
+        font-size: max(1.125rem, 5.8cqw);
+        padding-block: 0.15em;
+        gap: 0.55em;
     }
 }
 

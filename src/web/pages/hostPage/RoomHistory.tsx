@@ -221,8 +221,16 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                 }}
             >
                 {gameId && (
-                    <svg width="1em" height="1em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M2 12h5v10H2zM10 2h5v20h-5zM18 7h5v15h-5z" />
+                    <svg
+                        width="1em"
+                        height="1em"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M5 20v-7M12 20V4M19 20V9" />
                     </svg>
                 )}
                 {gameId ? "View Stats" : "Room history and roster"}
