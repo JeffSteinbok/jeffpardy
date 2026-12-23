@@ -145,6 +145,11 @@ it("opens the game browser from room history and keeps roster editing separate",
     fireEvent.click(screen.getByText("Clear date"));
     fireEvent.click(screen.getByText("View recap ›"));
     expect(screen.getByText("210 ms")).toBeVisible();
+    expect(screen.queryByRole("tab", { name: "Recap" })).toBeNull();
+    const back = screen.getByRole("button", { name: /Back to games/ });
+    expect(back).toHaveFocus();
+    fireEvent.click(back);
+    expect(screen.getByText("View recap ›").closest("button")).toHaveFocus();
     fireEvent.click(screen.getByRole("tab", { name: "Roster" }));
     expect(screen.queryByText("210 ms")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Rename Rae" }));
