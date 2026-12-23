@@ -885,11 +885,14 @@ div.hostStartPage div.titleContainer {
     margin: 8px 0;
 }
 
-@media (max-width: 600px) {
+/* Leave the top row for Back and the category loading status. */
+@media (max-width: 760px) {
     div.hostStartPage div.titleContainer {
         margin-top: 40px;
     }
+}
 
+@media (max-width: 600px) {
     div.hostStartPage div.hostSecondaryQrRow {
         flex-direction: column;
     }
@@ -935,9 +938,8 @@ div.hostStartPage div.gameDataLoaded {
 div.hostStartPage > .categoryProgress[role="status"] {
     position: fixed;
     z-index: 3;
-    top: 16px;
-    left: 50%;
-    transform: translateX(-50%);
+    top: 10px;
+    right: 12px;
     display: flex;
     gap: 8px;
     align-items: center;
