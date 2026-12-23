@@ -130,6 +130,12 @@ namespace Jeffpardy.Hubs
         public CategoryPollState GetCategoryPoll(string gameCode, int version) =>
             gameCache.GetCategoryPoll(gameCode, Context.ConnectionId, version);
 
+        public void BeginFirstIntermission(string gameCode, int version) =>
+            gameCache.BeginFirstIntermission(gameCode, Context.ConnectionId, version);
+
+        public Task<CategoryPollState> OpenRoundPoll(string gameCode, int version, OpenRoundPollRequest request) =>
+            gameCache.OpenRoundPollAsync(gameCode, Context.ConnectionId, version, request);
+
         public Task<CategoryPollState> OpenCategoryPoll(string gameCode, int version, OpenCategoryPollRequest request) =>
             gameCache.OpenCategoryPollAsync(gameCode, Context.ConnectionId, version, request);
 

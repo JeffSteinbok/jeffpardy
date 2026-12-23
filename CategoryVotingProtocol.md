@@ -1,5 +1,15 @@
 # Category voting protocol v1
 
+## Authorized room games
+
+At the first intermission the host can play the prepared Super round immediately or start a 20-second vote between two complete boards. The first option is the six prepared categories. The server draws six other Super categories, excluding the current board, prepared board, Final archive ID, and available room history. If the draw fails, the original round remains playable. Each registered player chooses one board. The host confirms the leader or breaks a tie, including zero votes. The winner supplies all six columns in order.
+
+Room registration uses the existing access-code filter on `POST /api/RoomHistory/Register` and verifies the per-game host code. The response includes `roomAuthorized` when a nonblank configured access code was validated. Registration can authorize a room with stats disabled (`id: null`) or with per-game saving turned off. Joining with a game code, connecting as host, and enabling stats alone do not authorize board polls.
+
+The host calls `BeginFirstIntermission(gameCode, 1)` after finishing round zero, then optionally `OpenRoundPoll(gameCode, 1, { prepared: Category[], finalArchiveId: string | null })`. The server checks the host and phase again after loading. The v1 read, vote, cancel, and confirm methods below are shared. Each board option carries six category titles in `titles`, plus a single joined `title` for existing iOS clients. Options never contain clues. Board polls have `winnerSlots: 1`, one confirmed ID in `winnerIds`, and six complete categories in the host confirmation response. Starting the matching round clears the poll.
+
+## Public category polls
+
 The host can open a poll during the first intermission. Each registered player can choose one category. Two winners fill the first two columns of Super Jeffpardy, and any other columns stay in their original order. The server sets the deadline and records votes. The host confirms both winners after the deadline and the shared board reveals them before play resumes.
 
 ## Availability and reconnect
@@ -65,7 +75,7 @@ The returned `state` is a fresh `CategoryPollState` for this connection. Only `a
 | `notEligible` | Register or rejoin under the same durable player identity |
 | `invalidOption` | Refresh and select a valid category |
 
-## Host methods
+## Public category poll host methods
 
 The connection must have joined with `ConnectHost(gameCode, hostCode)`. The player clients only need the preceding methods.
 

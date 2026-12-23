@@ -14,7 +14,7 @@ export interface CategoryPoll {
     closesAt: string;
     remainingMilliseconds: number;
     winnerSlots: number;
-    options: { id: string; title: string }[];
+    options: { id: string; title: string; titles?: string[] }[];
     canVote: boolean;
     acceptedOptionId: string | null;
     winnerIds: string[] | null;

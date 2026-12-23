@@ -31,7 +31,13 @@ function setup(enabled = true) {
     controller.accessCode = "synthetic";
     const request = vi.fn(async (path: string, init?: RequestInit) =>
         Response.json(
-            path.endsWith("Enabled") ? { enabled } : { id: "room", saveStats: JSON.parse(String(init.body)).saveStats }
+            path.endsWith("Enabled")
+                ? { enabled }
+                : {
+                      id: enabled ? "room" : null,
+                      roomAuthorized: true,
+                      saveStats: enabled && JSON.parse(String(init.body)).saveStats,
+                  }
         )
     );
     vi.stubGlobal("fetch", request);
@@ -76,6 +82,7 @@ it("defaults on, registers the opt-out, and retains it only for this game", asyn
     await act(async () => fireEvent.click(screen.getByText("Enter Game Lobby")));
     expect(JSON.parse(String(request.mock.calls.at(-1)[1].body))).toMatchObject({ saveStats: false });
     expect(controller.historyId).toBe("room");
+    expect(controller.roomAuthorized).toBe(true);
     controller.recordAnswer(null, "Blue", true);
     expect(controller.hostSignalRClient.recordAnswer).not.toHaveBeenCalled();
     view.unmount();
@@ -91,5 +98,7 @@ it("keeps recording controls hidden when the service is disabled", async () => {
     });
     expect(screen.queryByRole("switch")).toBeNull();
     await controller.registerRoomGame();
-    expect(request.mock.calls.every(([url]) => url.endsWith("Enabled"))).toBe(true);
+    expect(request.mock.calls.at(-1)[0]).toBe("/api/RoomHistory/Register");
+    expect(controller.historyId).toBeNull();
+    expect(controller.roomAuthorized).toBe(true);
 });

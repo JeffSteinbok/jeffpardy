@@ -21,11 +21,27 @@ namespace Jeffpardy
 
         private readonly RoomHistoryStorage history;
 
-        public GameCache(IHubContext<GameHub> gameHubContext, RoomHistoryStorage history = null)
+        private readonly ISeasonManifestCache manifest;
+        private readonly ICategoryLoader loader;
+
+        public GameCache(IHubContext<GameHub> gameHubContext, RoomHistoryStorage history = null,
+            ISeasonManifestCache manifest = null, ICategoryLoader loader = null)
         {
             this.gameHubContext = gameHubContext;
             this.history = history;
+            this.manifest = manifest;
+            this.loader = loader;
         }
+
+        public void AuthorizeRoom(string gameCode, string hostCode) =>
+            GetGameAsHost(gameCode, hostCode).AuthorizeRoom();
+
+        public void BeginFirstIntermission(string gameCode, string connectionId, int version) =>
+            GetVotingGame(gameCode, version).BeginFirstIntermission(connectionId);
+
+        public Task<CategoryPollState> OpenRoundPollAsync(string gameCode, string connectionId, int version,
+            OpenRoundPollRequest request) =>
+            GetVotingGame(gameCode, version).OpenRoundPollAsync(connectionId, request, history, manifest, loader);
 
         public Guid RegisterHistoryGame(string gameCode, string hostCode, bool? saveStats = null)
         {

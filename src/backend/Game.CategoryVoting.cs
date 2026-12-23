@@ -26,7 +26,7 @@ partial class Game
     public bool CanUseHostControls(string connectionId)
     {
         lock (_lock)
-            return (RoomId == null && categoryPoll == null) || hostConnections.Contains(connectionId);
+            return (!roomAuthorized && RoomId == null && categoryPoll == null) || hostConnections.Contains(connectionId);
     }
 
     private void RequirePollHost(string connectionId)
@@ -51,7 +51,7 @@ partial class Game
         lock (_lock) RequirePollHost(connectionId);
 
         var duration = request?.DurationSeconds ?? CategoryPoll.DefaultSeconds;
-        if (request?.Candidates is not { Length: >= CategoryPoll.WinnerSlots and <= CategoryPoll.MaxCandidates } ||
+        if (request?.Candidates is not { Length: >= CategoryPoll.CategorySlots and <= CategoryPoll.MaxCandidates } ||
             request.RetainedCategories is not { Length: <= 4 } || duration is < 5 or > 120)
             throw new HubException("Choose 2–8 candidates, retain up to four categories, and use a duration from 5 to 120 seconds.");
 
@@ -81,14 +81,15 @@ partial class Game
         lock (_lock)
         {
             RequirePollHost(connectionId);
-            if (categoryPoll != null || currentPhase != GamePhase.Round || latestRound?.Id != 0 || request.RoundId != 1)
+            if (roomAuthorized || categoryPoll != null || currentPhase != GamePhase.Round || latestRound?.Id != 0 || request.RoundId != 1)
                 throw new HubException("A poll can only be opened for Super Jeffpardy before that round starts.");
 
             if (latestRound.Categories?.Any(category => CategoryPoll.HasCategoryIdentity(category) &&
                 candidateIds.Contains(HistoryIdentity.CategoryId(category))) == true)
                 throw new HubException("Choose candidates outside the current board.");
 
-            categoryPoll = new CategoryPoll(request.RoundId, request.Candidates, request.RetainedCategories,
+            categoryPoll = new CategoryPoll(request.RoundId, request.Candidates.Select(category => new[] { category }).ToArray(),
+                request.RetainedCategories,
                 request.AllowHistoryReuse, pollClock.GetUtcNow().AddSeconds(duration));
             result = PollState(connectionId);
         }
