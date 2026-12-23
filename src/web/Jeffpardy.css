@@ -1192,7 +1192,7 @@ div.hostStartPage div.playerListBox {
     height: clamp(150px, 20vh, 240px);
     flex-shrink: 0;
     overflow: auto;
-    margin: 12px;
+    margin: 12px 0;
     padding: 10px;
     background: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
