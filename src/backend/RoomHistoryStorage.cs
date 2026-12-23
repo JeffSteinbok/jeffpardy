@@ -119,9 +119,14 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
         return game?.Id == id ? game : null;
     }
 
-    public async Task<int> BackfillAsync(string room, bool apply = false)
+    public record BackfillResult(int Games, int RecordedDates, int Recaps, int Changes);
+
+    public async Task<BackfillResult> BackfillAsync(string room, bool apply = false)
     {
         await EnsurePrivateAsync(createIfMissing: false);
+        var games = 0;
+        var recordedDates = 0;
+        var recaps = 0;
         var changes = 0;
         await foreach (var (item, id) in ListGamesAsync(room))
         {
@@ -133,13 +138,16 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
                 throw new InvalidOperationException("Invalid game. Check the records and retry.");
             var original = snapshot.Details.Metadata;
             var metadata = SummaryMetadata(game, original);
+            games++;
+            if (game.RecordedPlayDate.HasValue) recordedDates++;
+            if (bool.Parse(metadata["hasRecap"])) recaps++;
             if (metadata.Count == original.Count && original.All(pair => metadata[pair.Key] == pair.Value)) continue;
             changes++;
             if (apply)
                 await blob.SetMetadataAsync(metadata, new BlobRequestConditions { IfMatch = snapshot.Details.ETag });
         }
         if (apply) await RebuildCategoryIndexAsync(room);
-        return changes;
+        return new(games, recordedDates, recaps, changes);
     }
 
     public async Task<CategoryGame[]> GetCategoryGamesAsync(string room)

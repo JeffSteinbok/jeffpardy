@@ -28,7 +28,7 @@ it("keeps history private until View Stats and returns to Game Over after closin
     expect(request).not.toHaveBeenCalled();
 
     fireEvent.click(await button());
-    expect(await screen.findByText("Avery")).toBeVisible();
+    expect(await screen.findByRole("rowheader", { name: "Avery" })).toBeVisible();
     expect(request).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("tab")).toBeNull();
     expect(request).toHaveBeenCalledWith(
@@ -47,7 +47,7 @@ it("keeps history private until View Stats and returns to Game Over after closin
     expect(request).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     fireEvent.click(await button());
-    expect(await screen.findByText("Avery")).toBeVisible();
+    expect(await screen.findByRole("rowheader", { name: "Avery" })).toBeVisible();
 });
 
 it("waits for a successful save, including a retry, without opening stats", async () => {

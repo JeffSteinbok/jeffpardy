@@ -331,10 +331,15 @@ public class RoomHistoryTests
             Assert.Equal(records[0].Id, (await storage.GetGameAsync("main", records[0].Id)).Id);
             Assert.Equal(new[] { $"GET {path}", $"GET {Blob(records[0]).Uri.AbsolutePath}" }, requests.Paths);
 
-            Assert.Equal(records.Length, await storage.BackfillAsync("main"));
+            requests.Paths.Clear();
+            var dryRun = await storage.BackfillAsync("main");
+            Assert.Equal(new RoomHistoryStorage.BackfillResult(32, 32, 0, 32), dryRun);
+            Assert.Equal(34, requests.Paths.Count);
+            Assert.All(requests.Paths, request => Assert.StartsWith("GET ", request));
+            Assert.False(await container.GetBlobClient("rooms/main/category-games.json").ExistsAsync());
             Assert.Equal(original.Value.Details.ETag, (await Blob(records[0]).GetPropertiesAsync()).Value.ETag);
-            Assert.Equal(records.Length, await storage.BackfillAsync("main", apply: true));
-            Assert.Equal(0, await storage.BackfillAsync("main"));
+            Assert.Equal(dryRun, await storage.BackfillAsync("main", apply: true));
+            Assert.Equal(0, (await storage.BackfillAsync("main")).Changes);
             var migrated = await Blob(records[0]).DownloadContentAsync();
             Assert.Equal("preserved", migrated.Value.Details.Metadata["extra"]);
             Assert.Equal(original.Value.Content.ToArray(), migrated.Value.Content.ToArray());
