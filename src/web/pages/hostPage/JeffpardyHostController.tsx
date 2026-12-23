@@ -54,6 +54,7 @@ export class JeffpardyHostController {
 
     historyId: string = null;
     saveStats = true;
+    roomAuthorized = false;
 
     constructor(private gameCode: string, private hostCode: string) {
         this.hostSignalRClient = new HostSignalRClient(this, gameCode, hostCode);
@@ -105,9 +106,11 @@ export class JeffpardyHostController {
 
     public async registerRoomGame() {
         if (!this.hasStoredAccessCode()) return;
-        const response = await fetch("/api/RoomHistory/Enabled");
-        if (!response.ok) throw new Error("Could not check room history settings.");
-        if (!(await response.json()).enabled) return;
+        if (!this.accessCode.trim()) {
+            const response = await fetch("/api/RoomHistory/Enabled");
+            if (!response.ok) throw new Error("Could not check room history settings.");
+            if (!(await response.json()).enabled) return;
+        }
         const registration = await fetch("/api/RoomHistory/Register", {
             method: "POST",
             headers: { ...this.getAccessCodeHeaders(), "Content-Type": "application/json" },
@@ -116,8 +119,9 @@ export class JeffpardyHostController {
         if (!registration.ok) throw new Error("Could not register this game with the room.");
         const result = await registration.json();
         // Older servers do not understand the opt-out. Never silently record a skipped game.
-        if ((result.saveStats ?? true) !== this.saveStats) throw new Error("Could not confirm game stats setting.");
+        if (result.id && (result.saveStats ?? true) !== this.saveStats) throw new Error("Could not confirm game stats setting.");
         this.historyId = result.id;
+        this.roomAuthorized = result.roomAuthorized === true;
     }
 
     public categoryExclusions(roundToReplace?: number): string {

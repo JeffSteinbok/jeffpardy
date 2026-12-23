@@ -3680,3 +3680,39 @@ div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
     padding: 0.5rem;
     text-align: left;
 }
+
+div#jeffpardyBoard div.jeffpardyIntermission:has(.roundVote) {
+    overflow-y: auto;
+    justify-content: safe center;
+    padding: 1rem;
+}
+
+.jeffpardyIntermission:has(.roundVote) > :is(.intermissionTitle, .title, .intermissionGreeting, p) {
+    display: none;
+}
+
+.roundVoteBoards {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem auto;
+}
+
+.roundVoteBoards label {
+    max-width: 42vw;
+    overflow-wrap: anywhere;
+    padding: 0.75rem;
+    border: 2px solid white;
+    border-radius: 0.5rem;
+}
+
+.roundVoteBoards label:has(:checked) {
+    border-color: gold;
+    color: gold;
+}
+
+.roundVoteBoards li,
+.boardVoteTitle {
+    display: block;
+    margin-top: 0.35rem;
+}

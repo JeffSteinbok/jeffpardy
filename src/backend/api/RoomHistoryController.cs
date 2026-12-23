@@ -3,12 +3,13 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 
 namespace Jeffpardy;
 
 [ApiController]
 [Route("api/RoomHistory")]
-public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache games) : ControllerBase
+public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache games, IConfiguration configuration = null) : ControllerBase
 {
     private const string Room = HistoryIdentity.MainRoom;
 
@@ -23,12 +24,17 @@ public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache 
     [ServiceFilter(typeof(AccessCodeFilter))]
     public IActionResult Register(RegisterRequest request)
     {
-        if (!storage.Enabled) return NotFound();
+        // AccessCodeFilter also allows an empty code on unconfigured installations.
+        var roomAuthorized = !string.IsNullOrWhiteSpace(configuration?["AccessCode"]);
+        if (!storage.Enabled && !roomAuthorized) return NotFound();
         if (!IsGameCode(request.GameCode) || !IsGameCode(request.HostCode)) return BadRequest();
         try
         {
-            var id = games.RegisterHistoryGame(request.GameCode, request.HostCode, request.SaveStats);
-            return Ok(new { id, saveStats = games.SavesStats(request.GameCode) });
+            Guid? id = storage.Enabled
+                ? games.RegisterHistoryGame(request.GameCode, request.HostCode, request.SaveStats)
+                : null;
+            if (roomAuthorized) games.AuthorizeRoom(request.GameCode, request.HostCode);
+            return Ok(new { id, roomAuthorized, saveStats = games.SavesStats(request.GameCode) });
         }
         catch (ArgumentException)
         {

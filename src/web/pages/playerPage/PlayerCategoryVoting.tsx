@@ -70,14 +70,15 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
         }
     }
 
+    const boards = Boolean(poll.options[0]?.titles);
     const title = (id: string) => poll.options.find((option) => option.id === id)?.title;
     return (
         <section
             className="playerCategoryPoll"
-            aria-label="Category vote"
+            aria-label={boards ? "Board vote" : "Category vote"}
             onKeyDown={(event) => event.stopPropagation()}
         >
-            <h1>Choose a category</h1>
+            <h1>{boards ? "Choose a Super board" : "Choose a category"}</h1>
             {open && <p>Voting closes in {seconds}s</p>}
             {!open && <p>Voting has closed.</p>}
             {accepted && <p role="status">Vote accepted for {title(accepted)}.</p>}
@@ -89,8 +90,8 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                         void vote();
                     }}
                 >
-                    <fieldset disabled={pending || !connected} aria-label="Categories">
-                        {poll.options.map((option) => (
+                    <fieldset disabled={pending || !connected} aria-label={boards ? "Boards" : "Categories"}>
+                        {poll.options.map((option, index) => (
                             <label key={option.id}>
                                 <input
                                     type="radio"
@@ -98,7 +99,18 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                                     checked={selection === option.id}
                                     onChange={() => setSelection(option.id)}
                                 />
-                                {option.title}
+                                {option.titles ? (
+                                    <span>
+                                        <strong>Board {index + 1}</strong>
+                                        {option.titles.map((title, slot) => (
+                                            <span key={slot} className="boardVoteTitle">
+                                                {title}
+                                            </span>
+                                        ))}
+                                    </span>
+                                ) : (
+                                    option.title
+                                )}
                             </label>
                         ))}
                     </fieldset>
@@ -107,7 +119,11 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                     </button>
                 </form>
             )}
-            {poll.winnerIds && <p>Winners · {poll.winnerIds.map(title).join(" and ")}</p>}
+            {poll.winnerIds && (
+                <p>
+                    {boards ? "Winning board" : "Winners"} · {poll.winnerIds.map(title).join(" and ")}
+                </p>
+            )}
             {error && open && <p role="alert">{error}</p>}
         </section>
     );

@@ -6,7 +6,8 @@ namespace Jeffpardy;
 
 public sealed record OpenCategoryPollRequest(int RoundId, Category[] Candidates, Category[] RetainedCategories,
     bool AllowHistoryReuse, int? DurationSeconds);
-public sealed record CategoryPollOption(string Id, string Title);
+public sealed record OpenRoundPollRequest(Category[] Prepared, string FinalArchiveId);
+public sealed record CategoryPollOption(string Id, string Title, string[] Titles = null);
 public sealed record CategoryPollSnapshot(Guid Id, int RoundId, string Status, DateTimeOffset ClosesAt,
     long RemainingMilliseconds, int WinnerSlots, CategoryPollOption[] Options, bool CanVote, string AcceptedOptionId,
     string[] WinnerIds, int[] Counts, bool AllowHistoryReuse);
@@ -14,30 +15,35 @@ public sealed record CategoryPollState(int Version, CategoryPollSnapshot Poll);
 public sealed record CategoryBallotResult(string Status, CategoryPollState State);
 public sealed record CategoryPollConfirmation(CategoryPollState State, Category[] Winners);
 
-internal sealed class CategoryPoll(int roundId, Category[] categories, Category[] retainedCategories,
+internal sealed class CategoryPoll(int roundId, Category[][] choices, Category[] retainedCategories,
     bool allowHistoryReuse, DateTimeOffset closesAt)
 {
     public const int Version = 1;
-    public const int WinnerSlots = 2;
+    public const int CategorySlots = 2;
+    private readonly int winnerSlots = choices[0].Length == 1 ? CategorySlots : 1;
     public const int DefaultSeconds = 20;
     public const int MaxCandidates = 8;
 
     public Guid Id { get; } = Guid.NewGuid();
     public int RoundId { get; } = roundId;
-    public Category[] Categories { get; } = categories;
     public Category[] RetainedCategories { get; } = retainedCategories;
     public string[] WinnerIds { get; private set; }
 
-    private readonly CategoryPollOption[] options = categories.Select((category, index) =>
-        new CategoryPollOption(index.ToString(System.Globalization.CultureInfo.InvariantCulture), category.Title)).ToArray();
+    private readonly CategoryPollOption[] options = choices.Select((choice, index) =>
+    {
+        var titles = choice.Select(category => category.Title).ToArray();
+        var id = index.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return titles.Length == 1 ? new CategoryPollOption(id, titles[0])
+            : new CategoryPollOption(id, string.Join(" • ", titles), titles);
+    }).ToArray();
     private readonly Dictionary<string, int> ballots = new();
-    private readonly int[] counts = new int[categories.Length];
+    private readonly int[] counts = new int[choices.Length];
 
     public bool IsOpen(DateTimeOffset now) => WinnerIds == null && now < closesAt;
 
     public CategoryPollSnapshot Snapshot(DateTimeOffset now, string playerId, bool host) =>
         new(Id, RoundId, WinnerIds != null ? "confirmed" : IsOpen(now) ? "open" : "closed", closesAt,
-            Math.Max(0, (long)Math.Ceiling((closesAt - now).TotalMilliseconds)), WinnerSlots, options, playerId != null,
+            Math.Max(0, (long)Math.Ceiling((closesAt - now).TotalMilliseconds)), winnerSlots, options, playerId != null,
             playerId != null && ballots.TryGetValue(playerId, out int vote) ? options[vote].Id : null,
             WinnerIds, host && !IsOpen(now) ? counts.ToArray() : null, allowHistoryReuse);
 
@@ -60,12 +66,14 @@ internal sealed class CategoryPoll(int roundId, Category[] categories, Category[
         if (WinnerIds == null)
         {
             var ranked = Enumerable.Range(0, options.Length).OrderByDescending(index => counts[index]).ToArray();
-            var cutoff = counts[ranked[WinnerSlots - 1]];
+            var cutoff = counts[ranked[winnerSlots - 1]];
             var chosen = ranked.Where(index => winnerIds?.Contains(options[index].Id) == true).ToArray();
-            if (winnerIds?.Length != WinnerSlots || chosen.Length != WinnerSlots ||
+            if (winnerIds?.Length != winnerSlots || chosen.Length != winnerSlots ||
                 chosen.Any(index => counts[index] < cutoff) ||
                 ranked.Any(index => counts[index] > cutoff && !chosen.Contains(index)))
-                throw new Microsoft.AspNetCore.SignalR.HubException("Choose two winners from the highest vote totals, resolving any tie at the cutoff.");
+                throw new Microsoft.AspNetCore.SignalR.HubException(winnerSlots == 1
+                    ? "Choose one board with the most votes."
+                    : "Choose two winners from the highest vote totals, resolving any tie at the cutoff.");
             WinnerIds = chosen.Select(index => options[index].Id).ToArray();
         }
 
@@ -73,7 +81,7 @@ internal sealed class CategoryPoll(int roundId, Category[] categories, Category[
     }
 
     private Category[] Winners() =>
-        WinnerIds.Select(id => Categories[Array.FindIndex(options, option => option.Id == id)]).ToArray();
+        WinnerIds.SelectMany(id => choices[Array.FindIndex(options, option => option.Id == id)]).ToArray();
 
     public bool MatchesRound(GameRound round) =>
         round?.Id == RoundId && WinnerIds != null && round.Categories != null &&

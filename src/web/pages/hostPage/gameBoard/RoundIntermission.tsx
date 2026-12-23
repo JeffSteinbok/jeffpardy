@@ -19,7 +19,9 @@ export class RoundIntermission extends React.Component<IRoundIntermissionProps> 
             <div className="jeffpardyIntermission">
                 {round < totalNonFinalRounds - 1 && (
                     <>
-                        Get ready for... <br />
+                        <span className="intermissionGreeting">
+                            Get ready for... <br />
+                        </span>
                         <div className="title">Super</div>
                         <img src="/images/JeffpardyTitle.png" className="intermissionTitle" alt="Jeffpardy" />
                         <p />

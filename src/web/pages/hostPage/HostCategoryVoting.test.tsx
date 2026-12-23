@@ -1,0 +1,111 @@
+// Copyright (c) Jeff Steinbok. All rights reserved.
+// Licensed under the MIT License. See LICENSE in the project root for license information.
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import { HostCategoryVoting } from "./HostCategoryVoting";
+import type { JeffpardyHostController } from "./JeffpardyHostController";
+import type { IGameRound } from "./Types";
+import { PlayerCategoryVoting } from "../playerPage/PlayerCategoryVoting";
+import type { HubConnection } from "@microsoft/signalr";
+
+const options = ["Prepared", "Random"].map((name, index) => {
+    const titles = Array.from({ length: 6 }, (_, i) => `${name} ${i}`);
+    return { id: String(index), titles, title: titles.join(" • ") };
+});
+const round = {
+    id: 1,
+    categories: options[0].titles.map((title) => ({ title, clues: [] })),
+} as unknown as IGameRound;
+
+function connection(poll: object | null) {
+    return {
+        on: vi.fn(),
+        off: vi.fn(),
+        invoke: vi.fn(async (method: string) => {
+            if (method === "GetCategoryPoll") return { version: 1, poll };
+            if (method === "ConfirmCategoryPoll") return { winners: round.categories };
+            if (method === "CastCategoryBallot")
+                return { status: "accepted", state: { poll: { acceptedOptionId: "1" } } };
+        }),
+    };
+}
+
+function host(roomAuthorized: boolean, poll: object | null = null) {
+    const hubConnection = connection(poll);
+    const controller = {
+        roomAuthorized,
+        gameData: {},
+        hasStoredAccessCode: () => false,
+        hostSignalRClient: { hubConnection },
+    } as unknown as JeffpardyHostController;
+    const onStartRound = vi.fn();
+    const onWinners = vi.fn();
+    render(
+        <HostCategoryVoting
+            controller={controller}
+            round={round}
+            gameCode="GAME"
+            onStartRound={onStartRound}
+            setRoundBlocked={vi.fn()}
+            onWinners={onWinners}
+        />
+    );
+    return { invoke: hubConnection.invoke, onStartRound, onWinners };
+}
+
+it("keeps public category voting separate from the authorized board vote", async () => {
+    const { invoke } = host(false);
+    expect(await screen.findByText("Set up category vote")).toBeEnabled();
+    expect(screen.queryByText("Start vote")).toBeNull();
+    expect(invoke).toHaveBeenCalledTimes(1);
+});
+
+it("can play the prepared round without opening a vote", async () => {
+    const { onStartRound, invoke } = host(true);
+    await screen.findByText("Start vote");
+    fireEvent.click(screen.getByText("Play original round"));
+    expect(onStartRound).toHaveBeenCalledOnce();
+    expect(invoke).not.toHaveBeenCalledWith("OpenRoundPoll", expect.anything(), 1, expect.anything());
+});
+
+it("sends only the prepared six categories and lets the server draw the alternative", async () => {
+    const { invoke } = host(true);
+    fireEvent.click(await screen.findByText("Start vote"));
+    await waitFor(() =>
+        expect(invoke).toHaveBeenCalledWith("OpenRoundPoll", "GAME", 1, {
+            prepared: round.categories,
+            finalArchiveId: undefined,
+        })
+    );
+});
+
+it.each([
+    [0, 0],
+    [2, 2],
+])("requires a single board for a %i–%i tie", async (a, b) => {
+    const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [a, b], winnerSlots: 1, options });
+    const confirm = await screen.findByText("Confirm board");
+    expect(confirm).toBeDisabled();
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onWinners).toHaveBeenCalledWith(round.categories));
+    expect(invoke).toHaveBeenCalledWith("ConfirmCategoryPoll", "GAME", 1, "poll", ["0"]);
+});
+
+it("shows both sets of titles and submits one board ID through v1", async () => {
+    const hub = connection({ id: "poll", status: "open", canVote: true, remainingMilliseconds: 20000, options });
+    render(
+        <PlayerCategoryVoting connection={hub as unknown as HubConnection} gameCode="GAME">
+            Buzzer
+        </PlayerCategoryVoting>
+    );
+    const choices = await screen.findAllByRole("radio");
+    expect(choices).toHaveLength(2);
+    for (const option of options) for (const title of option.titles) expect(screen.getByText(title)).toBeVisible();
+    fireEvent.click(choices[1]);
+    fireEvent.click(screen.getByText("Vote"));
+    expect(await screen.findByRole("status")).toHaveTextContent("Random 5");
+    expect(hub.invoke).toHaveBeenCalledWith("CastCategoryBallot", "GAME", 1, "poll", "1");
+});

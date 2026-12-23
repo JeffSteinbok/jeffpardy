@@ -69,6 +69,7 @@ namespace Jeffpardy
         {
             Lobby,
             Round,
+            FirstIntermission,
             FinalJeffpardyWager,
             FinalJeffpardyClue,
             FinalJeffpardyEnded,
