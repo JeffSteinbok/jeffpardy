@@ -90,11 +90,11 @@ type View = keyof typeof sections | "recap";
 export function RoomHistory({
     controller,
     gameId,
-    children,
+    onEnabled,
 }: {
     controller: JeffpardyHostController;
     gameId?: string;
-    children?: React.ReactNode;
+    onEnabled?: () => void;
 }) {
     const narrow = useMediaQuery("(max-width:600px)");
     const id = React.useId();
@@ -133,10 +133,13 @@ export function RoomHistory({
         if (!gameId) {
             void fetch("/api/RoomHistory/Enabled")
                 .then((response) => response.json())
-                .then((data) => setEnabled(data.enabled))
+                .then((data) => {
+                    setEnabled(data.enabled);
+                    if (data.enabled) onEnabled?.();
+                })
                 .catch(() => {});
         }
-    }, [gameId]);
+    }, [gameId, onEnabled]);
 
     const request = async (path: string, body?: unknown) => {
         const result = await fetch("/api/RoomHistory/" + path, {
@@ -254,7 +257,6 @@ export function RoomHistory({
                 )}
                 {gameId ? "View Stats" : "Room history and roster"}
             </button>
-            {children}
             <Dialog
                 className="room-history-modal"
                 onKeyDown={(event) => {

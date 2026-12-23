@@ -116,6 +116,7 @@ describe("PlayerList", () => {
             expect(container.querySelectorAll(".playerScoreTable tbody tr.winningTeam").length).toBe(2);
             const trophies = container.querySelectorAll('[aria-label="Winner"]');
             expect(trophies).toHaveLength(1);
+            expect(container.querySelector(".tiedWinner")).toHaveTextContent("Tied winner");
             expect(trophies[0].closest("tr")).toHaveTextContent("Alice, Anna");
         });
 

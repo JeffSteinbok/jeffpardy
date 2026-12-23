@@ -33,3 +33,11 @@ Main briefly rendered Load Categories at 226 × 46 with 24 px type and 8 × 24 p
 At 960 × 620 the synthetic long Final clue ended at y=476 inside a panel ending at y=516. The same text node measured 827 × 1139 before and after the review zoom. Its scaled bottom reached y=258 in review.
 
 An isolated local SignalR hub served eight clients. Regular selection delivered both fields before buzzer activation. Final uses Space for reveal and again for the timer. The host received showClue before the argument-free showFinalJeffpardyClue event. New host connections replayed both fields during the timer and judging. The player, lobby listener, late player and wrong-code connection received neither field. The current Swift HostClue model decoded all four captured payloads. [iOS PR 2](https://github.com/JeffSteinbok/jeffpardy-ios/pull/2) addressed long text pushing the answer out of view. Verify the visible answer on a phone with a long Final clue and a reconnect during judging.
+
+## Shared winner and score alignment
+
+[Shared Game Over](game-over.jpg) · [Small host screen](game-over-small.jpg) · [Phone](trophy.jpg) · [Long names at 320 px](trophy-narrow.jpg)
+
+The host scoreboard shows a trophy for each highest-scoring team when play ends. On the player page the first team in iOS sort order gets the trophy and every tied winner retains the highlight and accessible winner text. At 320 px the trophy occupied x=51–73 in the gutter. All team cells and their header started at x=79, and all score cells and their header ended at x=273. The long names wrapped with no horizontal overflow. The three host score cards aligned and fit at 768 × 620 and 1280 × 800.
+
+The revised setup places Save game stats just below categories. Skipping a save retains the room roster and the existing category selection rules. Random boards and rerolls exclude played categories. Manual archive search shows the last play date. Voting offers “Allow categories already in room history” and defaults to excluding them.

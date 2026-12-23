@@ -67,6 +67,9 @@ it("defaults on, registers the opt-out, and retains it only for this game", asyn
     const view = render(<HostStartScreen {...props} />);
     const toggle = await screen.findByRole("switch", { name: "Save game stats" });
     expect(toggle).toBeChecked();
+    const categories = view.container.querySelector(".categoryListContainer");
+    expect(categories.nextElementSibling).toContainElement(toggle);
+    expect(categories.nextElementSibling.nextElementSibling).toHaveClass("customize");
     fireEvent.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(screen.getByText(/won’t be saved/)).toBeVisible();

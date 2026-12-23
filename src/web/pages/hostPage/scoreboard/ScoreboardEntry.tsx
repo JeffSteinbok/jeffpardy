@@ -50,7 +50,15 @@ export class ScoreboardEntry extends React.Component<IScoreboardEntryProps> {
 
         return (
             <div className={scoreboardEntryClass}>
-                <div className={buzzerIndicatorClass}>{this.props.userName}</div>
+                <div className={buzzerIndicatorClass}>
+                    {this.props.isWinningTeam ? (
+                        <span role="img" aria-label="Winner">
+                            🏆
+                        </span>
+                    ) : (
+                        this.props.userName
+                    )}
+                </div>
                 <div className="teamName">{this.props.teamName} </div>
                 <div className={"score" + (this.props.score < 0 ? " negative" : "")}>{this.props.score}</div>
             </div>

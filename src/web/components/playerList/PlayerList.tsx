@@ -76,7 +76,7 @@ export class PlayerList extends React.Component<IPlayerListProps> {
         }
 
         return (
-            <table className="playerScoreTable">
+            <table className={this.props.hilightWinner ? "playerScoreTable finalScores" : "playerScoreTable"}>
                 <thead>
                     <tr>
                         <th className="teamNameCol">Team</th>
@@ -99,11 +99,14 @@ export class PlayerList extends React.Component<IPlayerListProps> {
                                     {this.props.hilightWinner ? (
                                         <div className="finalTeam">
                                             {index === 0 && (
-                                                <span role="img" aria-label="Winner">
+                                                <span className="winnerTrophy" role="img" aria-label="Winner">
                                                     🏆
                                                 </span>
                                             )}
                                             <div>
+                                                {isWinner && index !== 0 && (
+                                                    <span className="tiedWinner">Tied winner </span>
+                                                )}
                                                 {teamName}
                                                 <small>
                                                     {this.props.teams[teamName].players.map((p) => p.name).join(", ")}

@@ -25,6 +25,7 @@ describe("ScoreboardEntry", () => {
         expect(container.querySelector(".teamName")!.textContent).toContain("Alpha");
         expect(container.querySelector(".buzzerIndicator")!.textContent).toContain("Alice");
         expect(container.querySelector(".score")!.textContent).toContain("500");
+        expect(container.querySelector('[aria-label="Winner"]')).toBeNull();
     });
 
     it('buzzer indicator has class "buzzerIndicator" by default (Off state)', () => {
@@ -115,6 +116,7 @@ describe("ScoreboardEntry", () => {
         );
         const entry = container.querySelector(".scoreboardEntry") as HTMLElement;
         expect(entry.className).toContain("winningTeam");
+        expect(entry.querySelector('[aria-label="Winner"]')).toHaveTextContent("🏆");
     });
 
     it("does not add controllingTeam class when buzzerState is not Off, but still marks the winner", () => {
@@ -132,5 +134,6 @@ describe("ScoreboardEntry", () => {
         expect(entry.className).not.toContain("controllingTeam");
         // The winner highlight is shown at end of game regardless of buzzer state.
         expect(entry.className).toContain("winningTeam");
+        expect(entry.querySelector('[aria-label="Winner"]')).toHaveTextContent("🏆");
     });
 });

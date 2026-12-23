@@ -49,6 +49,7 @@ export interface IHostStartScreenState {
     accessCodeError: boolean;
     isLoadingGameData: boolean;
     enteringLobby: boolean;
+    statsEnabled: boolean;
 }
 
 /**
@@ -71,6 +72,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             accessCodeInput: "",
             accessCodeError: false,
             enteringLobby: false,
+            statsEnabled: false,
             isLoadingGameData: this.props.jeffpardyHostController.hasStoredAccessCode(),
         };
     }
@@ -120,6 +122,8 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             viewMode: HostStartScreenViewMode.Normal,
         });
     };
+
+    private showStatsOption = () => this.setState({ statsEnabled: true });
 
     public startGame = async () => {
         this.setState({ enteringLobby: true });
@@ -386,6 +390,26 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     </ul>
                                 </div>
 
+                                {this.state.statsEnabled && (
+                                    <div className="statsOption">
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            className="saveStats"
+                                            aria-label="Save game stats"
+                                            aria-checked={controller.saveStats}
+                                            disabled={this.state.enteringLobby}
+                                            aria-describedby={controller.saveStats ? undefined : "statsOff"}
+                                            onClick={() => {
+                                                controller.saveStats = !controller.saveStats;
+                                                this.forceUpdate();
+                                            }}
+                                        >
+                                            Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
+                                        </button>
+                                        {!controller.saveStats && <span id="statsOff">This game won’t be saved.</span>}
+                                    </div>
+                                )}
                                 <div className="customize">
                                     <div className="buttons">
                                         <button
@@ -451,26 +475,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                             Enter Game Lobby
                                         </button>
                                         {controller.hasStoredAccessCode() && (
-                                            <RoomHistory controller={controller}>
-                                                <button
-                                                    type="button"
-                                                    role="switch"
-                                                    className="saveStats"
-                                                    aria-label="Save game stats"
-                                                    aria-checked={controller.saveStats}
-                                                    disabled={this.state.enteringLobby}
-                                                    aria-describedby={controller.saveStats ? undefined : "statsOff"}
-                                                    onClick={() => {
-                                                        controller.saveStats = !controller.saveStats;
-                                                        this.forceUpdate();
-                                                    }}
-                                                >
-                                                    Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
-                                                </button>
-                                                {!controller.saveStats && (
-                                                    <span id="statsOff">This game won’t be saved to room history.</span>
-                                                )}
-                                            </RoomHistory>
+                                            <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
                                         )}
                                     </div>
                                 </div>

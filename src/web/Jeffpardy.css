@@ -406,17 +406,19 @@ div#startPage .howToPlayLink:hover,
     text-align: center;
     gap: 8px;
     width: min(340px, 80vw);
-    padding: 16px;
-    background: #081440;
-    border: 2px solid var(--color-gold);
-    border-radius: 16px;
     font-size: 1rem;
     overflow-wrap: anywhere;
 }
 
+.iosDownload {
+    padding: 16px;
+    background: #081440;
+    border: 2px solid var(--color-gold);
+    border-radius: 16px;
+}
+
 .joinGame {
-    margin: 12px 0;
-    border-color: #92e7ff;
+    margin: 20px 0;
 }
 
 .iosDownload a,
@@ -746,19 +748,29 @@ div.hostStartPage div.lobbyActions {
     width: min(340px, 88vw);
 }
 
-div.hostStartPage .lobbyActions button.saveStats {
+div.hostStartPage .statsOption {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 1.15rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 6px;
+}
+
+div.hostStartPage button.saveStats {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    min-height: 40px;
+    padding: 6px 12px;
 }
 
 .saveStats span {
     background: var(--color-gold);
     color: #101844;
     border-radius: 20px;
-    padding: 4px 14px;
+    padding: 3px 10px;
     font-weight: bold;
 }
 
@@ -768,9 +780,10 @@ div.hostStartPage .lobbyActions button.saveStats {
 
 #statsOff {
     color: var(--color-gold);
-    font-size: 1rem;
+    font-size: 0.9rem;
 }
 
+div.hostStartPage .saveStats:focus-visible,
 div.hostStartPage .lobbyActions button:focus-visible {
     outline: 3px solid var(--color-gold);
     outline-offset: 3px;
@@ -2904,6 +2917,25 @@ div#scoreboard .scoreboardEntry .buzzerIndicator {
     line-height: 20px;
 }
 
+div#scoreboard .scoreEntries:has(.winningTeam) .buzzerIndicator {
+    height: 30px;
+    line-height: 30px;
+}
+
+div#scoreboard .winningTeam .buzzerIndicator span {
+    font-size: 1.35rem;
+}
+
+div#scoreboard .scoreEntries:has(.winningTeam) .scoreboardEntry {
+    container-type: inline-size;
+}
+
+div#scoreboard .scoreEntries:has(.winningTeam) .teamName {
+    font-size: clamp(0.8rem, 9cqw, 1.6em);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 div#scoreboard .scoreboardEntry .buzzerIndicator.buzzerActive {
     background-color: var(--color-gold);
     box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold) 60%, transparent);
@@ -3098,10 +3130,33 @@ div.buzzerUserListView .playerScoreTable tbody tr.winningTeam .scoreCol {
     color: #7be07f;
 }
 
+div.buzzerUserListView > div:has(.finalScores) {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 2rem;
+}
+
+div.buzzerUserListView .finalScores td.teamNameCol {
+    position: relative;
+}
+
+div.buzzerUserListView .winnerTrophy {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.25rem;
+}
+
+div.buzzerUserListView .tiedWinner {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
 div.buzzerUserListView .finalTeam {
-    display: flex;
-    align-items: center;
-    gap: 8px;
     white-space: normal;
     overflow-wrap: anywhere;
 }
