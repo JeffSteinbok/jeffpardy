@@ -91,9 +91,18 @@ namespace Jeffpardy
         public Guid HistoryId { get; } = Guid.NewGuid();
         public string RoomId { get; private set; }
 
-        public void EnableHistory()
+        // Room membership still enables roster and category voting when this game is unrecorded.
+        public bool SaveStats { get; private set; } = true;
+
+        public void EnableHistory(bool? saveStats = null)
         {
-            lock (_lock) RoomId = HistoryIdentity.MainRoom;
+            lock (_lock)
+            {
+                if (saveStats.HasValue && (gameStarted || currentPhase == GamePhase.GameOver) && saveStats != SaveStats)
+                    throw new ArgumentException("Cannot change recording after play starts.");
+                RoomId = HistoryIdentity.MainRoom;
+                SaveStats = saveStats ?? SaveStats;
+            }
         }
 
         public bool IsHost(string connectionId)
@@ -127,15 +136,22 @@ namespace Jeffpardy
         {
             lock (_lock)
             {
-                if (RoomId == null) return null;
+                if (RoomId == null || !SaveStats) return null;
                 return completedGame ??= new CompletedGame(HistoryId, DateTimeOffset.UtcNow,
                     new Dictionary<string, RoomPlayer>(historyPlayers), historyClues.Values.ToList());
             }
         }
 
-        GameRound latestRound;
-        CategoryClue latestClue;
-        bool isShowingClue = false;
+        private sealed record HostClue(string Clue, string Question);
+        private GameRound latestRound;
+        private HostClue latestClue;
+
+        // The secondary screen only needs category metadata before a reveal.
+        private static object HostRound(GameRound round) => new
+        {
+            round.Id,
+            Categories = round.Categories?.Select(category => new { category.Title, category.Comment, category.AirDate })
+        };
 
         /// <summary>
         /// Team names that are locked in once the game starts. These persist even if all players disconnect.
@@ -212,7 +228,8 @@ namespace Jeffpardy
             this.pollClock = pollClock ?? TimeProvider.System;
             this.GameCode = gameCode;
             this.HostCode = hostCode;
-            this.hostGroupName = gameCode + "-HOST";
+            // Public game codes are uppercased. Keep private groups in a disjoint namespace.
+            this.hostGroupName = "host:" + gameCode;
             this.gameHubContext = buzzerHubContext;
 
             this.buzzerWindowTimer = new Timer(500);
@@ -351,23 +368,21 @@ namespace Jeffpardy
         private async Task SendHostPhaseSyncAsync(string connectionId)
         {
             GameRound round;
-            CategoryClue clue;
-            bool showingClue;
+            HostClue clue;
             lock (_lock)
             {
                 round = this.latestRound;
                 clue = this.latestClue;
-                showingClue = this.isShowingClue;
             }
 
             var client = gameHubContext.Clients.Client(connectionId);
-            if (showingClue && clue != null)
+            if (clue != null)
             {
                 await client.SendAsync("showClue", clue);
             }
             else if (round != null)
             {
-                await client.SendAsync("startRound", round);
+                await client.SendAsync("startRound", HostRound(round));
             }
         }
 
@@ -580,7 +595,7 @@ namespace Jeffpardy
                     if (!categoryPoll.MatchesRound(round))
                         throw new HubException("Confirm the category poll and start with the winning categories, or cancel the poll.");
                 }
-                if (connectionId != null && RoomId != null && !hostConnections.Contains(connectionId))
+                if (connectionId != null && !hostConnections.Contains(connectionId))
                     return;
 
                 categoryPoll = null;
@@ -593,7 +608,6 @@ namespace Jeffpardy
                 this.latestRound = round;
                 activeHistoryClue = null;
                 this.latestClue = null;
-                this.isShowingClue = false;
 
                 // Lock in all current teams as permanent
                 foreach (var player in this.players.Values)
@@ -602,16 +616,18 @@ namespace Jeffpardy
                 }
             }
 
-            await gameHubContext.Clients.Groups(this.hostGroupName).SendAsync("startRound", round);
+            await gameHubContext.Clients.Groups(this.hostGroupName).SendAsync("startRound", HostRound(round));
             if (clearPoll) await NotifyCategoryPollAsync();
         }
 
         public async Task ShowClueAsync(CategoryClue clue)
         {
+            var preview = new HostClue(clue.Clue, clue.Question);
             lock (_lock)
             {
-                this.latestClue = clue;
-                if (RoomId != null && completedGame == null)
+                // Keep the iOS showClue contract small and identical on live delivery and replay.
+                this.latestClue = preview;
+                if (RoomId != null && SaveStats && completedGame == null)
                 {
                     var category = clue.FinalHistoryCategory;
                     var categories = latestRound?.Categories;
@@ -638,9 +654,8 @@ namespace Jeffpardy
                         }
                     }
                 }
-                this.isShowingClue = true;
             }
-            await gameHubContext.Clients.Groups(this.hostGroupName).SendAsync("showClue", clue);
+            await gameHubContext.Clients.Group(this.hostGroupName).SendAsync("showClue", preview);
         }
 
         public async Task BroadcastScoresAsync(Dictionary<string, int> scores)
@@ -673,6 +688,7 @@ namespace Jeffpardy
                 if (categoryPoll != null)
                     throw new HubException("Finish the category poll before advancing the game.");
                 this.currentPhase = GamePhase.FinalJeffpardyWager;
+                this.latestClue = null;
                 this.latestScores = new Dictionary<string, int>(scores);
             }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("startFinalJeffpardy", scores);

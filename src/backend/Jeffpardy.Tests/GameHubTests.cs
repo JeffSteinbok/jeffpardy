@@ -222,6 +222,49 @@ namespace Jeffpardy.Tests
         }
 
         [Fact]
+        public async Task PrivatePreviewPrecedesBuzzerAndFinalSignalAndReplaysDuringJudging()
+        {
+            var host = CreateHub("host");
+            var player = CreateHub("player");
+            await host.ConnectHost("GAME", "SECRET");
+            await player.ConnectPlayer("GAME", "Blue", "Sky");
+            var previews = new List<string>();
+            var events = new List<string>();
+            var privateGroup = new Mock<IClientProxy>();
+            _mockClients.Setup(c => c.Group("host:GAME")).Returns(privateGroup.Object);
+            privateGroup.Setup(c => c.SendCoreAsync("showClue", It.IsAny<object?[]>(), It.IsAny<CancellationToken>()))
+                .Callback<string, object?[], CancellationToken>((method, args, _) =>
+                {
+                    events.Add(method);
+                    previews.Add(System.Text.Json.JsonSerializer.Serialize(Assert.Single(args), System.Text.Json.JsonSerializerOptions.Web));
+                }).Returns(Task.CompletedTask);
+            _mockGroupProxy.Setup(c => c.SendCoreAsync(It.IsAny<string>(), It.IsAny<object?[]>(), It.IsAny<CancellationToken>()))
+                .Callback<string, object?[], CancellationToken>((method, args, _) =>
+                {
+                    events.Add(method);
+                    if (method == "showFinalJeffpardyClue") Assert.Empty(args);
+                }).Returns(Task.CompletedTask);
+
+            await host.ShowClue("GAME", new CategoryClue { Clue = "One", Question = "First" });
+            Assert.Equal(["showClue"], events);
+            await host.ActivateBuzzer("GAME");
+            await host.StartFinalJeffpardy("GAME", new() { ["Blue"] = 20 });
+            await Assert.ThrowsAsync<HubException>(() => player.RevealFinalClue("GAME", "Wrong", "Wrong"));
+            await host.RevealFinalClue("GAME", "Two", "Second");
+            await host.EndFinalJeffpardy("GAME");
+            Assert.Equal(["showClue", "activateBuzzer", "startFinalJeffpardy", "showClue", "showFinalJeffpardyClue", "endFinalJeffpardy"], events);
+            Assert.Equal(["{\"clue\":\"One\",\"question\":\"First\"}", "{\"clue\":\"Two\",\"question\":\"Second\"}"], previews);
+
+            _mockSingleClientProxy.Invocations.Clear();
+            await CreateHub("guest").ConnectPlayer("GAME", "Blue", "River");
+            await CreateHub("wrong").ConnectHost("GAME", "WRONG");
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("showClue", It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Never);
+            await CreateHub("phone").ConnectHost("GAME", "SECRET");
+            var replay = Assert.Single(_mockSingleClientProxy.Invocations, i => (string)i.Arguments[0] == "showClue");
+            Assert.Equal(previews.Last(), System.Text.Json.JsonSerializer.Serialize(Assert.Single((object[])replay.Arguments[1]), System.Text.Json.JsonSerializerOptions.Web));
+        }
+
+        [Fact]
         public async Task ShowClue_WithNullGameCode_DoesNotThrow()
         {
             var hub = CreateHub();

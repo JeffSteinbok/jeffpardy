@@ -131,13 +131,19 @@ describe("HostSignalRClient", () => {
         expect(mockInvoke).toHaveBeenCalledWith("broadcastScores", "GAME1", scores);
     });
 
-    it("showFinalJeffpardyClue invokes showFinalJeffpardyClue with gameCode", () => {
+    it("sends both Final fields in one reveal command", () => {
         const client = new HostSignalRClient(mockController, "GAME1", "HOST1");
         mockInvoke.mockClear();
 
-        client.showFinalJeffpardyClue();
+        client.revealFinalClue({
+            clue: "Capital of France",
+            question: "Paris",
+            value: 0,
+            isAsked: false,
+            isDailyDouble: false,
+        });
 
-        expect(mockInvoke).toHaveBeenCalledWith("showFinalJeffpardyClue", "GAME1");
+        expect(mockInvoke).toHaveBeenCalledExactlyOnceWith("revealFinalClue", "GAME1", "Capital of France", "Paris");
     });
 
     it("endFinalJeffpardy invokes endFinalJeffpardy with gameCode", () => {

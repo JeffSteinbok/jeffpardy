@@ -27,6 +27,49 @@ public class RoomHistoryTests
     }
 
     [AzuriteFact]
+    public async Task SkippingStatsKeepsRosterAndLeavesGameAndCategoryStorageUntouched()
+    {
+        var container = new BlobServiceClient("UseDevelopmentStorage=true")
+            .GetBlobContainerClient("room-stats-skip-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container, createContainer: true);
+        var hub = new Mock<IHubContext<GameHub>> { DefaultValue = DefaultValue.Mock };
+        var games = new GameCache(hub.Object, storage);
+        var clue = new CategoryClue { Clue = "A synthetic clue", Question = "A synthetic response" };
+        var category = new Category { Title = "Synthetic", Clues = [clue] };
+        var round = new GameRound { Id = 2, Categories = [category] };
+        try
+        {
+            var player = await storage.SavePlayerAsync("main", new RoomPlayer(Guid.NewGuid(), "Sky"));
+            foreach (var code in new[] { "SKIP01", "SAVE02" })
+            {
+                await games.ConnectHostAsync("host" + code, code, "SECRET");
+                games.RegisterHistoryGame(code, "SECRET", code == "SKIP01" ? false : null);
+                Assert.Equal(player, Assert.Single(await games.GetLobbyRosterAsync(code)));
+                await games.ConnectRosterPlayerAsync("player" + code, code, "Blue", player.Id, Guid.NewGuid().ToString());
+                await games.StartRoundAsync(code, round, "host" + code);
+                await games.ShowClueAsync(code, "host" + code, new CategoryClue
+                {
+                    Clue = clue.Clue, Question = clue.Question, HistoryCategoryIndex = 0, HistoryClueIndex = 0
+                }, final: true);
+                await games.EndGameAsync(code, new() { ["Blue"] = 200 });
+                await games.EndGameAsync(code, new() { ["Blue"] = 200 });
+                if (code == "SKIP01")
+                {
+                    Assert.Empty(await storage.GetGamesAsync("main"));
+                    Assert.False((await container.GetBlobClient("rooms/main/category-index.json").ExistsAsync()).Value);
+                }
+            }
+            var saved = Assert.Single(await storage.GetGamesAsync("main"));
+            Assert.Equal(2, Assert.Single(saved.Clues).Round);
+            Assert.Single(await storage.GetCategoryIndexAsync("main"));
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
+    [AzuriteFact]
     public async Task RebuildsFromAuthoritativeRecordsWithConcurrentGamesAndRetries()
     {
         Assert.Equal("UseDevelopmentStorage=true", Environment.GetEnvironmentVariable("JEFFPARDY_TEST_STATS_STORAGE"));
@@ -210,7 +253,7 @@ public class RoomHistoryTests
                     new PlayedClue(0, HistoryIdentity.CategoryId(category), category.Title,
                         HistoryIdentity.ClueId(category, 0), category.Clues[0].Clue, now, [], [])).ToList()));
             await games.ConnectHostAsync("host", "GAME", "SECRET");
-            games.RegisterHistoryGame("GAME", "SECRET");
+            games.RegisterHistoryGame("GAME", "SECRET", saveStats: false);
             await games.StartRoundAsync("GAME", new GameRound { Id = 0, Categories = [] }, "host");
 
             var error = await Assert.ThrowsAsync<HubException>(() => games.OpenCategoryPollAsync("GAME", "host", 1, request));

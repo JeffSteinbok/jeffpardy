@@ -147,8 +147,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
-                await gameCache.ShowClueAsync(gameCode, clue);
+                await gameCache.ShowClueAsync(gameCode, Context.ConnectionId, clue);
             }
             catch (Exception ex)
             {
@@ -181,7 +180,7 @@ namespace Jeffpardy.Hubs
             catch (Exception ex)
             {
                 logger.LogError(ex, "Error in EndGame for game {GameCode}", gameCode);
-                if (!string.IsNullOrEmpty(gameCode) && gameCache.HasHistory(gameCode))
+                if (!string.IsNullOrEmpty(gameCode) && gameCache.SavesStats(gameCode))
                     throw new HubException("Could not save the completed game. Retry saving.");
             }
         }
@@ -237,6 +236,15 @@ namespace Jeffpardy.Hubs
             }
         }
 
+        // Publish the private preview before the argument-free player phase transition.
+        // Final is the first (and only) category and clue of round 2.
+        public Task RevealFinalClue(string gameCode, string clue, string question) =>
+            gameCache.ShowClueAsync(gameCode, Context.ConnectionId, new CategoryClue
+            {
+                Clue = clue, Question = question, HistoryCategoryIndex = 0, HistoryClueIndex = 0
+            }, final: true);
+
+        // Retain the original two-call protocol for already-open host pages.
         public async Task ShowFinalJeffpardyClue(string gameCode)
         {
             try

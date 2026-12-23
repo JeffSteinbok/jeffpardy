@@ -12,7 +12,7 @@ public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache 
 {
     private const string Room = HistoryIdentity.MainRoom;
 
-    public record RegisterRequest(string GameCode, string HostCode);
+    public record RegisterRequest(string GameCode, string HostCode, bool? SaveStats = null);
     public record BuzzCorrection(string PlayerId, bool Won);
     public record RulingCorrection(string Team, string PlayerId, bool? Correct);
 
@@ -27,7 +27,8 @@ public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache 
         if (!IsGameCode(request.GameCode) || !IsGameCode(request.HostCode)) return BadRequest();
         try
         {
-            return Ok(new { id = games.RegisterHistoryGame(request.GameCode, request.HostCode) });
+            var id = games.RegisterHistoryGame(request.GameCode, request.HostCode, request.SaveStats);
+            return Ok(new { id, saveStats = games.SavesStats(request.GameCode) });
         }
         catch (ArgumentException)
         {
