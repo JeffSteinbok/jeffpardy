@@ -53,7 +53,11 @@ export class PlayerList extends React.Component<IPlayerListProps> {
     private getSortedTeamNames(): string[] {
         const teamNames = Object.keys(this.props.teams);
         if (this.props.scores) {
-            return teamNames.sort((a, b) => (this.props.scores[b] ?? 0) - (this.props.scores[a] ?? 0));
+            return teamNames.sort(
+                (a, b) =>
+                    (this.props.scores[b] ?? 0) - (this.props.scores[a] ?? 0) ||
+                    a.localeCompare(b, undefined, { sensitivity: "accent" })
+            );
         }
         return teamNames.sort();
     }
@@ -72,7 +76,7 @@ export class PlayerList extends React.Component<IPlayerListProps> {
         }
 
         return (
-            <table className="playerScoreTable">
+            <table className={this.props.hilightWinner ? "playerScoreTable finalScores" : "playerScoreTable"}>
                 <thead>
                     <tr>
                         <th className="teamNameCol">Team</th>
@@ -80,7 +84,7 @@ export class PlayerList extends React.Component<IPlayerListProps> {
                     </tr>
                 </thead>
                 <tbody>
-                    {teamNames.map((teamName) => {
+                    {teamNames.map((teamName, index) => {
                         const score = this.props.scores[teamName] ?? 0;
                         const isWinner = this.props.hilightWinner && score == topScore;
                         return (
@@ -92,8 +96,26 @@ export class PlayerList extends React.Component<IPlayerListProps> {
                                 }}
                             >
                                 <td className="teamNameCol">
-                                    {isWinner && <span className="winnerCrown">👑</span>}
-                                    {teamName}
+                                    {this.props.hilightWinner ? (
+                                        <div className="finalTeam">
+                                            {index === 0 && (
+                                                <span className="winnerTrophy" role="img" aria-label="Winner">
+                                                    🏆
+                                                </span>
+                                            )}
+                                            <div>
+                                                {isWinner && index !== 0 && (
+                                                    <span className="tiedWinner">Tied winner </span>
+                                                )}
+                                                {teamName}
+                                                <small>
+                                                    {this.props.teams[teamName].players.map((p) => p.name).join(", ")}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        teamName
+                                    )}
                                 </td>
                                 <td className={"scoreCol" + (score < 0 ? " negative" : "")}>{score}</td>
                             </tr>

@@ -35,6 +35,39 @@ namespace Jeffpardy.Tests
         private GameCache CreateCache() => new GameCache(_mockHubContext.Object);
 
         [Fact]
+        public async Task UnrecordedGameKeepsItsRoomAndNeverAttemptsAWriteEvenAfterReconnectOrRetry()
+        {
+            // No storage is installed. Any attempt to save would fail this test.
+            var cache = CreateCache();
+            await cache.ConnectHostAsync("host", "ROOM42", "SECRET");
+            cache.RegisterHistoryGame("ROOM42", "SECRET", false);
+            Assert.True(cache.HasHistory("ROOM42"));
+            Assert.False(cache.SavesStats("ROOM42"));
+            await cache.ConnectPlayerAsync("p", "ROOM42", "Blue", "Sky");
+            await cache.StartRoundAsync("ROOM42", new GameRound { Categories = [] }, "host");
+            await cache.RemoveUserAsync("host");
+            await cache.ConnectHostAsync("again", "ROOM42", "SECRET");
+            cache.RegisterHistoryGame("ROOM42", "SECRET");
+            Assert.Throws<ArgumentException>(() => cache.RegisterHistoryGame("ROOM42", "SECRET", true));
+            await cache.ActivateBuzzerAsync("ROOM42");
+            await cache.EndGameAsync("ROOM42", new() { ["Blue"] = 10 });
+            await cache.EndGameAsync("ROOM42", new() { ["Blue"] = 10 });
+            _mockGroupProxy.Verify(c => c.SendCoreAsync("endGame", It.IsAny<object?[]>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+            cache.RegisterHistoryGame("FRESH1", "SECRET");
+            Assert.True(cache.SavesStats("FRESH1"));
+        }
+
+        [Fact]
+        public void HostCanChangeRecordingInSetup()
+        {
+            using var game = new Game(_mockHubContext.Object, "ROOM42", "SECRET");
+            game.EnableHistory(false);
+            Assert.Null(game.CompleteHistory());
+            game.EnableHistory(true);
+            Assert.NotNull(game.CompleteHistory());
+        }
+
+        [Fact]
         public async Task ConnectHostAsync_CreatesNewGame()
         {
             var cache = CreateCache();

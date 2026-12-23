@@ -53,6 +53,7 @@ export class JeffpardyHostController {
     private static readonly ACCESS_CODE_COOKIE = "jeffpardy_access_code";
 
     historyId: string = null;
+    saveStats = true;
 
     constructor(private gameCode: string, private hostCode: string) {
         this.hostSignalRClient = new HostSignalRClient(this, gameCode, hostCode);
@@ -110,10 +111,13 @@ export class JeffpardyHostController {
         const registration = await fetch("/api/RoomHistory/Register", {
             method: "POST",
             headers: { ...this.getAccessCodeHeaders(), "Content-Type": "application/json" },
-            body: JSON.stringify({ gameCode: this.gameCode, hostCode: this.hostCode }),
+            body: JSON.stringify({ gameCode: this.gameCode, hostCode: this.hostCode, saveStats: this.saveStats }),
         });
         if (!registration.ok) throw new Error("Could not register this game with the room.");
-        this.historyId = (await registration.json()).id;
+        const result = await registration.json();
+        // Older servers do not understand the opt-out. Never silently record a skipped game.
+        if ((result.saveStats ?? true) !== this.saveStats) throw new Error("Could not confirm game stats setting.");
+        this.historyId = result.id;
     }
 
     public categoryExclusions(roundToReplace?: number): string {
@@ -129,12 +133,12 @@ export class JeffpardyHostController {
     }
 
     public recordAnswer(player: IPlayer, team: string, correct: boolean) {
-        if (this.historyId) {
+        if (this.historyId && this.saveStats) {
             this.hostSignalRClient.recordAnswer(player?.playerId ?? player?.connectionId ?? null, team, correct);
         }
     }
 
-    public loadGameData() {
+    public loadGameData(onError: () => void) {
         Logger.debug("JeffpardyHostController:loadGameData");
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
@@ -145,7 +149,7 @@ export class JeffpardyHostController {
                 success: (results: IGameData) => {
                     this.onGameDataLoaded(results);
                 },
-                error: null,
+                error: onError,
             };
 
             const wsam: WebServerApiManager = new WebServerApiManager();
@@ -442,7 +446,7 @@ export class JeffpardyHostController {
     public showClue(clue: IClue, category?: ICategory) {
         const round = category && this.gameData?.rounds.find((entry) => entry.categories.includes(category));
         const payload =
-            this.historyId && round
+            this.historyId && this.saveStats && round
                 ? {
                       ...clue,
                       historyCategoryIndex: round.categories.indexOf(category),
@@ -520,11 +524,7 @@ export class JeffpardyHostController {
         this.hostSignalRClient.startFinalJeffpardy(scores);
     };
 
-    public showFinalJeffpardyClue = (clue: IClue) => {
-        const payload = this.historyId ? { ...clue, finalHistoryCategory: this.gameData.finalJeffpardyCategory } : clue;
-        this.hostSignalRClient.showClue(payload);
-        this.hostSignalRClient.showFinalJeffpardyClue();
-    };
+    public showFinalJeffpardyClue = (clue: IClue) => this.hostSignalRClient.revealFinalClue(clue);
 
     public endFinalJeffpardy = () => {
         appInsights.trackEvent({ name: "EndGame" });

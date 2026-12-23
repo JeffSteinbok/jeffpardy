@@ -179,6 +179,7 @@ div.attribution {
 }
 
 div#startPage {
+    overflow-y: auto;
     padding: 0;
     color: white;
     display: flex;
@@ -201,13 +202,13 @@ div#startPage .startPageContent {
     flex-grow: 1;
     position: relative;
     z-index: 1;
-    gap: 100px;
-    padding: 40px;
+    gap: clamp(12px, 4vh, 48px);
+    padding: 16px;
     animation: lobbyFadeIn 0.8s ease-out both;
 }
 
 div#startPage .titleContainer {
-    height: 120px;
+    height: clamp(60px, 14vh, 120px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -216,7 +217,8 @@ div#startPage .titleContainer {
 }
 
 div#startPage .startPageLogo {
-    max-height: 120px;
+    max-height: 100%;
+    max-width: 88vw;
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.6));
@@ -396,20 +398,64 @@ div#startPage .howToPlayLink:hover,
     text-align: center;
 }
 
-/* iOS App Landing Page */
-/* --------------------------------------------------*/
-div#startPage .iosAppLink {
-    color: white;
-    text-decoration: none;
-    font-size: 1.2rem;
-    opacity: 0.85;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
-    padding-bottom: 2px;
-    transition: opacity 0.2s ease;
+/* Public QR codes */
+.iosDownload,
+.joinGame {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    gap: 8px;
+    width: min(340px, 80vw);
+    font-size: 1rem;
+    overflow-wrap: anywhere;
 }
 
-div#startPage .iosAppLink:hover {
-    opacity: 1;
+.iosDownload {
+    padding: 16px;
+    background: #081440;
+    border: 2px solid var(--color-gold);
+    border-radius: 16px;
+}
+
+.joinGame {
+    margin: 20px 0;
+}
+
+.iosDownload a,
+.joinGame a {
+    color: white;
+}
+
+.iosDownload a:first-child,
+.joinGame a:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: center;
+    font-size: 1.35rem;
+    text-decoration: none;
+    color: var(--color-gold);
+}
+
+.joinGame a:first-child {
+    color: #92e7ff;
+}
+
+.iosDownload canvas,
+.joinGame canvas {
+    border-radius: 8px;
+}
+
+@media (max-width: 800px), (max-height: 720px) {
+    div#startPage .startPageButtons,
+    div#startPage .startPageActions {
+        gap: 14px;
+    }
+
+    div#startPage .startPageButton {
+        padding: 14px 18px;
+        font-size: 1.4rem;
+    }
 }
 
 #iosPage {
@@ -656,7 +702,13 @@ div.hostStartPage div.customize {
     color: white;
 }
 
+div.hostStartPage div.customize {
+    max-width: 100%;
+}
+
 div.hostStartPage div.customize div.buttons {
+    flex-wrap: wrap;
+    justify-content: center;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -669,7 +721,13 @@ div.hostStartPage div.customize div.buttons button {
     padding: 8px 16px;
 }
 
+div.hostStartPage .joinGame a:last-child {
+    font-size: 1rem;
+}
+
 div.hostStartPage div.lobbyButtons {
+    flex-wrap: wrap;
+    max-width: 100%;
     display: flex;
     flex-direction: row;
     justify-content: center;
@@ -684,6 +742,53 @@ div.hostStartPage div.lobbyButtonGroup {
     gap: 0px;
 }
 
+div.hostStartPage div.lobbyActions {
+    align-items: stretch;
+    gap: 14px;
+    width: min(340px, 88vw);
+}
+
+div.hostStartPage .statsOption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-bottom: 6px;
+}
+
+div.hostStartPage button.saveStats {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    min-height: 40px;
+    padding: 6px 12px;
+}
+
+.saveStats span {
+    background: var(--color-gold);
+    color: #101844;
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-weight: bold;
+}
+
+.saveStats[aria-checked="false"] span {
+    background: #ddd;
+}
+
+#statsOff {
+    color: var(--color-gold);
+    font-size: 0.9rem;
+}
+
+div.hostStartPage .saveStats:focus-visible,
+div.hostStartPage .lobbyActions button:focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 3px;
+}
+
 div.hostStartPage .lobbyButtonSubtext {
     font-size: 0.8rem;
     color: rgba(255, 255, 255, 0.6);
@@ -691,7 +796,6 @@ div.hostStartPage .lobbyButtonSubtext {
     line-height: 1.2;
 }
 
-div.hostStartPage div.iosAppCallout,
 div.hostStartPage div.hostSecondaryAppCallout {
     display: flex;
     flex-direction: column;
@@ -705,13 +809,11 @@ div.hostStartPage div.hostSecondaryAppCallout {
     background: rgba(0, 0, 0, 0.2);
 }
 
-div.hostStartPage div.iosAppCallout a,
 div.hostStartPage div.hostSecondaryAppCallout a {
     font-size: 1rem;
     font-weight: bold;
 }
 
-div.hostStartPage div.iosAppQrCode,
 div.hostStartPage div.hostSecondaryQrCode {
     padding: 6px;
     border-radius: 4px;
@@ -735,7 +837,20 @@ div.hostStartPage div.hostSecondaryAppCallout {
     text-align: left;
 }
 
+div.hostStartPage div.titleContainer {
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin: 8px 0;
+}
+
 @media (max-width: 600px) {
+    div.hostStartPage div.titleContainer {
+        margin-top: 40px;
+    }
+
     div.hostStartPage div.hostSecondaryQrRow {
         flex-direction: column;
     }
@@ -747,16 +862,8 @@ div.hostStartPage div.hostSecondaryAppCallout {
     }
 }
 
-div.hostStartPage div.titleContainer {
-    height: 80px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin: 8px 0;
-}
-
 div.hostStartPage img.title {
+    max-width: 85vw;
     max-height: 80px;
     width: auto;
     object-fit: contain;
@@ -765,6 +872,7 @@ div.hostStartPage img.title {
 }
 
 div.hostStartPage div.gameDataLoaded {
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -914,11 +1022,12 @@ div.hostStartPage ul.categoryList li a {
 }
 
 div.hostStartPage div.playerListBox {
+    box-sizing: border-box;
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
     width: 80%;
-    min-height: 200px;
-    margin: 20px;
+    min-height: clamp(110px, 20vh, 200px);
+    margin: 12px;
     padding: 10px;
     background: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
@@ -1607,6 +1716,9 @@ div#jeffpardyBoard .jeffpardyFinalTally {
 div#jeffpardyBoard .jeffpardyFinal .clue {
     flex: none;
     width: 100%;
+    box-sizing: border-box;
+    padding-inline: clamp(24px, 6%, 100px);
+    overflow-wrap: anywhere;
     margin-top: 40px;
     font-size: 3.5rem;
     transform-origin: top center;
@@ -2399,17 +2511,69 @@ div#playerPage div.finalJeffpardy .finalTallyDivider {
     margin: 10px auto;
 }
 
-div#playerPage div.buzzerRegistration h1 {
-    font-size: 1.6rem;
-    margin-bottom: 16px;
+div#playerPage .buzzerRegistration form {
+    gap: 18px;
+    margin-top: 16px;
+    width: 280px;
 }
 
-div#playerPage div.buzzerRegistration form > div {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.6);
-    margin-bottom: 4px;
+div#playerPage .buzzerRegistration label {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    gap: 6px;
+    font-weight: bold;
+    font-size: 0.9rem;
+    color: var(--color-gold);
+}
+
+div#playerPage .buzzerRegistration select,
+div#playerPage .buzzerRegistration input {
+    background-color: #0b184d;
+    min-height: 48px;
+    font-size: 1.1rem;
+    color-scheme: dark;
+}
+
+div#playerPage .buzzerRegistration button:not(#buzzer),
+.joinChoice .joinAction {
+    width: 100%;
+    min-height: 48px;
+    box-sizing: border-box;
+    border: 1px solid var(--color-gold);
+    border-radius: 8px;
+    background: var(--color-gold);
+    color: #101844;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-decoration: none;
+    padding: 12px;
+}
+
+.joinChoice {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    text-align: center;
+    width: min(340px, 88vw);
+    margin: 6vh auto;
+    color: white;
+    font-size: 1rem;
+}
+
+.joinChoice a {
+    color: white;
+}
+
+.joinChoice .openApp {
+    background: #0b184d;
+    color: white;
+}
+
+.joinChoice p {
+    margin: 0;
+    line-height: 1.5;
 }
 
 div#playerPage div.buzzerCurrentUserView div.playerName {
@@ -2753,6 +2917,25 @@ div#scoreboard .scoreboardEntry .buzzerIndicator {
     line-height: 20px;
 }
 
+div#scoreboard .scoreEntries:has(.winningTeam) .buzzerIndicator {
+    height: 30px;
+    line-height: 30px;
+}
+
+div#scoreboard .winningTeam .buzzerIndicator span {
+    font-size: 1.35rem;
+}
+
+div#scoreboard .scoreEntries:has(.winningTeam) .scoreboardEntry {
+    container-type: inline-size;
+}
+
+div#scoreboard .scoreEntries:has(.winningTeam) .teamName {
+    font-size: clamp(0.8rem, 9cqw, 1.6em);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 div#scoreboard .scoreboardEntry .buzzerIndicator.buzzerActive {
     background-color: var(--color-gold);
     box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold) 60%, transparent);
@@ -2947,8 +3130,41 @@ div.buzzerUserListView .playerScoreTable tbody tr.winningTeam .scoreCol {
     color: #7be07f;
 }
 
-div.buzzerUserListView .playerScoreTable .winnerCrown {
-    margin-right: 6px;
+div.buzzerUserListView > div:has(.finalScores) {
+    box-sizing: border-box;
+    width: 100%;
+    padding-left: 2rem;
+}
+
+div.buzzerUserListView .finalScores td.teamNameCol {
+    position: relative;
+}
+
+div.buzzerUserListView .winnerTrophy {
+    position: absolute;
+    right: calc(100% + 6px);
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.25rem;
+}
+
+div.buzzerUserListView .tiedWinner {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+div.buzzerUserListView .finalTeam {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+div.buzzerUserListView .finalTeam small {
+    display: block;
+    color: rgba(255, 255, 255, 0.75);
+    font-weight: normal;
 }
 
 /* Stack when two 350px cards, their gap and page padding no longer fit. */

@@ -98,3 +98,13 @@ it("stays closed when history finishes loading after Close", async () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("button", { name: "View Stats" })).toBeVisible();
 });
+
+it("ends a room game with recording off without claiming a save or offering retries", async () => {
+    const controller = host("room", vi.fn().mockRejectedValue(new Error("offline")));
+    controller.saveStats = false;
+    await act(async () => {
+        render(<EndGame controller={controller} />);
+    });
+    expect(controller.endGame).toHaveBeenCalledOnce();
+    expect(screen.queryByText(/history|stats/i)).toBeNull();
+});

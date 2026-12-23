@@ -7,6 +7,7 @@ import { JeffpardyHostController } from "../JeffpardyHostController";
 
 /** End-of-game screen showing the winner and final scores. */
 export function EndGame({ controller }: { controller: JeffpardyHostController }) {
+    const showHistory = controller.historyId && controller.saveStats !== false;
     const [status, setStatus] = React.useState<"saving" | "saved" | "failed">("saving");
     const save = React.useCallback(() => {
         setStatus("saving");
@@ -19,11 +20,11 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
     React.useEffect(save, [save]);
 
     return (
-        <div className={controller.historyId ? "jeffpardyEndGame endGameWithHistory" : "jeffpardyEndGame"}>
-            {controller.historyId && <img src="/images/EndGame.png" className="endGameBackdrop" alt="" />}
+        <div className={showHistory ? "jeffpardyEndGame endGameWithHistory" : "jeffpardyEndGame"}>
+            {showHistory && <img src="/images/EndGame.png" className="endGameBackdrop" alt="" />}
             <img src="/images/EndGame.png" className="endGameImage" alt="Thank you for playing Jeffpardy!" />
             <div className="endGameActions">
-                {controller.historyId && (
+                {showHistory && (
                     <>
                         {status === "saving" && <p role="status">Saving game history…</p>}
                         {status === "saved" && (

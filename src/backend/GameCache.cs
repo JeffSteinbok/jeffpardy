@@ -27,12 +27,14 @@ namespace Jeffpardy
             this.history = history;
         }
 
-        public Guid RegisterHistoryGame(string gameCode, string hostCode)
+        public Guid RegisterHistoryGame(string gameCode, string hostCode, bool? saveStats = null)
         {
             var game = GetGameAsHost(gameCode, hostCode);
-            game.EnableHistory();
+            game.EnableHistory(saveStats);
             return game.HistoryId;
         }
+
+        public bool SavesStats(string gameCode) => GetGame(gameCode) is { RoomId: not null, SaveStats: true };
 
         public bool HasHistory(string gameCode) => GetGame(gameCode)?.RoomId != null;
 
@@ -141,11 +143,14 @@ namespace Jeffpardy
             await game.StartRoundAsync(round, connectionId);
         }
 
-        public async Task ShowClueAsync(string gameCode, CategoryClue clue)
+        public async Task ShowClueAsync(string gameCode, string connectionId, CategoryClue clue, bool final = false)
         {
             Game game = this.GetGame(gameCode);
-            if (game == null) return;
+            if (game == null || !game.IsHost(connectionId))
+                throw new HubException("Only a connected host can reveal a clue.");
+
             await game.ShowClueAsync(clue);
+            if (final) await game.ShowFinalJeffpardyClueAsync();
         }
 
         public async Task BroadcastScoresAsync(string gameCode, Dictionary<string, int> scores)

@@ -15,6 +15,7 @@ import * as QRCode from "qrcode.react";
 import { IGameData, FinalJeffpardyAnswerDictionary, FinalJeffpardyWagerDictionary } from "./Types";
 import { ICategory, ITeam, TeamDictionary } from "../../Types";
 import { ScreenSizeWarning } from "../../components/screenSizeWarning/ScreenSizeWarning";
+import { playerInvitation } from "../../utilities/PlayerInvitation";
 import { WakeLock } from "../../utilities/WakeLock";
 
 export enum HostPageViewMode {
@@ -143,19 +144,6 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
     public componentDidMount() {
         // Keep the host display awake for the duration of the game.
         void this.wakeLock.enable();
-
-        if (this.jeffpardyHostController.hasStoredAccessCode()) {
-            this.jeffpardyHostController.validateAccessCode(
-                this.jeffpardyHostController.accessCode,
-                () => {
-                    this.jeffpardyHostController.loadGameData();
-                },
-                () => {
-                    this.jeffpardyHostController.clearAccessCode();
-                    this.forceUpdate();
-                }
-            );
-        }
     }
 
     public componentWillUnmount() {
@@ -296,12 +284,12 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                             this.jeffpardyHostController.setCustomGameData(gameData);
                         }}
                         jeffpardyHostController={this.jeffpardyHostController}
-                        onEnterLobby={() => {
-                            void this.jeffpardyHostController.registerRoomGame().then(
+                        onEnterLobby={() =>
+                            this.jeffpardyHostController.registerRoomGame().then(
                                 () => this.setState({ viewMode: HostPageViewMode.Lobby }),
                                 () => alert("Could not prepare room history. Please try entering the lobby again.")
-                            );
-                        }}
+                            )
+                        }
                     />
                 )}
                 {this.state.viewMode == HostPageViewMode.Lobby && (
@@ -359,7 +347,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                                 </button>
                                 <div className="qrDrawerContent">
                                     <QRCode.QRCodeCanvas
-                                        value={window.location.origin + "/player#" + this.gameCode}
+                                        value={playerInvitation(this.gameCode)}
                                         size={120}
                                         includeMargin={true}
                                     />

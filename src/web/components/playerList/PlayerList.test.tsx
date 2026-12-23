@@ -103,14 +103,21 @@ describe("PlayerList", () => {
             const { container } = render(<PlayerList teams={teams} scores={scores} hilightWinner={true} />);
             const winners = container.querySelectorAll(".playerScoreTable tbody tr.winningTeam");
             expect(winners.length).toBe(1);
+            expect(winners[0]).toHaveTextContent("Bob");
+            expect(winners[0].querySelector('[aria-label="Winner"]')).toHaveTextContent("🏆");
             expect(winners[0].querySelector(".teamNameCol")!.textContent).toContain("Beta");
         });
 
-        it("highlights all tied top-scoring teams when hilightWinner is set", () => {
-            const teams = makeTeams();
+        it("highlights tied winners but gives only the first alphabetically the iOS trophy", () => {
+            const { Beta, Alpha } = makeTeams();
+            const teams = { Beta, Alpha };
             const scores = { Alpha: 500, Beta: 500 };
             const { container } = render(<PlayerList teams={teams} scores={scores} hilightWinner={true} />);
             expect(container.querySelectorAll(".playerScoreTable tbody tr.winningTeam").length).toBe(2);
+            const trophies = container.querySelectorAll('[aria-label="Winner"]');
+            expect(trophies).toHaveLength(1);
+            expect(container.querySelector(".tiedWinner")).toHaveTextContent("Tied winner");
+            expect(trophies[0].closest("tr")).toHaveTextContent("Alice, Anna");
         });
 
         it("renders scores as plain numbers without commas or $", () => {
@@ -142,6 +149,7 @@ describe("PlayerList", () => {
             expect(tableText).toContain("Beta");
             expect(tableText).not.toContain("Alice");
             expect(tableText).not.toContain("Bob");
+            expect(tableText).not.toContain("🏆");
         });
     });
 });

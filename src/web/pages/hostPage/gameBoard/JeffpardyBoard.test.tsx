@@ -21,6 +21,9 @@ vi.mock("@microsoft/applicationinsights-web", () => ({
 }));
 vi.mock("../HostSignalRClient", () => ({
     HostSignalRClient: class {
+        revealFinalClue = vi.fn().mockResolvedValue(undefined);
+        showClue = vi.fn();
+        activateBuzzer = vi.fn();
         endFinalJeffpardy = vi.fn();
         endGame = vi.fn().mockResolvedValue(undefined);
         broadcastScores = vi.fn();
@@ -29,6 +32,7 @@ vi.mock("../HostSignalRClient", () => ({
 }));
 
 afterEach(() => {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
 });
@@ -36,9 +40,17 @@ afterEach(() => {
 function startFinal(
     teams: TeamDictionary,
     wagers: FinalJeffpardyWagerDictionary = {},
-    answers: FinalJeffpardyAnswerDictionary = {}
+    answers: FinalJeffpardyAnswerDictionary = {},
+    startTimer = true
 ) {
     vi.useFakeTimers();
+    vi.stubGlobal(
+        "ResizeObserver",
+        class {
+            observe() {}
+            disconnect() {}
+        }
+    );
     vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
     const controller = new JeffpardyHostController("game", "host");
     controller.gameData = Debug.generateGameData();
@@ -63,9 +75,13 @@ function startFinal(
         />
     );
     const board = ref.current;
-    act(() => board.setState({ jeopardyBoardView: JeopardyBoardView.FinalClue }));
-    act(() => board.startFinalJeffpardyTimer());
-    return { board, client: vi.mocked(controller.hostSignalRClient), setViewMode, onScoreChange };
+    act(() =>
+        board.setState({
+            jeopardyBoardView: startTimer ? JeopardyBoardView.FinalClue : JeopardyBoardView.FinalCategory,
+        })
+    );
+    if (startTimer) act(() => board.startFinalJeffpardyTimer());
+    return { board, controller, client: vi.mocked(controller.hostSignalRClient), setViewMode, onScoreChange };
 }
 
 async function advance(ms: number) {
@@ -151,4 +167,35 @@ it.each([
     await advance(2000);
     expect(onScoreChange).toHaveBeenCalledTimes(2);
     expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Red: 100, Blue: score });
+});
+
+it("publishes the selected clue before the buzzer without rendering the response", () => {
+    const { board, controller, client } = startFinal({}, {}, {}, false);
+    const category = controller.gameData.rounds[0].categories[0];
+    const clue = { ...category.clues[0], clue: "Synthetic clue", question: "Hidden response", isDailyDouble: false };
+    controller.scoreboard = { onClueShown: vi.fn() } as unknown as typeof controller.scoreboard;
+    act(() => board.showClue(category, clue));
+    expect(client.showClue).toHaveBeenCalledWith(expect.objectContaining({ clue: clue.clue, question: clue.question }));
+    expect(client.activateBuzzer).not.toHaveBeenCalled();
+    expect(screen.queryByText(clue.question)).toBeNull();
+    act(() => controller.activateBuzzer());
+    expect(client.showClue).toHaveBeenCalledBefore(client.activateBuzzer);
+});
+
+it("waits for the private Final reveal before advancing and keeps the response off the board", async () => {
+    const { board, controller, client } = startFinal({}, {}, {}, false);
+    const clue = controller.gameData.finalJeffpardyCategory.clues[0];
+    clue.question = "Private response";
+    controller.scoreboard = { onShowFinalJeffpardyClue: vi.fn() } as unknown as typeof controller.scoreboard;
+    expect(client.revealFinalClue).not.toHaveBeenCalled();
+    await act(async () => {
+        const reveal = board.showFinalJeffpardyClue();
+        await board.showFinalJeffpardyClue();
+        await reveal;
+    });
+    expect(client.revealFinalClue).toHaveBeenCalledExactlyOnceWith(clue);
+    expect(client.revealFinalClue).toHaveBeenCalledBefore(vi.mocked(controller.scoreboard.onShowFinalJeffpardyClue));
+    expect(client.activateBuzzer).not.toHaveBeenCalled();
+    expect(screen.queryByText(clue.question)).toBeNull();
+    expect(board.state.jeopardyBoardView).toBe(JeopardyBoardView.FinalClue);
 });

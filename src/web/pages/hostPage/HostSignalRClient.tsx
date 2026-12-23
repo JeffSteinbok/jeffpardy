@@ -18,7 +18,7 @@ export interface IHostSignalRClient {
     endGame: (scores: { [key: string]: number }) => Promise<void>;
     recordAnswer: (playerId: string, team: string, correct: boolean) => void;
     startFinalJeffpardy: (scores: { [key: string]: number }) => void;
-    showFinalJeffpardyClue: () => void;
+    revealFinalClue: (clue: IClue) => Promise<void>;
     endFinalJeffpardy: () => void;
 }
 
@@ -94,7 +94,7 @@ export class HostSignalRClient implements IHostSignalRClient {
     };
 
     public startRound = (round: IGameRound) => {
-        Logger.debug("HostSignalRClient:showClue");
+        Logger.debug("HostSignalRClient:startRound");
 
         return this.hubConnection.invoke<void>("startRound", this.gameCode, round);
     };
@@ -129,11 +129,8 @@ export class HostSignalRClient implements IHostSignalRClient {
         this.hubConnection.invoke("startFinalJeffpardy", this.gameCode, scores).catch((err) => console.error(err));
     };
 
-    public showFinalJeffpardyClue = () => {
-        Logger.debug("HostSignalRClient:showFinalJeffpardyClue");
-
-        this.hubConnection.invoke("showFinalJeffpardyClue", this.gameCode).catch((err) => console.error(err));
-    };
+    public revealFinalClue = ({ clue, question }: IClue) =>
+        this.hubConnection.invoke<void>("revealFinalClue", this.gameCode, clue, question);
 
     public endFinalJeffpardy = () => {
         Logger.debug("HostSignalRClient:endFinalJeffpardy");

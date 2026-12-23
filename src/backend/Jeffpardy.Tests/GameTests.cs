@@ -72,7 +72,7 @@ namespace Jeffpardy.Tests
             var game = CreateGame("GAME1", "HOST1");
             await game.ConnectHostAsync("conn1");
 
-            _mockGroups.Verify(g => g.AddToGroupAsync("conn1", "GAME1-HOST", It.IsAny<CancellationToken>()), Times.Once);
+            _mockGroups.Verify(g => g.AddToGroupAsync("conn1", "host:GAME1", It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]

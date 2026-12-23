@@ -17,6 +17,7 @@ import { CreateWithAIDialog } from "./CreateWithAIDialog";
 import { parseGameDataFromTsv } from "./TsvCategoryParser";
 import { Snackbar, Alert } from "@mui/material";
 
+import { TestFlightUrl } from "../../../utilities/IosApp";
 import * as QRCode from "qrcode.react";
 
 export enum HostStartScreenViewMode {
@@ -31,7 +32,7 @@ export interface IHostStartScreenProps {
     teams: TeamDictionary;
     jeffpardyHostController: JeffpardyHostController;
     onModifyGameData: (gameData: IGameData) => void;
-    onEnterLobby: () => void;
+    onEnterLobby: () => Promise<void>;
 }
 
 export interface IHostStartScreenState {
@@ -47,6 +48,8 @@ export interface IHostStartScreenState {
     accessCodeInput: string;
     accessCodeError: boolean;
     isLoadingGameData: boolean;
+    enteringLobby: boolean;
+    statsEnabled: boolean;
 }
 
 /**
@@ -68,6 +71,8 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             snackbarOpen: false,
             accessCodeInput: "",
             accessCodeError: false,
+            enteringLobby: false,
+            statsEnabled: false,
             isLoadingGameData: this.props.jeffpardyHostController.hasStoredAccessCode(),
         };
     }
@@ -118,26 +123,43 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         });
     };
 
-    public startGame = () => {
-        this.props.onEnterLobby();
+    private showStatsOption = () => this.setState({ statsEnabled: true });
+
+    public startGame = async () => {
+        this.setState({ enteringLobby: true });
+        try {
+            await this.props.onEnterLobby();
+        } finally {
+            this.setState({ enteringLobby: false });
+        }
+    };
+
+    public componentDidMount() {
+        const controller = this.props.jeffpardyHostController;
+        if (!this.props.gameData && controller.hasStoredAccessCode()) {
+            controller.validateAccessCode(controller.accessCode, this.loadCategories, () => {
+                controller.clearAccessCode();
+                this.setState({ isLoadingGameData: false });
+            });
+        }
+    }
+
+    private loadCategories = () => {
+        this.setState({ isLoadingGameData: true });
+        this.props.jeffpardyHostController.loadGameData(() => this.setState({ isLoadingGameData: false }));
     };
 
     public submitAccessCode = () => {
         this.setState({ accessCodeError: false, isLoadingGameData: true });
-        this.props.jeffpardyHostController.validateAccessCode(
-            this.state.accessCodeInput,
-            () => {
-                this.props.jeffpardyHostController.loadGameData();
-            },
-            () => {
-                this.setState({ accessCodeError: true, isLoadingGameData: false });
-            }
-        );
+        this.props.jeffpardyHostController.validateAccessCode(this.state.accessCodeInput, this.loadCategories, () => {
+            this.setState({ accessCodeError: true, isLoadingGameData: false });
+        });
     };
 
     public render() {
         Logger.debug("HostStartScreen:render", this.props.gameData);
 
+        const controller = this.props.jeffpardyHostController;
         let finalCategory: ICategory;
         let finalAirDate: Date;
 
@@ -250,22 +272,25 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 <Attribution />
                             </div>
                         )}
-                        {this.props.gameData == null && this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                            <div>
-                                <RoomHistory controller={this.props.jeffpardyHostController} />
-                                <button onClick={() => this.props.jeffpardyHostController.loadGameData()}>
-                                    Load Categories
-                                </button>
-                                <button
-                                    onClick={() => {
-                                        this.props.jeffpardyHostController.clearAccessCode();
-                                        this.forceUpdate();
-                                    }}
-                                >
-                                    Back to custom game setup
-                                </button>
-                            </div>
-                        )}
+                        {this.props.gameData == null &&
+                            controller.hasStoredAccessCode() &&
+                            (this.state.isLoadingGameData ? (
+                                <p role="status">Loading categories…</p>
+                            ) : (
+                                <div className="lobbyButtonGroup lobbyActions">
+                                    <p role="alert">Could not load categories.</p>
+                                    <button onClick={this.loadCategories}>Retry loading categories</button>
+                                    <button
+                                        onClick={() => {
+                                            controller.clearAccessCode();
+                                            this.forceUpdate();
+                                        }}
+                                    >
+                                        Back to custom game setup
+                                    </button>
+                                    <RoomHistory controller={controller} />
+                                </div>
+                            ))}
                         {this.props.gameData != null && (
                             <div className="gameDataLoaded hostLobbyFadeIn">
                                 <div className="categoryListContainer">
@@ -365,6 +390,26 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     </ul>
                                 </div>
 
+                                {this.state.statsEnabled && (
+                                    <div className="statsOption">
+                                        <button
+                                            type="button"
+                                            role="switch"
+                                            className="saveStats"
+                                            aria-label="Save game stats"
+                                            aria-checked={controller.saveStats}
+                                            disabled={this.state.enteringLobby}
+                                            aria-describedby={controller.saveStats ? undefined : "statsOff"}
+                                            onClick={() => {
+                                                controller.saveStats = !controller.saveStats;
+                                                this.forceUpdate();
+                                            }}
+                                        >
+                                            Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
+                                        </button>
+                                        {!controller.saveStats && <span id="statsOff">This game won’t be saved.</span>}
+                                    </div>
+                                )}
                                 <div className="customize">
                                     <div className="buttons">
                                         <button
@@ -417,22 +462,20 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                 />
                                             </div>
                                             <div className="hostSecondaryAppCallout">
-                                                <strong>Use the Jeffpardy iOS app as your secondary window.</strong>
-                                                <span>It also makes it easier for people near you to join.</span>
-                                                <a
-                                                    href="https://testflight.apple.com/join/bakcPktu"
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                >
+                                                <strong>Private host QR · Do not share</strong>
+                                                <span>Scan in the iOS app to see answers.</span>
+                                                <a href={TestFlightUrl} target="_blank" rel="noreferrer">
                                                     Download Jeffpardy for iOS
                                                 </a>
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="lobbyButtonGroup">
-                                        <button onClick={this.props.onEnterLobby}>Enter Game Lobby</button>
-                                        {this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                                            <RoomHistory controller={this.props.jeffpardyHostController} />
+                                    <div className="lobbyButtonGroup lobbyActions">
+                                        <button disabled={this.state.enteringLobby} onClick={this.startGame}>
+                                            Enter Game Lobby
+                                        </button>
+                                        {controller.hasStoredAccessCode() && (
+                                            <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
                                         )}
                                     </div>
                                 </div>

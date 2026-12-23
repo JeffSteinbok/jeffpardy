@@ -14,6 +14,9 @@ import { SpecialKey } from "../../utilities/Key";
 import { WakeLock } from "../../utilities/WakeLock";
 import { Attribution } from "../../components/attribution/Attribution";
 
+import { iosInvitation } from "../../utilities/PlayerInvitation";
+import { JoinChoice } from "./JoinChoice";
+import { PlayerRegistration } from "./PlayerRegistration";
 import { PlayerCategoryVoting } from "./PlayerCategoryVoting";
 
 enum PlayerPageState {
@@ -661,68 +664,20 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                             {this.state.playerPageState == PlayerPageState.Lobby && (
                                 <div>
                                     <h1>Register</h1>
-                                    <div className="buzzerRegistration">
-                                        <form
-                                            onSubmit={(e) => {
-                                                e.preventDefault();
-                                                this.registerPlayer();
-                                            }}
-                                        >
-                                            <div>Team Name</div>
-                                            <input
-                                                autoFocus
-                                                type="text"
-                                                maxLength={10}
-                                                list="dataListTeam"
-                                                aria-label="Team name"
-                                                onChange={(e) => {
-                                                    this.teamTemp = e.target.value;
-                                                }}
-                                            />
-
-                                            <datalist id="dataListTeam">
-                                                {Object.keys(this.state.teams)
-                                                    .sort()
-                                                    .map((teamName, key) => (
-                                                        <option key={key} value={teamName} />
-                                                    ))}
-                                            </datalist>
-
-                                            <p />
-                                            {this.roomRoster.length > 0 && (
-                                                <label>
-                                                    Saved player{" "}
-                                                    <select
-                                                        value={this.selectedRosterId}
-                                                        onChange={(event) => {
-                                                            this.selectedRosterId = event.target.value;
-                                                            this.forceUpdate();
-                                                        }}
-                                                    >
-                                                        <option value="">Play as a guest</option>
-                                                        {this.roomRoster.map((player) => (
-                                                            <option key={player.id} value={player.id}>
-                                                                {player.name}
-                                                            </option>
-                                                        ))}
-                                                    </select>
-                                                </label>
-                                            )}
-                                            {!this.selectedRosterId && <div>Player Name</div>}
-                                            {!this.selectedRosterId && (
-                                                <input
-                                                    type="text"
-                                                    maxLength={25}
-                                                    aria-label="Player name"
-                                                    onChange={(e) => {
-                                                        this.nameTemp = e.target.value;
-                                                    }}
-                                                />
-                                            )}
-                                            <p />
-                                            <button type="submit">Start</button>
-                                        </form>
-                                    </div>
+                                    <PlayerRegistration
+                                        teams={Object.keys(this.state.teams).sort()}
+                                        roster={this.roomRoster}
+                                        selectedId={this.selectedRosterId}
+                                        team={this.teamTemp}
+                                        name={this.nameTemp}
+                                        onTeam={(team) => (this.teamTemp = team)}
+                                        onName={(name) => (this.nameTemp = name)}
+                                        onSelect={(id) => {
+                                            this.selectedRosterId = id;
+                                            this.forceUpdate();
+                                        }}
+                                        onSubmit={this.registerPlayer}
+                                    />
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
@@ -886,4 +841,5 @@ const root = document.createElement("div");
 root.id = "main";
 document.body.appendChild(root);
 const reactRoot = createRoot(root);
-reactRoot.render(<PlayerPage />);
+const invitation = iosInvitation(new URL(window.location.href), navigator);
+reactRoot.render(invitation ? <JoinChoice {...invitation} /> : <PlayerPage />);

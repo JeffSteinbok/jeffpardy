@@ -84,10 +84,18 @@ function HistoryDisclosure({ summary, children }: { summary: string; children: R
     );
 }
 
-const sections = { recap: "Recap", games: "Games", roster: "Roster" };
-type View = keyof typeof sections;
+const sections = { games: "Games", roster: "Roster" };
+type View = keyof typeof sections | "recap";
 
-export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostController; gameId?: string }) {
+export function RoomHistory({
+    controller,
+    gameId,
+    onEnabled,
+}: {
+    controller: JeffpardyHostController;
+    gameId?: string;
+    onEnabled?: () => void;
+}) {
     const narrow = useMediaQuery("(max-width:600px)");
     const id = React.useId();
     const [view, setView] = React.useState<View>(gameId ? "recap" : "games");
@@ -125,10 +133,13 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
         if (!gameId) {
             void fetch("/api/RoomHistory/Enabled")
                 .then((response) => response.json())
-                .then((data) => setEnabled(data.enabled))
+                .then((data) => {
+                    setEnabled(data.enabled);
+                    if (data.enabled) onEnabled?.();
+                })
                 .catch(() => {});
         }
-    }, [gameId]);
+    }, [gameId, onEnabled]);
 
     const request = async (path: string, body?: unknown) => {
         const result = await fetch("/api/RoomHistory/" + path, {
@@ -177,9 +188,20 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
     );
     matchingGames.sort((left, right) => gameDay(right).getTime() - gameDay(left).getTime());
     const game = games.find((entry) => entry.id === selected);
-    const recapTab = React.useRef<HTMLButtonElement>(null);
+    const section = view === "recap" ? "games" : view;
+    const backButton = React.useRef<HTMLButtonElement>(null);
+    const selectedButton = React.useRef<HTMLButtonElement>(null);
+    const filter = React.useRef<HTMLInputElement>(null);
+    const returnToGames = () => {
+        setView("games");
+        setNotice("");
+    };
+    const previousView = React.useRef<View>(view);
     React.useLayoutEffect(() => {
-        if (view === "recap" && open) recapTab.current?.focus();
+        if (open && view === "recap") backButton.current?.focus();
+        if (open && view === "games" && previousView.current === "recap")
+            (selectedButton.current ?? filter.current)?.focus();
+        previousView.current = view;
     }, [view, open]);
     const resetClueFilters = () => {
         setPlayerId("");
@@ -255,7 +277,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                     </button>
                 </DialogTitle>
                 <Tabs
-                    value={view}
+                    value={section}
                     onChange={(_, value) => {
                         setView(value);
                         setNotice("");
@@ -267,8 +289,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                             component="button"
                             key={key}
                             value={key}
-                            ref={key === "recap" ? recapTab : undefined}
-                            disabled={key === "recap" && !selected}
+                            onClick={key === "games" && view === "recap" ? returnToGames : undefined}
                             label={label}
                             id={id + "-" + key + "-tab"}
                             aria-controls={id + "-" + key}
@@ -279,8 +300,8 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                     key={view}
                     dividers
                     role="tabpanel"
-                    id={id + "-" + view}
-                    aria-labelledby={id + "-" + view + "-tab"}
+                    id={id + "-" + section}
+                    aria-labelledby={id + "-" + section + "-tab"}
                     tabIndex={0}
                 >
                     {loading && !notice && <p role="status">Loading room history…</p>}
@@ -361,7 +382,12 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                             <div className="room-history-controls">
                                 <label className="room-history-field">
                                     Filter by date
-                                    <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+                                    <input
+                                        ref={filter}
+                                        type="date"
+                                        value={date}
+                                        onChange={(event) => setDate(event.target.value)}
+                                    />
                                 </label>
                                 {date && <button onClick={() => setDate("")}>Clear date</button>}
                             </div>
@@ -373,6 +399,7 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                                 {matchingGames.map((entry) => (
                                     <li key={entry.id}>
                                         <button
+                                            ref={entry.id === selected ? selectedButton : undefined}
                                             onClick={() => {
                                                 setSelected(entry.id);
                                                 resetClueFilters();
@@ -385,6 +412,11 @@ export function RoomHistory({ controller, gameId }: { controller: JeffpardyHostC
                                 ))}
                             </ul>
                         </section>
+                    )}
+                    {view === "recap" && (
+                        <button ref={backButton} onClick={returnToGames}>
+                            ← Back to games
+                        </button>
                     )}
                     {view === "recap" && !game && !loading && !error && (
                         <p>

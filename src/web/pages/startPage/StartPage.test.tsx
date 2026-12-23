@@ -14,6 +14,10 @@ vi.mock("react-dom/client", async (importOriginal) => {
     };
 });
 
+vi.mock("qrcode.react", () => ({
+    QRCodeCanvas: ({ value }: { value: string }) => <canvas data-value={value} />,
+}));
+
 import { StartPage } from "./StartPage";
 
 // Restore real createRoot for testing-library's render()
@@ -47,7 +51,10 @@ describe("StartPage", () => {
 
     it("has an iOS app link pointing to the /ios landing page", () => {
         const { container } = render(<StartPage />);
-        const link = within(container).getByRole("link", { name: /iOS App/i });
+        const link = within(container).getByRole("link", { name: /How to install/i });
         expect(link).toHaveAttribute("href", "/ios");
+        const download = within(container).getByRole("link", { name: "Download Jeffpardy for iOS" });
+        expect(download).toHaveAttribute("href", "https://testflight.apple.com/join/bakcPktu");
+        expect(download.querySelector("canvas")).toHaveAttribute("data-value", download.getAttribute("href"));
     });
 });

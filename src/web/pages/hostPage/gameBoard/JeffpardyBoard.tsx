@@ -82,6 +82,7 @@ export class JeffpardyBoard
     private categoryVotingBlocksRound = false;
     private votedRoundReady = false;
     private startingVotedRound = false;
+    private revealingFinalClue = false;
     private timerHandle: ReturnType<typeof setInterval>;
     private timerDurationInSeconds: number;
     private timerRemainingDurationInSeconds: number;
@@ -386,14 +387,18 @@ export class JeffpardyBoard
         this.showBoard();
     };
 
-    showFinalJeffpardyClue = () => {
-        // Block advancing to the clue while the category reveal animation is still playing
-        if (this.state.finalCategoryRevealing || this.state.finalCategorySettling) return;
-        this.props.jeffpardyHostController.showFinalJeffpardyClue(this.props.categories[0].clues[0]);
-        this.props.jeffpardyHostController.scoreboard.onShowFinalJeffpardyClue();
-        this.setState({
-            jeopardyBoardView: JeopardyBoardView.FinalClue,
-        });
+    showFinalJeffpardyClue = async () => {
+        if (this.state.finalCategoryRevealing || this.state.finalCategorySettling || this.revealingFinalClue) return;
+        this.revealingFinalClue = true;
+        try {
+            await this.props.jeffpardyHostController.showFinalJeffpardyClue(this.props.categories[0].clues[0]);
+            this.props.jeffpardyHostController.scoreboard.onShowFinalJeffpardyClue();
+            this.setState({ jeopardyBoardView: JeopardyBoardView.FinalClue });
+        } catch {
+            alert("Could not reveal the Final clue. Reconnect and try again.");
+        } finally {
+            this.revealingFinalClue = false;
+        }
     };
 
     startFinalJeffpardyTimer = () => {
