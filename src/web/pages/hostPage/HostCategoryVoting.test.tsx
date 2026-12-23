@@ -82,9 +82,11 @@ it("sends only the prepared six categories and lets the server draw the alternat
 
 it("locks confirmation to the most popular board", async () => {
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [1, 3], winnerSlots: 1, options });
-    const choices = await screen.findAllByRole("radio");
-    expect(choices[0]).toBeDisabled();
-    expect(choices[1]).toBeChecked();
+    expect(await screen.findByText("Winning board")).toBeVisible();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.queryByText("Board 1")).toBeNull();
+    expect(screen.getByText("Board 2")).toBeVisible();
+    expect(screen.queryByText(/votes?\b/i)).toBeNull();
     fireEvent.click(screen.getByText("Confirm board"));
     await waitFor(() => expect(onWinners).toHaveBeenCalledOnce());
     expect(invoke).toHaveBeenCalledWith("ConfirmCategoryPoll", "GAME", 1, "poll", ["1"]);
@@ -97,6 +99,7 @@ it.each([
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [a, b], winnerSlots: 1, options });
     const confirm = await screen.findByText("Confirm board");
     expect(confirm).toBeDisabled();
+    expect(screen.queryByText(/votes?\b/i)).toBeNull();
     fireEvent.click(screen.getAllByRole("radio")[1]);
     fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.click(confirm);
@@ -116,6 +119,6 @@ it("shows both sets of titles and submits one board ID through v1", async () => 
     for (const option of options) for (const title of option.titles) expect(screen.getByText(title)).toBeVisible();
     fireEvent.click(choices[1]);
     fireEvent.click(screen.getByText("Vote"));
-    expect(await screen.findByRole("status")).toHaveTextContent("Random 5");
+    expect(await screen.findByRole("status")).toHaveTextContent("Board 2");
     expect(hub.invoke).toHaveBeenCalledWith("CastCategoryBallot", "GAME", 1, "poll", "1");
 });

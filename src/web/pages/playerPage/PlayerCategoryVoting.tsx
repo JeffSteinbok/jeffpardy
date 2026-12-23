@@ -8,6 +8,7 @@ import {
     useCategoryPoll,
     type CategoryPollState,
 } from "../../components/categoryVoting/CategoryVoting";
+import { BoardOption } from "../../components/categoryVoting/BoardOption";
 
 interface Props {
     connection: HubConnection | null;
@@ -71,14 +72,19 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
     }
 
     const boards = Boolean(poll.options[0]?.titles);
-    const title = (id: string) => poll.options.find((option) => option.id === id)?.title;
+    const title = (id: string) =>
+        boards
+            ? `Board ${poll.options.findIndex((option) => option.id === id) + 1}`
+            : poll.options.find((option) => option.id === id)?.title;
     return (
         <section
-            className="playerCategoryPoll"
+            className={boards ? "playerCategoryPoll superVote" : "playerCategoryPoll"}
             aria-label={boards ? "Board vote" : "Category vote"}
             onKeyDown={(event) => event.stopPropagation()}
         >
-            <h1>{boards ? "Choose a Super board" : "Choose a category"}</h1>
+            <h1 className={boards ? "jeffpardy-label" : undefined}>
+                {boards ? "Choose a Super board" : "Choose a category"}
+            </h1>
             {open && <p>Voting closes in {seconds}s</p>}
             {!open && <p>Voting has closed.</p>}
             {accepted && <p role="status">Vote accepted for {title(accepted)}.</p>}
@@ -91,31 +97,29 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                     }}
                 >
                     <fieldset disabled={pending || !connected} aria-label={boards ? "Boards" : "Categories"}>
-                        {poll.options.map((option, index) => (
-                            <label key={option.id}>
+                        {poll.options.map((option, index) => {
+                            const radio = (
                                 <input
                                     type="radio"
                                     name="categoryVote"
                                     checked={selection === option.id}
                                     onChange={() => setSelection(option.id)}
                                 />
-                                {option.titles ? (
-                                    <span>
-                                        <strong>Board {index + 1}</strong>
-                                        {option.titles.map((title, slot) => (
-                                            <span key={slot} className="boardVoteTitle">
-                                                {title}
-                                            </span>
-                                        ))}
-                                    </span>
-                                ) : (
-                                    option.title
-                                )}
-                            </label>
-                        ))}
+                            );
+                            return option.titles ? (
+                                <BoardOption key={option.id} index={index} titles={option.titles}>
+                                    {radio}
+                                </BoardOption>
+                            ) : (
+                                <label key={option.id}>
+                                    {radio}
+                                    {option.title}
+                                </label>
+                            );
+                        })}
                     </fieldset>
                     <button type="submit" disabled={selection == null || pending || !connected}>
-                        Vote
+                        {pending ? "Sending…" : "Vote"}
                     </button>
                 </form>
             )}
