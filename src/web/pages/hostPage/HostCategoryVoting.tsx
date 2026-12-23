@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
 import type { ICategory, ICategoryMetadata } from "../../Types";
 import { categoryVotingVersion, useCategoryPoll } from "../../components/categoryVoting/CategoryVoting";
+import { BoardOption } from "../../components/categoryVoting/BoardOption";
 import type { JeffpardyHostController } from "./JeffpardyHostController";
 import type { IGameRound } from "./Types";
 
@@ -148,10 +149,11 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
     const ready = poll?.status === "confirmed" && appliedPollId === poll.id;
 
     if (controller.roomAuthorized) {
-        const tiedBoards = tied.length > 1;
-        const winner = ranked.find((option) => choices.includes(option.id));
+        const tie = poll?.status === "closed" && tied.length > 1;
+        const winnerId = poll?.status === "confirmed" ? poll.winnerIds[0] : choices[0];
+        const showBoth = poll?.status === "open" || tie;
         return (
-            <div className="hostCategoryPoll">
+            <div className="hostCategoryPoll superVote" onKeyDown={(event) => event.stopPropagation()}>
                 {!poll && (
                     <>
                         <button disabled={blocked} onClick={onStartRound}>
@@ -159,52 +161,39 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                         </button>
                         {available && round.categories.length === 6 && (
                             <button disabled={busy} onClick={() => void run(openRoundPoll)}>
-                                Start vote
+                                {busy ? "Loading boards…" : "Start vote"}
                             </button>
                         )}
                     </>
                 )}
                 {poll && (
                     <div className="roundVote">
-                        <h2>{poll.status === "confirmed" ? "Winning board" : "Choose a Super board"}</h2>
-                        {poll.status === "open" && <p>Vote on your phone · {seconds}s</p>}
-                        {poll.status === "closed" && tiedBoards && (
-                            <p>
-                                {ranked[0].votes === 0 ? "No votes were cast." : "The vote is tied."} Choose one board.
-                            </p>
+                        <h2 className="jeffpardy-label">
+                            {tie ? "Tie · Host chooses" : showBoth ? "Choose a Super board" : "Winning board"}
+                        </h2>
+                        {poll.status === "open" && (
+                            <p>{seconds ? `Vote on your phone · ${seconds}s` : "Checking results…"}</p>
                         )}
                         <div className="roundVoteBoards">
                             {poll.options.map((option, index) =>
-                                !poll.winnerIds || poll.winnerIds.includes(option.id) ? (
-                                    <label key={option.id}>
-                                        {poll.status === "closed" && (
+                                showBoth || winnerId === option.id ? (
+                                    <BoardOption key={option.id} index={index} titles={option.titles}>
+                                        {tie && (
                                             <input
                                                 type="radio"
                                                 name="superBoard"
-                                                disabled={busy || !tiedBoards}
-                                                checked={winner?.id === option.id}
+                                                disabled={busy}
+                                                checked={winnerId === option.id}
                                                 onChange={() => setTieChoices([option.id])}
                                             />
                                         )}
-                                        <strong>
-                                            Board {index + 1}
-                                            {poll.counts &&
-                                                ` · ${poll.counts[index]} ${
-                                                    poll.counts[index] === 1 ? "vote" : "votes"
-                                                }`}
-                                        </strong>
-                                        <ul>
-                                            {option.titles.map((title, slot) => (
-                                                <li key={slot}>{title}</li>
-                                            ))}
-                                        </ul>
-                                    </label>
+                                    </BoardOption>
                                 ) : null
                             )}
                         </div>
                         {poll.status === "closed" && (
-                            <button disabled={busy || !winner} onClick={() => void run(() => confirm([winner.id]))}>
-                                Confirm board
+                            <button disabled={busy || !winnerId} onClick={() => void run(() => confirm([winnerId]))}>
+                                {busy ? "Loading board…" : "Confirm board"}
                             </button>
                         )}
                         {poll.status === "confirmed" ? (
@@ -214,21 +203,23 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                                 </button>
                             ) : (
                                 <button disabled={busy} onClick={() => void run(() => confirm(poll.winnerIds))}>
-                                    Load winning board
+                                    {busy ? "Loading board…" : "Load winning board"}
                                 </button>
                             )
                         ) : (
-                            <button
-                                disabled={busy}
-                                onClick={() =>
-                                    void run(async () => {
-                                        await invoke("CancelCategoryPoll", poll.id);
-                                        await refresh();
-                                    })
-                                }
-                            >
-                                Cancel vote
-                            </button>
+                            (poll.status === "open" || error) && (
+                                <button
+                                    disabled={busy}
+                                    onClick={() =>
+                                        void run(async () => {
+                                            await invoke("CancelCategoryPoll", poll.id);
+                                            await refresh();
+                                        })
+                                    }
+                                >
+                                    Cancel vote
+                                </button>
+                            )
                         )}
                     </div>
                 )}
