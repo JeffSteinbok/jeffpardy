@@ -35,6 +35,7 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
             "/sounds/dailyDouble.mp3",
             "/sounds/finalJeffpardyReveal.mp3",
             "/sounds/finalJeopardy.mp3",
+            "/sounds/times-up.mp3",
         ];
         sounds.forEach((src) => {
             const audio = new Audio(src);
@@ -52,6 +53,11 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
 
         return (
             <div className="hostStartPage">
+                {["DailyDouble.jpg", "Jeffpardy.png", "SuperJeffpardy.png", "FinalJeffpardy.png", "EndGame.png"].map(
+                    (file) => (
+                        <link key={file} rel="prefetch" as="image" href={`/images/${file}`} />
+                    )
+                )}
                 <button className="backButton" onClick={this.props.onBack}>
                     ← Back
                 </button>
@@ -74,7 +80,9 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
                     <i>When all players have joined, click the &ldquo;Start Game&rdquo; button below.</i>
                     <PlayerList teams={this.props.teams} />
                 </div>
-                <button onClick={this.props.onStartGame}>Start Game</button>
+                <button className="primaryAction" onClick={this.props.onStartGame}>
+                    Start Game
+                </button>
                 <div className="flexGrowSpacer"></div>
                 <Attribution showArchiveAttribution={this.props.showArchiveAttribution} />
             </div>

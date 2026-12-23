@@ -4,28 +4,21 @@
     Layout = "";
 }
 
-    <head>
-        <link rel="stylesheet" href="~/js/dist/assets/style.css" />
-        <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
-
-        @* Prefetch gameplay assets during idle time (e.g. while in the lobby) so that *@
-        @* images and sounds are already cached when they are needed mid-game. This avoids *@
-        @* visible/audible lag on slow connections. *@
-        <link rel="prefetch" as="image" href="~/images/DailyDouble.jpg" />
-        <link rel="prefetch" as="image" href="~/images/EndGame.png" />
-        <link rel="prefetch" as="image" href="~/images/FinalJeffpardy.png" />
-        <link rel="prefetch" as="image" href="~/images/Jeffpardy.png" />
-        <link rel="prefetch" as="image" href="~/images/JeffpardyTitle.png" />
-        <link rel="prefetch" as="image" href="~/images/SuperJeffpardy.png" />
-        <link rel="prefetch" as="audio" href="~/sounds/boardFill.mp3" />
-        <link rel="prefetch" as="audio" href="~/sounds/dailyDouble.mp3" />
-        <link rel="prefetch" as="audio" href="~/sounds/finalJeffpardyReveal.mp3" />
-        <link rel="prefetch" as="audio" href="~/sounds/finalJeopardy.mp3" />
-        <link rel="prefetch" as="audio" href="~/sounds/times-up.mp3" />
-
-        <title>Jeffpardy!</title>
-    </head>
-
-<body></body>
-
-<script type="module" src="~/js/dist/host.js"></script>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="~/js/dist/assets/style.css" asp-append-version="true" />
+    <link rel="preload" as="image" href="~/images/JeffpardyTitle.png" />
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+    <title>Jeffpardy!</title>
+</head>
+<body>
+    <div id="main">
+        <div class="hostStartPage">
+            <div class="titleContainer">
+                <img src="~/images/JeffpardyTitle.png" class="title" alt="Jeffpardy" />
+            </div>
+            <p role="status">Loading host…</p>
+        </div>
+    </div>
+    <script type="module" src="~/js/dist/host.js" asp-append-version="true"></script>
+</body>

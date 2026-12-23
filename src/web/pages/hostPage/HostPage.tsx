@@ -151,6 +151,12 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
     }
 
     public startIntro = () => {
+        // Setup and lobby fit the phone. Restore desktop scaling for the shared board.
+        const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+        if (viewport) {
+            viewport.content = "";
+            viewport.remove();
+        }
         if (Debug.IsFlagSet(DebugFlags.SkipIntro)) {
             this.startGame();
             return;
@@ -273,7 +279,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
 
         return (
             <div>
-                <ScreenSizeWarning minWidth={1250} minHeight={750} />
+                {this.state.viewMode === HostPageViewMode.Game && <ScreenSizeWarning minWidth={1250} minHeight={750} />}
                 {this.state.viewMode == HostPageViewMode.Start && (
                     <HostStartScreen
                         gameCode={this.gameCode}
@@ -361,9 +367,4 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
     }
 }
 
-// Start the application
-const root = document.createElement("div");
-root.id = "main";
-document.body.appendChild(root);
-const reactRoot = createRoot(root);
-reactRoot.render(<HostPage />);
+createRoot(document.getElementById("main")).render(<HostPage />);

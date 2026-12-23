@@ -54,6 +54,7 @@ export class JeffpardyHostController {
 
     historyId: string = null;
     saveStats = true;
+    allowPreviouslyPlayed = false;
     roomAuthorized = false;
 
     constructor(private gameCode: string, private hostCode: string) {
@@ -125,16 +126,17 @@ export class JeffpardyHostController {
         this.roomAuthorized = result.roomAuthorized === true;
     }
 
-    public categoryExclusions(roundToReplace?: number): string {
-        const categories = this.gameData.rounds
-            .filter((round) => round.id !== roundToReplace)
-            .flatMap((round) => round.categories);
-        categories.push(this.gameData.finalJeffpardyCategory);
+    public randomCategoryQuery(keepBoard = true): string {
         const params = new URLSearchParams();
-        categories.forEach((category) => {
-            if (category?.archiveId) params.append("exclude", category.archiveId);
-        });
-        return "?" + params.toString();
+        if (this.allowPreviouslyPlayed) params.set("allowPreviouslyPlayed", "true");
+        if (keepBoard) {
+            const categories = this.gameData.rounds.flatMap((round) => round.categories);
+            categories.push(this.gameData.finalJeffpardyCategory);
+            categories.forEach((category) => {
+                if (category?.archiveId) params.append("exclude", category.archiveId);
+            });
+        }
+        return params.size ? "?" + params : "";
     }
 
     public recordAnswer(player: IPlayer, team: string, correct: boolean) {
@@ -143,76 +145,33 @@ export class JeffpardyHostController {
         }
     }
 
-    public loadGameData(onError: () => void) {
-        Logger.debug("JeffpardyHostController:loadGameData");
-
-        if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            const context: IApiExecutionContext = {
-                apiName: "/api/Categories/GameData",
-                json: true,
-                headers: this.getAccessCodeHeaders(),
-                success: (results: IGameData) => {
-                    this.onGameDataLoaded(results);
-                },
-                error: onError,
-            };
-
-            const wsam: WebServerApiManager = new WebServerApiManager();
-            wsam.executeApi(context);
-        } else {
-            this.onGameDataLoaded(Debug.generateGameData());
-        }
+    private async draw<T>(path: string): Promise<T> {
+        const response = await fetch("/api/Categories/" + path, { headers: this.getAccessCodeHeaders() });
+        if (!response.ok) throw new Error("Could not load categories.");
+        return response.json();
     }
 
-    public updateSingleCategory(category: ICategory) {
+    public async loadGameData() {
+        const data = Debug.IsFlagSet(DebugFlags.LocalCategories)
+            ? Debug.generateGameData()
+            : await this.draw<IGameData>("GameData" + this.randomCategoryQuery(false));
+        this.onGameDataLoaded(data);
+    }
+
+    public async updateSingleCategory(category: ICategory) {
         appInsights.trackEvent({ name: "UpdateSingleCategory" }, { OldCategory: category.title });
-
-        // Find the category in GameData
-        let existingRound: IGameRound = null;
-        let categoryIndex: number = -1;
-
-        this.gameData.rounds.forEach((gameRound: IGameRound, _index: number) => {
-            if (categoryIndex == -1) {
-                categoryIndex = gameRound.categories.indexOf(category);
-                if (categoryIndex >= 0) {
-                    existingRound = gameRound;
-                }
-            }
-        });
-
-        let roundDescriptor: RoundDescriptor = RoundDescriptor.Jeffpardy;
-        if (existingRound == null) {
-            roundDescriptor = RoundDescriptor.FinalJeffpardy;
-        } else if (existingRound.id == 1) {
-            roundDescriptor = RoundDescriptor.SuperJeffpardy;
-        }
-
-        if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            const context: IApiExecutionContext = {
-                apiName: "/api/Categories/RandomCategory/" + roundDescriptor + this.categoryExclusions(),
-                json: true,
-                headers: this.getAccessCodeHeaders(),
-                success: (results: ICategory) => {
-                    if (existingRound != null) {
-                        existingRound.categories[categoryIndex] = results;
-                    } else {
-                        this.gameData.finalJeffpardyCategory = results;
-                    }
-                    this.onGameDataLoaded(this.gameData);
-                },
-                error: null,
-            };
-
-            const wsam: WebServerApiManager = new WebServerApiManager();
-            wsam.executeApi(context);
-        } else {
-            if (existingRound != null) {
-                existingRound.categories[categoryIndex] = Debug.generateCategory();
-            } else {
-                this.gameData.finalJeffpardyCategory = Debug.generateFinalCategory();
-            }
-            this.onGameDataLoaded(this.gameData);
-        }
+        const round = this.gameData.rounds.find((candidate) => candidate.categories.includes(category));
+        const descriptor = !round
+            ? RoundDescriptor.FinalJeffpardy
+            : round.id === 1
+            ? RoundDescriptor.SuperJeffpardy
+            : RoundDescriptor.Jeffpardy;
+        const replacement = Debug.IsFlagSet(DebugFlags.LocalCategories)
+            ? round
+                ? Debug.generateCategory()
+                : Debug.generateFinalCategory()
+            : await this.draw<ICategory>("RandomCategory/" + descriptor + this.randomCategoryQuery());
+        this.replaceSingleCategory(category, replacement);
     }
 
     public replaceSingleCategory(oldCategory: ICategory, newCategory: ICategory) {
@@ -245,29 +204,12 @@ export class JeffpardyHostController {
         this.onGameDataLoaded(this.gameData);
     }
 
-    public updateRound(round: IGameRound) {
+    public async updateRound(round: IGameRound) {
         appInsights.trackEvent({ name: "UpdateRound" });
-
-        const updateRoundId = round.id;
-
-        if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            const context: IApiExecutionContext = {
-                apiName: "/api/Categories/RandomRound/" + updateRoundId + this.categoryExclusions(),
-                json: true,
-                headers: this.getAccessCodeHeaders(),
-                success: (results: IGameRound) => {
-                    this.gameData.rounds[updateRoundId] = results;
-                    this.onGameDataLoaded(this.gameData);
-                },
-                error: null,
-            };
-
-            const wsam: WebServerApiManager = new WebServerApiManager();
-            wsam.executeApi(context);
-        } else {
-            this.gameData.rounds[updateRoundId] = Debug.generateGameData().rounds[updateRoundId];
-            this.onGameDataLoaded(this.gameData);
-        }
+        this.gameData.rounds[round.id] = Debug.IsFlagSet(DebugFlags.LocalCategories)
+            ? Debug.generateGameData().rounds[round.id]
+            : await this.draw<IGameRound>("RandomRound/" + round.id + this.randomCategoryQuery());
+        this.onGameDataLoaded(this.gameData);
     }
 
     public onGameDataLoaded = (gameData: IGameData) => {

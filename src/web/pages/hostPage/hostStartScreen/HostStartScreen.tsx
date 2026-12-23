@@ -1,4 +1,3 @@
-import { RoomHistory } from "../RoomHistory";
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
@@ -7,6 +6,8 @@ import { ICategory } from "../../../Types";
 import { IGameData, IGameRound, RoundDescriptor } from "../Types";
 import { Logger } from "../../../utilities/Logger";
 import { AnswerKey } from "./AnswerKey";
+import { RoomHistory } from "../RoomHistory";
+import { CategoryGrid } from "./CategoryGrid";
 import { CategoryDetails } from "./CategoryDetails";
 import { Attribution } from "../../../components/attribution/Attribution";
 import { TeamDictionary } from "../../../Types";
@@ -15,7 +16,7 @@ import { CustomCategoryDialog } from "./CustomCategoryDialog";
 import { ExcelTemplateDialog } from "./ExcelTemplateDialog";
 import { CreateWithAIDialog } from "./CreateWithAIDialog";
 import { parseGameDataFromTsv } from "./TsvCategoryParser";
-import { Snackbar, Alert } from "@mui/material";
+import { CircularProgress, Snackbar, Alert, Dialog, DialogTitle, DialogActions, Button } from "@mui/material";
 
 import { TestFlightUrl } from "../../../utilities/IosApp";
 import * as QRCode from "qrcode.react";
@@ -50,6 +51,7 @@ export interface IHostStartScreenState {
     isLoadingGameData: boolean;
     enteringLobby: boolean;
     statsEnabled: boolean;
+    redrawing: boolean;
 }
 
 /**
@@ -73,6 +75,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             accessCodeError: false,
             enteringLobby: false,
             statsEnabled: false,
+            redrawing: false,
             isLoadingGameData: this.props.jeffpardyHostController.hasStoredAccessCode(),
         };
     }
@@ -89,11 +92,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
     };
 
     public updateSingleCategory = (category: ICategory) => {
-        this.props.jeffpardyHostController.updateSingleCategory(category);
+        void this.redraw(() => this.props.jeffpardyHostController.updateSingleCategory(category));
     };
 
     public updateRound = (round: IGameRound) => {
-        this.props.jeffpardyHostController.updateRound(round);
+        void this.redraw(() => this.props.jeffpardyHostController.updateRound(round));
     };
 
     public showCategoryDetails = (round: IGameRound, category: ICategory) => {
@@ -126,6 +129,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
     private showStatsOption = () => this.setState({ statsEnabled: true });
 
     public startGame = async () => {
+        if (this.state.redrawing || this.state.enteringLobby) return;
         this.setState({ enteringLobby: true });
         try {
             await this.props.onEnterLobby();
@@ -144,12 +148,57 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         }
     }
 
-    private loadCategories = () => {
+    private loadCategories = async () => {
         this.setState({ isLoadingGameData: true });
-        this.props.jeffpardyHostController.loadGameData(() => this.setState({ isLoadingGameData: false }));
+        try {
+            await this.props.jeffpardyHostController.loadGameData();
+        } catch {
+            this.setState({ isLoadingGameData: false });
+        }
     };
 
+    private async redraw(draw: () => Promise<void>) {
+        if (this.state.redrawing || this.state.enteringLobby) return;
+        const focused = document.activeElement;
+        this.setState({ redrawing: true });
+        try {
+            await draw();
+        } catch {
+            window.alert("Could not redraw categories. Your current board is unchanged.");
+        } finally {
+            this.setState({ redrawing: false }, () => {
+                if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+            });
+        }
+    }
+
+    private redrawBoard = () => {
+        if (!window.confirm("Redraw all categories, including Final? This will replace any manual picks.")) return;
+        void this.redraw(() => this.props.jeffpardyHostController.loadGameData());
+    };
+
+    private renderReuseSwitch() {
+        const controller = this.props.jeffpardyHostController;
+        return (
+            <button
+                type="button"
+                className="boardSwitch"
+                role="switch"
+                aria-label="Allow previously played categories"
+                aria-checked={controller.allowPreviouslyPlayed}
+                disabled={this.state.enteringLobby}
+                onClick={() => {
+                    controller.allowPreviouslyPlayed = !controller.allowPreviouslyPlayed;
+                    this.forceUpdate();
+                }}
+            >
+                Allow previously played categories <span>{controller.allowPreviouslyPlayed ? "On" : "Off"}</span>
+            </button>
+        );
+    }
+
     public submitAccessCode = () => {
+        if (this.state.isLoadingGameData) return;
         this.setState({ accessCodeError: false, isLoadingGameData: true });
         this.props.jeffpardyHostController.validateAccessCode(this.state.accessCodeInput, this.loadCategories, () => {
             this.setState({ accessCodeError: true, isLoadingGameData: false });
@@ -160,16 +209,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         Logger.debug("HostStartScreen:render", this.props.gameData);
 
         const controller = this.props.jeffpardyHostController;
-        let finalCategory: ICategory;
-        let finalAirDate: Date;
+        const hasAccess = controller.hasStoredAccessCode();
+        const loading = !this.props.gameData && hasAccess && this.state.isLoadingGameData;
 
         const hostSecondaryWindowUri: string =
             window.location.origin + "/hostSecondary#" + this.props.gameCode + this.props.hostCode;
-
-        if (this.props.gameData != null) {
-            finalCategory = this.props.gameData.finalJeffpardyCategory;
-            finalAirDate = new Date(finalCategory.airDate);
-        }
 
         return (
             <div>
@@ -183,7 +227,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         </div>
 
                         {this.props.gameData == null && !this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                            <div className="accessCodeContainer hostLobbyFadeIn">
+                            <div className="accessCodeContainer">
                                 <div className="accessCodePrompt">
                                     <h2>Enter Access Code</h2>
                                     <div className="accessCodeInputGroup">
@@ -203,7 +247,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                             }}
                                             autoFocus
                                         />
-                                        <button className="accessCodeSubmit" onClick={this.submitAccessCode}>
+                                        <button
+                                            className="accessCodeSubmit"
+                                            disabled={this.state.isLoadingGameData}
+                                            onClick={this.submitAccessCode}
+                                        >
                                             Load Categories
                                         </button>
                                     </div>
@@ -272,142 +320,73 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 <Attribution />
                             </div>
                         )}
-                        {this.props.gameData == null &&
-                            controller.hasStoredAccessCode() &&
-                            (this.state.isLoadingGameData ? (
-                                <p role="status">Loading categories…</p>
-                            ) : (
-                                <div className="lobbyButtonGroup lobbyActions">
-                                    <p role="alert">Could not load categories.</p>
-                                    <button onClick={this.loadCategories}>Retry loading categories</button>
-                                    <button
-                                        onClick={() => {
-                                            controller.clearAccessCode();
-                                            this.forceUpdate();
-                                        }}
-                                    >
-                                        Back to custom game setup
-                                    </button>
-                                    <RoomHistory controller={controller} />
-                                </div>
-                            ))}
-                        {this.props.gameData != null && (
-                            <div className="gameDataLoaded hostLobbyFadeIn">
-                                <div className="categoryListContainer">
-                                    <ul className="categoryList">
-                                        {this.props.gameData.rounds.map((round, index) => {
-                                            return (
-                                                <li key={index}>
-                                                    {this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                                                        <a
-                                                            href="#"
-                                                            onClick={(_e) => {
-                                                                this.updateRound(round);
-                                                            }}
-                                                        >
-                                                            🔄
-                                                        </a>
-                                                    )}
-                                                    {round.name}
-                                                    <ul>
-                                                        {round.categories.map((category, index) => {
-                                                            const airDate: Date = new Date(category.airDate);
-                                                            return (
-                                                                <li key={index}>
-                                                                    {this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                                                                        <>
-                                                                            <a
-                                                                                href="#"
-                                                                                onClick={(_e) => {
-                                                                                    this.updateSingleCategory(category);
-                                                                                }}
-                                                                            >
-                                                                                🔄
-                                                                            </a>
-                                                                            <a
-                                                                                href="#"
-                                                                                onClick={(_e) => {
-                                                                                    this.showCategoryDetails(
-                                                                                        round,
-                                                                                        category
-                                                                                    );
-                                                                                }}
-                                                                            >
-                                                                                🔎
-                                                                            </a>
-                                                                        </>
-                                                                    )}
-                                                                    {category.title} -{" "}
-                                                                    {airDate.getMonth() +
-                                                                        1 +
-                                                                        "/" +
-                                                                        airDate.getDate() +
-                                                                        "/" +
-                                                                        airDate.getFullYear()}
-                                                                </li>
-                                                            );
-                                                        })}
-                                                    </ul>
-                                                </li>
-                                            );
-                                        })}
-                                    </ul>
-                                    <ul className="categoryList" style={{ columns: 1 }}>
-                                        <li>
-                                            Final Jeffpardy
-                                            <ul>
-                                                <li>
-                                                    {this.props.jeffpardyHostController.hasStoredAccessCode() && (
-                                                        <>
-                                                            <a
-                                                                href="#"
-                                                                onClick={(_e) => {
-                                                                    this.updateSingleCategory(finalCategory);
-                                                                }}
-                                                            >
-                                                                🔄
-                                                            </a>
-                                                            <a
-                                                                href="#"
-                                                                onClick={(_e) => {
-                                                                    this.showCategoryDetails(null, finalCategory);
-                                                                }}
-                                                            >
-                                                                🔎
-                                                            </a>
-                                                        </>
-                                                    )}
-                                                    {finalCategory.title} -{" "}
-                                                    {finalAirDate.getMonth() +
-                                                        1 +
-                                                        "/" +
-                                                        finalAirDate.getDate() +
-                                                        "/" +
-                                                        finalAirDate.getFullYear()}
-                                                </li>
-                                            </ul>
-                                        </li>
-                                    </ul>
-                                </div>
+                        {this.props.gameData == null && hasAccess && !loading && (
+                            <div className="lobbyActions">
+                                <p role="alert">Could not load categories.</p>
+                                {this.state.statsEnabled && this.renderReuseSwitch()}
+                                <button className="primaryAction" onClick={this.loadCategories}>
+                                    Retry loading categories
+                                </button>
+                                <button
+                                    onClick={() => {
+                                        controller.clearAccessCode();
+                                        this.setState({ statsEnabled: false });
+                                    }}
+                                >
+                                    Back to custom game setup
+                                </button>
+                                <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
+                            </div>
+                        )}
+                        {((!this.props.gameData && this.state.isLoadingGameData) || this.state.redrawing) && (
+                            <div className="categoryProgress" role="status">
+                                <CircularProgress size={20} color="inherit" aria-hidden="true" />
+                                Loading categories…
+                            </div>
+                        )}
+                        {(loading || this.props.gameData != null) && (
+                            <div className="gameDataLoaded" aria-busy={loading} inert={this.state.redrawing}>
+                                <CategoryGrid
+                                    gameData={this.props.gameData}
+                                    canReroll={hasAccess}
+                                    onRerollRound={this.updateRound}
+                                    onReroll={this.updateSingleCategory}
+                                    onDetails={this.showCategoryDetails}
+                                />
 
-                                {this.state.statsEnabled && (
+                                {hasAccess && (
                                     <div className="statsOption">
-                                        <button
-                                            type="button"
-                                            role="switch"
-                                            className="saveStats"
-                                            aria-label="Save game stats"
-                                            aria-checked={controller.saveStats}
-                                            disabled={this.state.enteringLobby}
-                                            aria-describedby={controller.saveStats ? undefined : "statsOff"}
-                                            onClick={() => {
-                                                controller.saveStats = !controller.saveStats;
-                                                this.forceUpdate();
-                                            }}
-                                        >
-                                            Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
-                                        </button>
-                                        {!controller.saveStats && <span id="statsOff">This game won’t be saved.</span>}
+                                        {this.state.statsEnabled && (
+                                            <>
+                                                <button
+                                                    type="button"
+                                                    role="switch"
+                                                    className="boardSwitch saveStats"
+                                                    aria-label="Save game stats"
+                                                    aria-checked={controller.saveStats}
+                                                    disabled={this.state.enteringLobby}
+                                                    aria-describedby={controller.saveStats ? undefined : "statsOff"}
+                                                    onClick={() => {
+                                                        controller.saveStats = !controller.saveStats;
+                                                        this.forceUpdate();
+                                                    }}
+                                                >
+                                                    Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
+                                                </button>
+                                                {this.renderReuseSwitch()}
+                                                <button
+                                                    type="button"
+                                                    className="redrawBoard"
+                                                    disabled={this.state.enteringLobby}
+                                                    onClick={this.redrawBoard}
+                                                >
+                                                    Redraw all categories
+                                                </button>
+                                                {!controller.saveStats && (
+                                                    <span id="statsOff">This game won’t be saved.</span>
+                                                )}
+                                            </>
+                                        )}
                                     </div>
                                 )}
                                 <div className="customize">
@@ -436,7 +415,6 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         <button onClick={this.showAnswerKey}>Printable Answer Key</button>
                                     </div>
                                 </div>
-                                <p></p>
 
                                 <div className="lobbyButtons">
                                     <div className="lobbyButtonGroup">
@@ -470,11 +448,16 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="lobbyButtonGroup lobbyActions">
-                                        <button disabled={this.state.enteringLobby} onClick={this.startGame}>
+                                    <div className="lobbyActions">
+                                        <button
+                                            className="primaryAction"
+                                            disabled={this.state.enteringLobby}
+                                            onClick={this.startGame}
+                                        >
                                             Enter Game Lobby
                                         </button>
-                                        {controller.hasStoredAccessCode() && (
+                                        {/* Keep this mounted during loading so history and categories load concurrently. */}
+                                        {hasAccess && (
                                             <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
                                         )}
                                     </div>
@@ -518,11 +501,25 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     />
                                 )}
 
-                                {this.state.isCategoryDetailsDialogOpen && (
+                                {this.state.isCategoryDetailsDialogOpen && !hasAccess && (
+                                    <Dialog open onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}>
+                                        <DialogTitle sx={{ overflowWrap: "anywhere" }}>
+                                            {this.state.selectedCategory.title}
+                                        </DialogTitle>
+                                        <DialogActions>
+                                            <Button
+                                                onClick={() => this.setState({ isCategoryDetailsDialogOpen: false })}
+                                            >
+                                                Close
+                                            </Button>
+                                        </DialogActions>
+                                    </Dialog>
+                                )}
+                                {this.state.isCategoryDetailsDialogOpen && hasAccess && (
                                     <CategoryDetails
                                         roundDescriptor={this.state.selectedCategoryRoundDescriptor}
                                         category={this.state.selectedCategory}
-                                        randomExclusions={this.props.jeffpardyHostController.categoryExclusions()}
+                                        randomExclusions={this.props.jeffpardyHostController.randomCategoryQuery()}
                                         accessCode={this.props.jeffpardyHostController.accessCode}
                                         onSave={(category: ICategory) => {
                                             this.props.jeffpardyHostController.replaceSingleCategory(

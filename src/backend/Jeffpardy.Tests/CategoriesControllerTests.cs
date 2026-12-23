@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Azure.Storage.Blobs;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Moq;
 using Xunit;
 
@@ -37,6 +40,58 @@ namespace Jeffpardy.Tests
                 });
             }
             return list;
+        }
+
+        [RoomHistoryTests.AzuriteFact]
+        public async Task AllowPreviouslyPlayedSkipsOnlyRoomHistoryForBoardRoundAndFinal()
+        {
+            var container = new BlobServiceClient("UseDevelopmentStorage=true")
+                .GetBlobContainerClient("category-test-" + Guid.NewGuid().ToString("N"));
+            var history = new RoomHistoryStorage(container, createContainer: true);
+            var pool = CreateManifestCategories(14);
+            static string Id(ManifestCategory item) => HistoryIdentity.Archive(item.Season, item.FileName, item.Index);
+            var now = DateTimeOffset.UtcNow;
+            try
+            {
+                await history.SaveGameAsync("main", new CompletedGame(Guid.NewGuid(), now, [],
+                    new[] { pool[0], pool[12] }.Select(item =>
+                        new PlayedClue(0, Id(item), item.Title, Id(item) + "/1", "Synthetic clue", now, [], [])).ToList()));
+                _mockCache.Setup(c => c.JeopardyCategoryList).Returns(pool.Take(6).ToList());
+                _mockCache.Setup(c => c.DoubleJeopardyCategoryList).Returns(pool.Skip(6).Take(6).ToList());
+                _mockCache.Setup(c => c.FinalJeopardyCategoryList).Returns([pool[12]]);
+                _mockLoader.Setup(l => l.LoadCategoryAsync(It.IsAny<ManifestCategory>()))
+                    .ReturnsAsync((ManifestCategory item) => new Category { ArchiveId = Id(item) });
+                var controller = new CategoriesController(_mockCache.Object, _mockLoader.Object, history)
+                {
+                    ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+                };
+
+                Assert.Null(await controller.GetGameData());
+                Assert.Equal(409, controller.Response.StatusCode);
+                Assert.Null(await controller.GetRandomRound(0));
+                Assert.Null(await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy));
+
+                var board = await controller.GetGameData(allowPreviouslyPlayed: true);
+                var ids = board.Rounds.SelectMany(r => r.Categories).Append(board.FinalJeffpardyCategory)
+                    .Select(c => c.ArchiveId).ToHashSet();
+                Assert.Equal(13, ids.Count);
+                Assert.Contains(Id(pool[0]), ids);
+                Assert.Equal(Id(pool[12]), board.FinalJeffpardyCategory.ArchiveId);
+                Assert.Equal(6, (await controller.GetRandomRound(0, true)).Categories.Length);
+                Assert.Equal(Id(pool[12]), (await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy, true)).ArchiveId);
+
+                controller.Request.QueryString = QueryString.Create("exclude", Id(pool[12]));
+                Assert.Null(await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy, true));
+                Assert.Null(await controller.GetGameData(true));
+                _mockCache.Setup(c => c.FinalJeopardyCategoryList).Returns([pool[13]]);
+                Assert.Equal(Id(pool[13]), (await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy)).ArchiveId);
+                controller.Request.QueryString = QueryString.Create("exclude", Id(pool[1]));
+                Assert.Null(await controller.GetRandomRound(0, true));
+            }
+            finally
+            {
+                await container.DeleteIfExistsAsync();
+            }
         }
 
         [Fact]
