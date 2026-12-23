@@ -367,4 +367,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
     }
 }
 
-createRoot(document.getElementById("main")).render(<HostPage />);
+// A cached pre-versioning host page may still have an empty body.
+const root = document.getElementById("main") ?? document.body.appendChild(document.createElement("div"));
+root.id = "main";
+createRoot(root).render(<HostPage />);

@@ -291,7 +291,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
     };
 
     public searchForCategory = () => {
-        if (this.state.searchInProgress) return;
+        if (this.state.searchInProgress || !this.categorySearchTerm?.trim()) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             this.setState({ searchInProgress: true });

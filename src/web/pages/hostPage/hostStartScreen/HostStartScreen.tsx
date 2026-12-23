@@ -192,7 +192,8 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                     this.forceUpdate();
                 }}
             >
-                Allow previously played categories <span>{controller.allowPreviouslyPlayed ? "On" : "Off"}</span>
+                Allow previously played categories{" "}
+                <span className="switchState">{controller.allowPreviouslyPlayed ? "On" : "Off"}</span>
             </button>
         );
     }
@@ -323,7 +324,6 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         {this.props.gameData == null && hasAccess && !loading && (
                             <div className="lobbyActions">
                                 <p role="alert">Could not load categories.</p>
-                                {this.state.statsEnabled && this.renderReuseSwitch()}
                                 <button className="primaryAction" onClick={this.loadCategories}>
                                     Retry loading categories
                                 </button>
@@ -335,6 +335,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 >
                                     Back to custom game setup
                                 </button>
+                                {this.state.statsEnabled && this.renderReuseSwitch()}
                                 <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
                             </div>
                         )}
@@ -371,7 +372,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                         this.forceUpdate();
                                                     }}
                                                 >
-                                                    Save game stats <span>{controller.saveStats ? "On" : "Off"}</span>
+                                                    <span className="statsLabel">
+                                                        Save game stats
+                                                        {!controller.saveStats && (
+                                                            <small id="statsOff">This game won’t be saved.</small>
+                                                        )}
+                                                    </span>
+                                                    <span className="switchState">
+                                                        {controller.saveStats ? "On" : "Off"}
+                                                    </span>
                                                 </button>
                                                 {this.renderReuseSwitch()}
                                                 <button
@@ -382,9 +391,6 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                 >
                                                     Redraw all categories
                                                 </button>
-                                                {!controller.saveStats && (
-                                                    <span id="statsOff">This game won’t be saved.</span>
-                                                )}
                                             </>
                                         )}
                                     </div>

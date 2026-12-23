@@ -641,6 +641,7 @@ div.hostStartPage {
     color: white;
     display: flex;
     flex-direction: column;
+    height: 100vh;
     height: 100dvh;
     box-sizing: border-box;
     align-content: center;
@@ -747,6 +748,10 @@ div.hostStartPage .lobbyActions {
     width: min(340px, 100%);
 }
 
+div.hostStartPage .lobbyButtons .lobbyActions {
+    min-height: 112px;
+}
+
 div.hostStartPage .lobbyActions > button,
 div.hostStartPage > button.primaryAction {
     box-sizing: border-box;
@@ -777,7 +782,7 @@ div.hostStartPage button.primaryAction:disabled {
 div.hostStartPage .statsOption {
     /* Keep room options from moving the setup actions when history is slow. */
     display: grid;
-    grid-template-columns: 190px 320px 188px;
+    grid-template-columns: 214px 320px 188px;
     justify-content: center;
     min-height: 40px;
     gap: 8px;
@@ -793,10 +798,10 @@ div.hostStartPage button.redrawBoard {
     gap: 8px;
     font-size: 0.9rem;
     min-height: 40px;
-    padding: 5px 8px;
+    padding: 4px 8px;
 }
 
-.boardSwitch span {
+.boardSwitch .switchState {
     background: var(--color-gold);
     color: #101844;
     border-radius: 20px;
@@ -805,14 +810,15 @@ div.hostStartPage button.redrawBoard {
     font-weight: bold;
 }
 
-.boardSwitch[aria-checked="false"] span {
+.boardSwitch[aria-checked="false"] .switchState {
     background: #ddd;
 }
 
 #statsOff {
-    grid-column: 1 / -1;
+    display: block;
     color: var(--color-gold);
-    font-size: 0.9rem;
+    font-size: 0.68rem;
+    line-height: 12px;
 }
 
 div.hostStartPage .primaryAction:focus-visible,
@@ -1110,14 +1116,19 @@ div.hostStartPage .categoryListContainer button:hover {
     background: rgba(255, 255, 255, 0.14);
 }
 
-.categoryTitle {
+.categoryListContainer li span {
+    height: 1.25em;
+    line-height: 1.25;
+}
+
+.categoryListContainer .categoryTitle {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     flex: 1;
 }
 
-.categoryDate {
+.categoryListContainer .categoryDate {
     flex: none;
     font-variant-numeric: tabular-nums;
     color: #dbe3ff;
@@ -1127,7 +1138,6 @@ div.hostStartPage .categoryListContainer button:hover {
 
 .categoryListContainer[aria-busy="true"] li span {
     background: rgba(255, 255, 255, 0.1);
-    height: 0.75rem;
     border-radius: 4px;
 }
 
@@ -1178,7 +1188,7 @@ div.hostStartPage div.playerListBox {
     box-sizing: border-box;
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
-    width: 80%;
+    width: min(100%, max(80%, 440px));
     height: clamp(150px, 20vh, 240px);
     flex-shrink: 0;
     overflow: auto;
@@ -1193,9 +1203,9 @@ div.hostStartPage div.playerListBox div.boxTitle {
 }
 
 div.hostStartPage ul.playerList {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
+    gap: 12px;
     overflow-wrap: anywhere;
     list-style: none;
     font-weight: bold;
@@ -1204,10 +1214,8 @@ div.hostStartPage ul.playerList {
 
 div.hostStartPage ul.playerList li {
     list-style: none;
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 0;
     text-align: left;
-    display: inline;
 }
 
 div.hostStartPage ul.playerList li ul {
@@ -1223,7 +1231,8 @@ div.hostStartPage ul.playerList li ul li {
 }
 
 div.hostStartPage div.gameCode {
-    font-size: 2rem;
+    font-size: min(7vw, 2rem);
+    white-space: nowrap;
     text-align: center;
     margin: 0;
     padding: 2px 10px;
