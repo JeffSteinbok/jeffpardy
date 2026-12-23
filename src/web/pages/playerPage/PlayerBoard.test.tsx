@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
-import { PlayerBoard, type PlayerView } from "./PlayerBoard";
+import { PlayerBoard, PlayerScores, type PlayerView } from "./PlayerBoard";
 
 const board: PlayerView = {
     revision: 1,
@@ -73,4 +73,27 @@ it("requests landscape only on the explicit gesture and leaves play available af
     } finally {
         vi.unstubAllGlobals();
     }
+});
+
+it("uses alphabetical host cards, signed scores and only public highlights", () => {
+    const props = {
+        teams: ["Zulu", "Alpha", "Moon"],
+        scores: { Zulu: 1200000, Alpha: -500 },
+        winner: null,
+        active: false,
+        gameOver: false,
+    };
+    const { container, rerender } = render(<PlayerScores {...props} view={{ ...board, team: "Moon" }} />);
+    expect(Array.from(container.querySelectorAll(".teamName"), (node) => node.textContent.trim())).toEqual([
+        "Alpha",
+        "Moon",
+        "Zulu",
+    ]);
+    expect(container.querySelector(".negative")).toHaveTextContent("-500");
+    expect(container.querySelector(".controllingTeam")).toHaveTextContent("Moon");
+    expect(container.querySelector("button")).toBeNull();
+    rerender(<PlayerScores {...props} view={{ ...board, phase: "FinalTally", team: "Alpha", correct: false }} />);
+    expect(container.querySelector(".wrongAnswer")).toBeInTheDocument();
+    rerender(<PlayerScores {...props} gameOver view={board} />);
+    expect(container.querySelector(".winningTeam")).toHaveTextContent("1200000");
 });

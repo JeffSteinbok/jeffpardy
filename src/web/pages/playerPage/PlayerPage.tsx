@@ -15,7 +15,8 @@ import { WakeLock } from "../../utilities/WakeLock";
 import { Attribution } from "../../components/attribution/Attribution";
 
 import { playerViewEnabled } from "../../utilities/playerView";
-import { PlayerBoard, PlayerView, PlayerSync } from "./PlayerBoard";
+import { PlayerBoard, PlayerScores, PlayerView, PlayerSync } from "./PlayerBoard";
+import { PlayerMedia, MediaUpdate } from "./PlayerMedia";
 import { PlayerCategoryVoting } from "./PlayerCategoryVoting";
 
 enum PlayerPageState {
@@ -214,14 +215,20 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
     };
 
+    private media = React.createRef<PlayerMedia>();
+
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
         if (playerViewEnabled) {
+            hubConnection.on("playerMedia", (update: MediaUpdate) => {
+                if (hubConnection === this.state.registeredConnection) this.media.current?.follow(update);
+            });
             hubConnection.on("playerView", (view: PlayerView) => {
                 if (hubConnection !== this.state.hubConnection) return;
                 this.setState((previous) => ((previous.view?.revision ?? 0) < view.revision ? { view } : null));
             });
-            hubConnection.on("playerSync", (sync: PlayerSync) => {
+            hubConnection.on("playerSync", (sync: PlayerSync & { media?: MediaUpdate; serverNow?: number }) => {
                 if (hubConnection !== this.state.hubConnection) return;
+                this.media.current?.follow(sync.media, sync.serverNow);
                 if (sync.active) this.buzzerActivateTime = new Date(Date.now() - sync.elapsed);
                 if (sync.finalElapsed) this.finalJeffpardyClueShownTime = new Date(Date.now() - sync.finalElapsed);
                 this.setState({
@@ -380,6 +387,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         hubConnection.onreconnecting?.(() => {
             if (this.state.hubConnection !== hubConnection) return;
             this.isReconnecting = true;
+            this.media.current?.disconnect();
             this.setState({ connectionStatus: ConnectionStatus.Reconnecting, registeredConnection: null });
         });
 
@@ -391,6 +399,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
 
         hubConnection.onclose(() => {
             if (this.state.hubConnection !== hubConnection) return;
+            this.media.current?.disconnect();
             Logger.debug("Connection closed");
             this.isReconnecting = false;
             this.setState({ connectionStatus: ConnectionStatus.Disconnected, registeredConnection: null });
@@ -412,6 +421,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         if (hiddenMs > 2000 && !this.isReconnecting) {
             Logger.debug(`Page resumed after ${hiddenMs}ms — building fresh connection`);
             this.isReconnecting = true;
+            this.media.current?.disconnect();
             this.setState({ connectionStatus: ConnectionStatus.Reconnecting });
 
             // Fire-and-forget stop on the old connection
@@ -462,6 +472,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             return;
         }
 
+        this.media.current?.unlock();
         this.setState(
             {
                 name: rosterPlayer?.name ?? this.nameTemp,
@@ -674,6 +685,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         }
         return (
             <div id="playerPage" className={showingBoard ? "following showingBoard" : live ? "following" : undefined}>
+                {playerViewEnabled && <PlayerMedia ref={this.media} joined={!!this.state.name} />}
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
                     <button className="backButton" onClick={() => (window.location.href = "/")}>
                         ← Back
@@ -726,17 +738,14 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                     <div id="playerPageMain">
                         <div className="buzzerCurrentUserView">
                             {live && (
-                                <div className="liveScores">
-                                    {this.state.gameOver && <strong>Final scores</strong>}
-                                    {Object.keys(this.state.teams)
-                                        .sort((a, b) => (this.state.scores?.[b] ?? 0) - (this.state.scores?.[a] ?? 0))
-                                        .map((team) => (
-                                            <span key={team} className={team === view.team ? "inControl" : undefined}>
-                                                {team === this.state.team && this.state.name + " · "}
-                                                {team} <b>{this.state.scores?.[team] ?? 0}</b>
-                                            </span>
-                                        ))}
-                                </div>
+                                <PlayerScores
+                                    teams={Object.keys(this.state.teams)}
+                                    scores={this.state.scores}
+                                    gameOver={this.state.gameOver}
+                                    view={view}
+                                    winner={this.state.buzzedInUser}
+                                    active={this.state.buzzerActive}
+                                />
                             )}
                             {live && this.state.playerPageState === PlayerPageState.FinalJeffpardy && (
                                 <PlayerBoard view={view} />

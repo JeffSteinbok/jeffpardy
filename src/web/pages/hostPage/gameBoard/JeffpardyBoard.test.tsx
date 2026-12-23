@@ -170,6 +170,7 @@ it("sends the Final clock once, without publishing private submissions or timer 
     flags.playerViewEnabled = true;
     const { client } = startFinal({}, { alice: 312 }, { alice: { answer: "private answer", responseTime: 31 } });
     const invoke = vi.mocked(client.hubConnection.invoke);
+    expect(invoke).toHaveBeenCalledWith("PresentMedia", "game", "finalJeopardy");
     expect(invoke).toHaveBeenLastCalledWith(
         "PresentBoard",
         undefined,

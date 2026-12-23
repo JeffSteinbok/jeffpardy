@@ -315,7 +315,14 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                 )}
                 {this.state.viewMode == HostPageViewMode.Intro && (
                     <div id="introVideo">
-                        <video autoPlay onEnded={this.startGame}>
+                        <video
+                            autoPlay
+                            onPlay={() => this.jeffpardyHostController.presentMedia("intro")}
+                            onEnded={() => {
+                                this.jeffpardyHostController.presentMedia("stop");
+                                this.startGame();
+                            }}
+                        >
                             <source src="/IntroVideo.mp4" type="video/mp4" />
                         </video>
                     </div>

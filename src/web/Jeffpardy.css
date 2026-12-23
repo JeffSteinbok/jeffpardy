@@ -2725,7 +2725,7 @@ div#scoreboard .scoreEntries {
     overflow: hidden;
 }
 
-div#scoreboard .scoreboardEntry {
+:is(div#scoreboard, .liveScores) .scoreboardEntry {
     min-width: 0;
     flex: 1 1 0;
     max-width: 250px;
@@ -2741,17 +2741,17 @@ div#scoreboard .scoreboardEntry {
     overflow: hidden;
 }
 
-div#scoreboard .scoreboardEntry.controllingTeam {
+:is(div#scoreboard, .liveScores) .scoreboardEntry.controllingTeam {
     border: 2px solid var(--color-gold);
     box-shadow: 0 0 15px color-mix(in srgb, var(--color-gold) 40%, transparent);
 }
 
-div#scoreboard .scoreboardEntry.winningTeam {
+:is(div#scoreboard, .liveScores) .scoreboardEntry.winningTeam {
     border: 2px solid #4caf50;
     box-shadow: 0 0 15px rgba(76, 175, 80, 0.4);
 }
 
-div#scoreboard .scoreboardEntry .buzzerIndicator {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .buzzerIndicator {
     height: 20px;
     background-color: rgba(255, 255, 255, 0.1);
     transition: background-color 0.2s ease;
@@ -2760,30 +2760,30 @@ div#scoreboard .scoreboardEntry .buzzerIndicator {
     line-height: 20px;
 }
 
-div#scoreboard .scoreboardEntry .buzzerIndicator.buzzerActive {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .buzzerIndicator.buzzerActive {
     background-color: var(--color-gold);
     box-shadow: 0 0 8px color-mix(in srgb, var(--color-gold) 60%, transparent);
 }
 
-div#scoreboard .scoreboardEntry .buzzerIndicator.buzzedIn {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .buzzerIndicator.buzzedIn {
     background-color: #90caf9;
     color: black;
     text-shadow: none;
     box-shadow: 0 0 8px rgba(144, 202, 249, 0.6);
 }
 
-div#scoreboard .scoreboardEntry .buzzerIndicator.wrongAnswer {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .buzzerIndicator.wrongAnswer {
     background-color: #7f0000;
     box-shadow: 0 0 6px rgba(127, 0, 0, 0.4);
 }
 
-div#scoreboard .scoreboardEntry .buzzerIndicator.correctAnswer {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .buzzerIndicator.correctAnswer {
     background-color: #2e7d32;
     color: white;
     box-shadow: 0 0 8px rgba(46, 125, 50, 0.6);
 }
 
-div#scoreboard .scoreboardEntry .teamName {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .teamName {
     font-size: 1.6em;
     padding: 4px 8px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
@@ -2792,14 +2792,14 @@ div#scoreboard .scoreboardEntry .teamName {
     text-overflow: ellipsis;
 }
 
-div#scoreboard .scoreboardEntry .score {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .score {
     font-size: 2.2em;
     padding: 6px 8px;
     color: var(--color-gold);
     text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
 }
 
-div#scoreboard .scoreboardEntry .score.negative {
+:is(div#scoreboard, .liveScores) .scoreboardEntry .score.negative {
     color: #f44336;
 }
 
@@ -3507,11 +3507,14 @@ div#playerPage.following .buzzerCurrentUserView {
 div#playerPage.following .buzzerCurrentUserView > div.liveScores {
     display: flex;
     flex-flow: row wrap;
+    align-items: stretch;
     justify-content: center;
-    gap: 6px 18px;
+    gap: 6px;
+    padding-inline: 48px;
+    box-sizing: border-box;
+    width: 100%;
     padding-bottom: 12px;
 }
-.liveScores b,
 .playerBoard .roundName,
 .playerBoard .publicAnswer {
     color: var(--color-gold);
@@ -3551,7 +3554,9 @@ div#playerPage.following .buzzerUserListView {
 }
 .playerFrame {
     min-width: 0;
-    height: min(54dvh, 550px);
+    height: min(46dvh, 480px);
+    max-width: 820px;
+    margin-inline: auto;
     margin-top: 10px;
 }
 .playerGrid {
@@ -3579,9 +3584,55 @@ div#playerPage.following .buzzerUserListView {
 .rotatePrompt {
     display: none;
 }
-.liveScores .inControl {
-    font-weight: bold;
-    border-bottom: 2px solid var(--color-gold);
+div#playerPage .liveScores .scoreboardEntry {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+    font-family: var(--player-font);
+    min-width: min(70px, 25%);
+}
+div#playerPage .liveScores .teamName {
+    flex: 1;
+    align-content: center;
+    padding: 2px 0;
+    font-size: clamp(10px, 14cqw, 20px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.05;
+}
+div#playerPage .liveScores .score {
+    padding: 2px 0;
+    font-size: min(21cqw, 30px);
+    line-height: 1.05;
+}
+div#playerPage .liveScores .buzzerIndicator {
+    height: 14px;
+    line-height: 14px;
+    font-size: 11px;
+}
+div#playerPage .liveScores .buzzerIndicator:empty {
+    height: 5px;
+}
+div#playerPage button.gameSound:not(#buzzer) {
+    position: fixed;
+    right: max(5px, env(safe-area-inset-right));
+    top: max(4px, env(safe-area-inset-top));
+    z-index: 12;
+    font: 14px Arial, sans-serif;
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    background: #101345;
+}
+div#playerPage .playerIntro:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: black;
+    z-index: 11;
+    pointer-events: none;
 }
 .playerClock {
     height: 8px;
@@ -3654,7 +3705,8 @@ div#playerPage.following .buzzerCurrentUserView .buzzedInUser > div {
         font-size: clamp(12px, 4dvh, 16px);
         padding-bottom: 4px;
         flex: none;
-        gap: 2px 14px;
+        gap: 3px;
+        padding-left: 0;
     }
     div#playerPage.following #buzzer {
         height: 54px;

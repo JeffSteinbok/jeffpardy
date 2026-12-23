@@ -1,3 +1,4 @@
+import { ScoreboardEntry, ScoreboardEntryBuzzerState as Buzz } from "../hostPage/scoreboard/ScoreboardEntry";
 import { PlayerGrid } from "./PlayerGrid";
 import { sanitizeHtml } from "../../utilities/sanitize";
 import type { IPlayer } from "../../Types";
@@ -69,5 +70,40 @@ export function PlayerBoard({ view, stopped }: { view: PlayerView; stopped?: boo
                 />
             )}
         </section>
+    );
+}
+
+interface PlayerScoreProps {
+    teams: string[];
+    scores: Record<string, number>;
+    gameOver: boolean;
+    view: PlayerView;
+    winner: IPlayer;
+    active: boolean;
+}
+
+export function PlayerScores({ teams, scores, gameOver, view, winner, active }: PlayerScoreProps) {
+    const best = gameOver ? Math.max(...teams.map((team) => scores?.[team] ?? 0)) : null;
+    return (
+        <div className="liveScores" aria-label={gameOver ? "Final scores" : "Scores"}>
+            {[...teams].sort().map((team) => {
+                const score = scores?.[team] ?? 0;
+                const reviewing = view.phase === "FinalTally" && view.team === team;
+                let state = active ? Buzz.Active : Buzz.Off;
+                if (winner?.team === team) state = Buzz.BuzzedIn;
+                if (reviewing && view.correct != null) state = view.correct ? Buzz.CorrectAnswer : Buzz.WrongAnswer;
+                return (
+                    <ScoreboardEntry
+                        key={team}
+                        teamName={team}
+                        score={score}
+                        userName={winner?.team === team ? winner.name : ""}
+                        buzzerState={state}
+                        isControllingTeam={team === view.team && !gameOver}
+                        isWinningTeam={score === best}
+                    />
+                );
+            })}
+        </div>
     );
 }

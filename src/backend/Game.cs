@@ -745,7 +745,17 @@ namespace Jeffpardy
 
         private async Task SendUserListToAllClientsAsync()
         {
-            await gameHubContext.Clients.Groups(this.GameCode).SendAsync("updateUsers", this.TeamDictionary);
+            if (!PlayerViewEnabled)
+            {
+                await gameHubContext.Clients.Groups(this.GameCode).SendAsync("updateUsers", this.TeamDictionary);
+                return;
+            }
+            // Concurrent registrations must enqueue roster snapshots in capture
+            // order, or a smaller, older roster can replace the latest score cards.
+            Task send;
+            lock (_lock)
+                send = gameHubContext.Clients.Groups(GameCode).SendAsync("updateUsers", TeamDictionary);
+            await send;
         }
 
         private async Task AddConnectionToGame(string connectionId)

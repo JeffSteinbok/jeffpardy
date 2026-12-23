@@ -13,6 +13,8 @@ public record PublicColumn(string Title, int?[] Values);
 public record PlayerView(long Revision, string Phase, int Round, PublicColumn[] Board, string Category,
     int? Value, bool DailyDouble, string Clue, string Answer, long RemainingMs, string Team, bool? Correct);
 
+public record PlayerMedia(long Revision, string Cue, long StartedAt, long ElapsedMs, long DurationMs);
+
 partial class Game
 {
     internal bool PlayerViewEnabled { get; init; }
@@ -26,6 +28,40 @@ partial class Game
     private readonly HashSet<string> wagers = [];
     private readonly HashSet<string> responses = [];
     private long Now => pollClock.GetUtcNow().ToUnixTimeMilliseconds();
+
+    // Asset lengths rounded up to milliseconds. A missed stop can never make a
+    // late follower replay an old effect, even while the host stays on a slide.
+    private PlayerMedia media;
+
+    private PlayerMedia CurrentMedia(long now)
+    {
+        if (media == null) return null;
+        var elapsed = Math.Max(0, now - media.StartedAt);
+        return elapsed >= media.DurationMs ? new(media.Revision, null, 0, 0, 0)
+            : media with { ElapsedMs = elapsed };
+    }
+
+    internal Task PresentMediaAsync(string connectionId, string cue)
+    {
+        lock (_lock)
+        {
+            if (!PlayerViewEnabled || !hostConnections.Contains(connectionId))
+                throw new HubException("Media unavailable.");
+            var duration = cue switch
+            {
+                "intro" => 5406,
+                "boardFill" => 3919,
+                "dailyDouble" => 3331,
+                "times-up" => 680,
+                "finalJeffpardyReveal" => 1165,
+                "finalJeopardy" => 32090,
+                "stop" => 0,
+                _ => throw new HubException("Unknown media.")
+            };
+            media = new((media?.Revision ?? 0) + 1, duration == 0 ? null : cue, Now, 0, duration);
+            return gameHubContext.Clients.Group(PlayerGroup).SendAsync("playerMedia", media);
+        }
+    }
 
     internal Task PresentAsync(string connectionId, BoardTransition change)
     {
@@ -85,6 +121,8 @@ partial class Game
             sync = gameHubContext.Clients.Client(connectionId).SendAsync("playerSync", new
             {
                 View = view == null ? null : view with { RemainingMs = winner == null ? Math.Max(0, deadline - now) : 0 },
+                ServerNow = now,
+                Media = CurrentMedia(now),
                 Scores = latestScores,
                 Active = isBuzzerActive,
                 Elapsed = isBuzzerActive ? now - activatedAt : 0,

@@ -178,6 +178,18 @@ export class JeffpardyBoard
     };
 
     componentDidUpdate(previous: IJeffpardyBoardProps, state: IJeffpardyBoardState) {
+        if (playerViewEnabled) {
+            const daily = JeopardyBoardView.DailyDouble;
+            if (state.jeopardyBoardView !== daily && this.state.jeopardyBoardView === daily)
+                this.props.jeffpardyHostController.presentMedia("dailyDouble");
+            if (!state.finalJeffpardyTimerActive && this.state.finalJeffpardyTimerActive)
+                this.props.jeffpardyHostController.presentMedia("finalJeopardy");
+            if (
+                (state.jeopardyBoardView === daily && this.state.jeopardyBoardView !== daily) ||
+                (state.finalJeffpardyTimerActive && !this.state.finalJeffpardyTimerActive)
+            )
+                this.props.jeffpardyHostController.presentMedia("stop");
+        }
         if (
             playerViewEnabled &&
             (state.jeopardyBoardView !== this.state.jeopardyBoardView ||
@@ -239,6 +251,7 @@ export class JeffpardyBoard
         }
 
         this.boardFillSound.play();
+        this.props.jeffpardyHostController.presentMedia("boardFill");
         let count = 0;
         const revealNext = () => {
             this.setState((prev) => {
@@ -264,6 +277,7 @@ export class JeffpardyBoard
             // Move from placeholder board to first category filmstrip
             if (this.boardFillTimeout) clearTimeout(this.boardFillTimeout);
             this.boardFillSound.pause();
+            this.props.jeffpardyHostController.presentMedia("stop");
             this.boardFillSound.currentTime = 0;
             this.setState({ revealCategoryIndex: 0, revealShowingName: false });
             this.scheduleNameReveal();
@@ -412,6 +426,7 @@ export class JeffpardyBoard
             // state machine: revealing (3s) → settling (0.8s) → idle.
             // CSS classes are applied based on these flags (see render).
             this.finalRevealSound.play();
+            this.props.jeffpardyHostController.presentMedia("finalJeffpardyReveal");
             this.props.jeffpardyHostController.startFinalJeffpardy();
             this.setState({
                 jeopardyBoardView: JeopardyBoardView.FinalCategory,
@@ -528,6 +543,7 @@ export class JeffpardyBoard
                 // can't light up the host after the clue window closed.
                 this.props.jeffpardyHostController.buzzerActive = false;
                 this.timesUpSound.play();
+                this.props.jeffpardyHostController.presentMedia("times-up");
                 // Delay showing the answer until after the sound plays
                 setTimeout(() => {
                     this.props.jeffpardyHostController.buzzerTimeout();

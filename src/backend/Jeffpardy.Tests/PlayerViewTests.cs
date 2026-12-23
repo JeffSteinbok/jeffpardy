@@ -57,8 +57,30 @@ public class PlayerViewTests
         await host.StartRound("ABC", Round);
         await Assert.ThrowsAsync<HubException>(() => host.PresentBoard("ABC", Board));
         await Assert.ThrowsAsync<HubException>(() => player.FollowGame("ABC"));
+        await Assert.ThrowsAsync<HubException>(() => host.PresentMedia("ABC", "intro"));
         Assert.Empty(stream.Invocations);
         groups.Verify(g => g.AddToGroupAsync("p", "players:ABC", It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task MediaIsScopedAndOnlyActivePlaybackFollowsAPlayer()
+    {
+        var host = Hub("h");
+        var player = Hub("p");
+        var other = Hub("other");
+        await host.ConnectHost("ABC", "pass");
+        await other.ConnectHost("XYZ", "pass");
+        await player.ConnectPlayer("ABC", "Red", "Ada");
+        await Assert.ThrowsAsync<HubException>(() => player.PresentMedia("ABC", "intro"));
+        await Assert.ThrowsAsync<HubException>(() => other.PresentMedia("ABC", "intro"));
+        await Assert.ThrowsAsync<HubException>(() => host.PresentMedia("ABC", "private.mp3"));
+        await host.PresentMedia("ABC", "intro");
+        await player.FollowGame("ABC");
+        Assert.Equal("intro", Sync.GetProperty("Media").GetProperty("Cue").GetString());
+        await host.PresentMedia("ABC", "stop");
+        await player.FollowGame("ABC");
+        Assert.Equal(JsonValueKind.Null, Sync.GetProperty("Media").GetProperty("Cue").ValueKind);
+        Assert.Equal(2, stream.Invocations.Count);
     }
 
     [Fact]
@@ -114,6 +136,22 @@ public class PlayerViewTests
         Assert.Null(Last.Answer);
         Assert.Null(Last.Clue);
         Assert.Equal(5, Last.Revision);
+    }
+
+    [Fact]
+    public async Task LateJoinSeeksAndExpiredMediaIsNotReplayed()
+    {
+        var clock = new Clock();
+        using var game = new Game(context.Object, "ABC", "pass", clock, true);
+        await game.ConnectHostAsync("h");
+        await game.PresentMediaAsync("h", "intro");
+        clock.Milliseconds = 2300;
+        await game.ConnectPlayerAsync("p", "Red", "Ada", "id");
+        await game.FollowAsync("p");
+        Assert.Equal(2300, Sync.GetProperty("Media").GetProperty("ElapsedMs").GetInt64());
+        clock.Milliseconds = 5500;
+        await game.FollowAsync("p");
+        Assert.Equal(JsonValueKind.Null, Sync.GetProperty("Media").GetProperty("Cue").ValueKind);
     }
 
     [Fact]

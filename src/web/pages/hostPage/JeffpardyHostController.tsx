@@ -56,6 +56,11 @@ export class JeffpardyHostController {
 
     historyId: string = null;
 
+    public presentMedia(cue: string) {
+        if (playerViewEnabled)
+            void this.hostSignalRClient.hubConnection.invoke("PresentMedia", this.gameCode, cue).catch(console.error);
+    }
+
     constructor(private gameCode: string, private hostCode: string) {
         this.hostSignalRClient = new HostSignalRClient(this, gameCode, hostCode);
         this.accessCode = this.getStoredAccessCode();

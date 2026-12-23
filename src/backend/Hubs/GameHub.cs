@@ -145,6 +145,9 @@ namespace Jeffpardy.Hubs
         public Task FollowGame(string gameCode) =>
             gameCache.PlayerViewGame(gameCode, Context.ConnectionId).FollowAsync(Context.ConnectionId);
 
+        public Task PresentMedia(string gameCode, string cue) =>
+            gameCache.PlayerViewGame(gameCode, Context.ConnectionId).PresentMediaAsync(Context.ConnectionId, cue);
+
         public Task PresentBoard(string gameCode, BoardTransition change) =>
             gameCache.PlayerViewGame(gameCode, Context.ConnectionId).PresentAsync(Context.ConnectionId, change);
 
