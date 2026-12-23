@@ -16,8 +16,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("keeps history private until View Stats and returns to Game Over after closing", async () => {
     const game = { id: "finished", completedAt: "2026-08-21", players: { a: { id: "1", name: "Avery" } }, clues: [] };
-    const other = { ...game, id: "older", players: { b: { id: "2", name: "Blair" } } };
-    const request = vi.fn(async (path: string) => Response.json(path.endsWith("Games") ? [other, game] : []));
+    const request = vi.fn(async () => Response.json(game));
     vi.stubGlobal("fetch", request);
     const controller = host();
     const { rerender } = render(<EndGame controller={controller} />);
@@ -30,9 +29,10 @@ it("keeps history private until View Stats and returns to Game Over after closin
 
     fireEvent.click(await button());
     expect(await screen.findByText("Avery")).toBeVisible();
-    expect(screen.queryByText("Blair")).not.toBeInTheDocument();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("tab")).toBeNull();
     expect(request).toHaveBeenCalledWith(
-        "/api/RoomHistory/Games",
+        "/api/RoomHistory/Games/finished",
         expect.objectContaining({ headers: expect.objectContaining({ "X-Host": "synthetic" }) })
     );
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -92,7 +92,7 @@ it("stays closed when history finishes loading after Close", async () => {
     });
     render(<EndGame controller={host()} />);
     fireEvent.click(await screen.findByRole("button", { name: "View Stats" }));
-    expect(screen.getByText("Loading room history…")).toBeVisible();
+    expect(screen.getByText("Loading game recap…")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await act(async () => finish());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
