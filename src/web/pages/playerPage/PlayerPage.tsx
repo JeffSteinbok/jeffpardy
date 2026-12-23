@@ -675,6 +675,16 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         const view = this.state.view;
         const showingBoard =
             live && !!view.board && !this.state.buzzerActive && this.state.playerPageState === PlayerPageState.Buzzer;
+        const scores = live && (
+            <PlayerScores
+                teams={Object.keys(this.state.teams)}
+                scores={this.state.scores}
+                gameOver={this.state.gameOver}
+                view={view}
+                winner={this.state.buzzedInUser}
+                active={this.state.buzzerActive}
+            />
+        );
         if (live && this.state.isTeamWinner && !this.state.buzzedInUser) {
             buzzerButtonText = "Locked";
             buzzerClassName = "lockedout";
@@ -737,16 +747,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                 {this.state.playerPageState != PlayerPageState.FrontPage && (
                     <div id="playerPageMain">
                         <div className="buzzerCurrentUserView">
-                            {live && (
-                                <PlayerScores
-                                    teams={Object.keys(this.state.teams)}
-                                    scores={this.state.scores}
-                                    gameOver={this.state.gameOver}
-                                    view={view}
-                                    winner={this.state.buzzedInUser}
-                                    active={this.state.buzzerActive}
-                                />
-                            )}
+                            {!showingBoard && scores}
                             {live && this.state.playerPageState === PlayerPageState.FinalJeffpardy && (
                                 <PlayerBoard view={view} />
                             )}
@@ -827,6 +828,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         gameCode={this.state.gameCode}
                                     >
                                         {live && <PlayerBoard view={view} stopped={!!this.state.buzzedInUser} />}
+                                        {showingBoard && scores}
                                         <div className="buzzerHint">
                                             Wait for the button to turn green before buzzing in.
                                             <br />

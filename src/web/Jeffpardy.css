@@ -3504,7 +3504,7 @@ div#playerPage.following .buzzerCurrentUserView {
     border: 0;
     background: transparent;
 }
-div#playerPage.following .buzzerCurrentUserView > div.liveScores {
+div#playerPage.following .buzzerCurrentUserView div.liveScores {
     display: flex;
     flex-flow: row wrap;
     align-items: stretch;
@@ -3546,6 +3546,9 @@ div#playerPage.following .buzzerUserListView {
 .playerBoard p {
     font: bold clamp(1.35rem, 4.8vw, 2.5rem) / 1.25 var(--player-font);
     margin: 1em 4%;
+}
+div#playerPage.showingBoard .buzzerCurrentUserView div.liveScores {
+    padding-block: 10px 0;
 }
 .showingBoard .playerBoard {
     background: none;
@@ -3701,7 +3704,7 @@ div#playerPage.following .buzzerCurrentUserView .buzzedInUser > div {
     div#playerPage.showingBoard #buzzer {
         display: none;
     }
-    div#playerPage.following .buzzerCurrentUserView > div.liveScores {
+    div#playerPage.following .buzzerCurrentUserView div.liveScores {
         font-size: clamp(12px, 4dvh, 16px);
         padding-bottom: 4px;
         flex: none;
@@ -3726,6 +3729,14 @@ div#playerPage.following .buzzerCurrentUserView .buzzedInUser > div {
     }
     div#playerPage.showingBoard {
         padding-bottom: max(4px, env(safe-area-inset-bottom));
+    }
+    div#playerPage.showingBoard .buzzerCurrentUserView div.liveScores {
+        padding-block: 4px 0;
+        min-height: 48px;
+    }
+    div#playerPage.showingBoard button.gameSound:not(#buzzer) {
+        top: auto;
+        bottom: max(4px, env(safe-area-inset-bottom));
     }
     div#playerPage.showingBoard #playerPageMain,
     div#playerPage.showingBoard .buzzerCurrentUserView,
