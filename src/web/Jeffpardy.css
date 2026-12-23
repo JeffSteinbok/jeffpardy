@@ -3698,7 +3698,7 @@ div#jeffpardyBoard div.jeffpardyIntermission:has(.roundVote) {
 
 .hostCategoryPoll.superVote {
     width: 100%;
-    font-size: clamp(1rem, min(1.7vw, 3vh), 2rem);
+    font-size: clamp(1rem, min(1.7vw, 2.65vh), 2rem);
 }
 
 .superVote p {
@@ -3706,11 +3706,15 @@ div#jeffpardyBoard div.jeffpardyIntermission:has(.roundVote) {
     font-variant-numeric: tabular-nums;
 }
 
+.superVote h2.jeffpardy-label {
+    margin: 0;
+}
+
 .roundVoteBoards {
     display: flex;
     justify-content: center;
     gap: 1em;
-    margin: 0.8em auto;
+    margin: 0.6em auto;
     max-width: 55em;
 }
 
@@ -3776,7 +3780,7 @@ div#playerPage .buzzerCurrentUserView:has(.superVote) > div > :is(h1, h2) {
     display: none;
 }
 
-div#playerPage .superVote h1 {
+div#playerPage .buzzerCurrentUserView .superVote h1 {
     font-size: 1.25rem;
 }
 
