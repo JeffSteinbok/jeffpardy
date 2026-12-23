@@ -5,14 +5,14 @@ import * as React from "react";
 import { ICategory, ICategoryMetadata } from "../../../Types";
 import { RoundDescriptor } from "../Types";
 import { Logger } from "../../../utilities/Logger";
-import Box from "@mui/material/Box";
+import CircularProgress from "@mui/material/CircularProgress";
 import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 import Stack from "@mui/material/Stack";
 import List from "@mui/material/List";
-import LinearProgress from "@mui/material/LinearProgress";
+
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 import ListItemButton from "@mui/material/ListItemButton";
@@ -66,7 +66,14 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                 onClose={() => this.props.onCancel()}
                 PaperProps={{ className: "gameDialog", style: { height: "90vh" } }}
             >
-                <DialogTitle>Category Details</DialogTitle>
+                <DialogTitle>
+                    Category Details
+                    {this.state.searchInProgress && (
+                        <span className="categorySpinner">
+                            <CircularProgress size={20} aria-label="Loading category results" />
+                        </span>
+                    )}
+                </DialogTitle>
                 <DialogContent>
                     <div id="categoryDetails">
                         <div id="viewCategory">
@@ -103,8 +110,6 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                             <h2>Category Picker</h2>
 
                             <Stack direction="column" spacing={2}>
-                                <Box sx={{ height: 4 }}>{this.state.searchInProgress && <LinearProgress />}</Box>
-
                                 <Stack direction="row" spacing={2}>
                                     <Button
                                         variant="contained"
@@ -146,6 +151,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                         return (
                                             <ListItem key={index} disablePadding={true}>
                                                 <ListItemButton
+                                                    disabled={this.state.searchInProgress}
                                                     onClick={(_e) => {
                                                         this.loadCategory(categoryMetaData);
                                                     }}
@@ -191,6 +197,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                         onClick={() => {
                             this.props.onSave(this.state.category);
                         }}
+                        disabled={this.state.searchInProgress}
                         color="primary"
                     >
                         Save
@@ -204,7 +211,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     sx={{ zIndex: 9999 }}
                 >
                     <Alert onClose={() => this.setState({ snackbarOpen: false })} severity="warning" variant="filled">
-                        Can&apos;t search local categories.
+                        Could not load category results. Please try again.
                     </Alert>
                 </Snackbar>
             </Dialog>
@@ -216,7 +223,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
     }
 
     public loadRandomCategory = () => {
-        Logger.debug("CategoryDetails:loadRandomCategory");
+        if (this.state.searchInProgress) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             this.setState({ searchInProgress: true });
@@ -233,7 +240,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false });
+                    this.setState({ searchInProgress: false, snackbarOpen: true });
                 },
             };
 
@@ -251,7 +258,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
     };
 
     public loadCategory = (categoryMetadata: ICategoryMetadata) => {
-        Logger.debug("CategoryDetails:loadCategory");
+        if (this.state.searchInProgress) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             this.setState({ searchInProgress: true });
@@ -271,7 +278,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false });
+                    this.setState({ searchInProgress: false, snackbarOpen: true });
                 },
             };
 
@@ -284,13 +291,17 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
     };
 
     public searchForCategory = () => {
-        Logger.debug("CategoryDetails:searchForCategory");
+        if (this.state.searchInProgress || !this.categorySearchTerm?.trim()) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
             this.setState({ searchInProgress: true });
 
             const context: IApiExecutionContext = {
-                apiName: "/api/CategoryMetadata/Search/" + this.props.roundDescriptor + "/" + this.categorySearchTerm,
+                apiName:
+                    "/api/CategoryMetadata/Search/" +
+                    this.props.roundDescriptor +
+                    "/" +
+                    encodeURIComponent(this.categorySearchTerm),
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategoryMetadata[]) => {
@@ -298,7 +309,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false });
+                    this.setState({ searchInProgress: false, snackbarOpen: true });
                 },
             };
 

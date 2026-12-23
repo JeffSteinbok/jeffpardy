@@ -126,6 +126,10 @@
     width: 100%;
 }
 
+.room-history-roster button {
+    flex-shrink: 0;
+}
+
 .room-history button:not(.MuiTab-root) {
     color: white;
     font-weight: 600;

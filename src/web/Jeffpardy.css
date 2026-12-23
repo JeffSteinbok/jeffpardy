@@ -641,10 +641,12 @@ div.hostStartPage {
     color: white;
     display: flex;
     flex-direction: column;
-    min-height: 100%;
+    height: 100vh;
+    height: 100dvh;
     box-sizing: border-box;
     align-content: center;
     overflow-y: auto;
+    scrollbar-gutter: stable both-edges;
     align-items: center;
     text-align: center;
     position: relative;
@@ -686,11 +688,6 @@ div.hostStartPage > *:not(.backButton) {
     }
 }
 
-div.hostStartPage.hostLobbyFadeIn > *,
-div.gameDataLoaded.hostLobbyFadeIn > * {
-    animation: lobbyFadeIn 0.8s ease-out both;
-}
-
 div.hostStartPage a {
     font-size: 1.5rem;
     color: white;
@@ -726,6 +723,7 @@ div.hostStartPage .joinGame a:last-child {
 }
 
 div.hostStartPage div.lobbyButtons {
+    width: 100%;
     flex-wrap: wrap;
     max-width: 100%;
     display: flex;
@@ -742,48 +740,89 @@ div.hostStartPage div.lobbyButtonGroup {
     gap: 0px;
 }
 
-div.hostStartPage div.lobbyActions {
-    align-items: stretch;
-    gap: 14px;
-    width: min(340px, 88vw);
+div.hostStartPage .lobbyActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 16px;
+    width: min(340px, 100%);
+}
+
+div.hostStartPage .lobbyButtons .lobbyActions {
+    min-height: 112px;
+}
+
+div.hostStartPage .lobbyActions > button,
+div.hostStartPage > button.primaryAction {
+    box-sizing: border-box;
+    width: min(340px, 100%);
+    min-height: 48px;
+    padding: 10px 16px;
+    font-size: 1.125rem;
+    border-color: rgba(255, 255, 255, 0.65);
+}
+
+div.hostStartPage button.primaryAction {
+    background: var(--color-gold);
+    border-color: var(--color-gold);
+    color: #101844;
+    font-size: 1.25rem;
+    font-weight: bold;
+}
+
+div.hostStartPage button.primaryAction:hover {
+    background: #ffe3cd;
+}
+
+div.hostStartPage button.primaryAction:disabled {
+    opacity: 0.7;
+    cursor: wait;
 }
 
 div.hostStartPage .statsOption {
+    /* Keep room options from moving the setup actions when history is slow. */
+    display: grid;
+    grid-template-columns: 214px 320px 188px;
+    justify-content: center;
+    min-height: 40px;
+    gap: 8px;
+    margin: 4px 0;
+    max-width: 100%;
+}
+
+div.hostStartPage button.boardSwitch,
+div.hostStartPage button.redrawBoard {
     display: flex;
     align-items: center;
     justify-content: center;
-    flex-wrap: wrap;
-    gap: 4px 10px;
-    margin-bottom: 6px;
-}
-
-div.hostStartPage button.saveStats {
-    display: inline-flex;
-    align-items: center;
     gap: 8px;
-    font-size: 0.95rem;
+    font-size: 0.9rem;
     min-height: 40px;
-    padding: 6px 12px;
+    padding: 4px 8px;
 }
 
-.saveStats span {
+.boardSwitch .switchState {
     background: var(--color-gold);
     color: #101844;
     border-radius: 20px;
     padding: 3px 10px;
+    min-width: 22px;
     font-weight: bold;
 }
 
-.saveStats[aria-checked="false"] span {
+.boardSwitch[aria-checked="false"] .switchState {
     background: #ddd;
 }
 
 #statsOff {
+    display: block;
     color: var(--color-gold);
-    font-size: 0.9rem;
+    font-size: 0.68rem;
+    line-height: 12px;
 }
 
-div.hostStartPage .saveStats:focus-visible,
+div.hostStartPage .primaryAction:focus-visible,
+div.hostStartPage .statsOption button:focus-visible,
 div.hostStartPage .lobbyActions button:focus-visible {
     outline: 3px solid var(--color-gold);
     outline-offset: 3px;
@@ -846,11 +885,14 @@ div.hostStartPage div.titleContainer {
     margin: 8px 0;
 }
 
-@media (max-width: 600px) {
+/* Leave the top row for Back and the category loading status. */
+@media (max-width: 760px) {
     div.hostStartPage div.titleContainer {
         margin-top: 40px;
     }
+}
 
+@media (max-width: 600px) {
     div.hostStartPage div.hostSecondaryQrRow {
         flex-direction: column;
     }
@@ -872,19 +914,62 @@ div.hostStartPage img.title {
 }
 
 div.hostStartPage div.gameDataLoaded {
-    max-width: 100%;
+    width: min(1080px, 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     flex-grow: 1;
 }
 
+@keyframes showCategoryProgress {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.categoryProgress,
+.categorySpinner {
+    animation: showCategoryProgress 100ms 200ms both;
+}
+
+div.hostStartPage > .categoryProgress[role="status"] {
+    position: fixed;
+    z-index: 3;
+    top: 10px;
+    right: 12px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    border-radius: 20px;
+    padding: 8px 14px;
+    background: #101844;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.categorySpinner {
+    position: absolute;
+    margin-left: 12px;
+    line-height: 1;
+}
+
+div.hostStartPage .gameDataLoaded[aria-busy="true"] > :not(.categoryListContainer) {
+    display: none;
+}
+
 div.hostStartPage div.categoryListContainer {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 32px;
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
-    width: 80%;
-    margin: 8px;
-    padding: 8px;
+    width: 100%;
+    margin: 8px 0;
+    padding: 10px 16px;
     background: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
 }
@@ -995,39 +1080,121 @@ div.hostStartPage div.accessCodeCustomButtons button {
     font-size: 1.1rem;
 }
 
-div.hostStartPage ul.categoryList {
-    columns: 2;
-    column-gap: 50px;
-    list-style: none;
-    font-weight: bold;
+.categoryListContainer .finalRound {
+    grid-column: 1 / -1;
 }
 
-div.hostStartPage ul.categoryList li {
-    list-style: none;
-    padding-left: 0px;
+.categoryListContainer ul {
+    padding: 0;
+    margin: 0;
+}
+
+.categoryListContainer h2,
+.categoryListContainer li {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    gap: 4px;
+    margin: 0;
     text-align: left;
 }
 
-div.hostStartPage ul.categoryList li ul {
-    list-style: none;
-    padding-left: 0px;
-    text-align: left;
-    font-weight: normal;
-}
-
-div.hostStartPage ul.categoryList li a {
-    text-decoration: none;
+.categoryListContainer h2 {
+    color: var(--color-gold);
     font-size: 1rem;
-    margin-right: 3px;
+}
+
+div.hostStartPage .categoryListContainer button {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 1rem;
+    background: transparent;
+    border: none;
+}
+
+div.hostStartPage .categoryListContainer button:hover {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.categoryListContainer li span {
+    height: 1.25em;
+    line-height: 1.25;
+}
+
+.categoryListContainer .categoryTitle {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+}
+
+.categoryListContainer .categoryDate {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    color: #dbe3ff;
+    width: 10ch;
+    text-align: right;
+}
+
+.categoryListContainer[aria-busy="true"] li span {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+}
+
+@media (max-width: 780px) {
+    div.hostStartPage .statsOption {
+        width: min(340px, 100%);
+        grid-template-columns: 100%;
+        min-height: 136px;
+    }
+
+    div.hostStartPage div.categoryListContainer {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 8px;
+    }
+
+    .categoryListContainer h2,
+    .categoryListContainer li,
+    div.hostStartPage .categoryListContainer button {
+        height: 36px;
+    }
+
+    div.hostStartPage .categoryListContainer button {
+        width: 36px;
+    }
+}
+
+@media (max-width: 700px) {
+    div.hostStartPage div.accessCodeContainer,
+    div.hostStartPage div.accessCodePrompt {
+        box-sizing: border-box;
+        width: 100%;
+    }
+
+    div.hostStartPage div.accessCodeInputGroup,
+    div.hostStartPage div.accessCodeCustomButtons {
+        align-items: center;
+        flex-direction: column;
+    }
+
+    div.hostStartPage div.lobbyButtons {
+        flex-direction: column-reverse;
+        align-items: center;
+        width: 100%;
+    }
 }
 
 div.hostStartPage div.playerListBox {
     box-sizing: border-box;
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
-    width: 80%;
-    min-height: clamp(110px, 20vh, 200px);
-    margin: 12px;
+    width: min(100%, max(80%, 440px));
+    height: clamp(150px, 20vh, 240px);
+    flex-shrink: 0;
+    overflow: auto;
+    margin: 12px 0;
     padding: 10px;
     background: rgba(0, 0, 0, 0.15);
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
@@ -1038,8 +1205,10 @@ div.hostStartPage div.playerListBox div.boxTitle {
 }
 
 div.hostStartPage ul.playerList {
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
+    gap: 12px;
+    overflow-wrap: anywhere;
     list-style: none;
     font-weight: bold;
     padding: 0;
@@ -1047,10 +1216,8 @@ div.hostStartPage ul.playerList {
 
 div.hostStartPage ul.playerList li {
     list-style: none;
-    padding-left: 20px;
-    padding-right: 20px;
+    padding: 0;
     text-align: left;
-    display: inline;
 }
 
 div.hostStartPage ul.playerList li ul {
@@ -1066,7 +1233,8 @@ div.hostStartPage ul.playerList li ul li {
 }
 
 div.hostStartPage div.gameCode {
-    font-size: 2rem;
+    font-size: min(7vw, 2rem);
+    white-space: nowrap;
     text-align: center;
     margin: 0;
     padding: 2px 10px;
@@ -3472,8 +3640,30 @@ div#categoryDetails div#viewCategory h2 {
     margin: 0 0 12px 0;
     color: var(--color-gold);
     font-size: 1.2rem;
-    text-transform: uppercase;
+    overflow-wrap: anywhere;
     letter-spacing: 0.05em;
+}
+
+@media (max-width: 800px) {
+    div#categoryDetails {
+        display: block;
+        overflow-y: auto;
+    }
+
+    div#categoryDetails div#viewCategory {
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    div#categoryDetails div#changeCategory .MuiStack-root {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    div#categoryDetails div#changeCategory .MuiStack-root > * {
+        margin: 0;
+    }
 }
 
 div#categoryDetails div#viewCategory ul {

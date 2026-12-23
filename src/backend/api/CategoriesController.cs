@@ -28,11 +28,11 @@ namespace Jeffpardy
 
         [Route("GameData")]
         [HttpGet]
-        public async Task<GameData> GetGameData()
+        public async Task<GameData> GetGameData([FromQuery] bool allowPreviouslyPlayed = false)
         {
             if (_history?.Enabled == true)
             {
-                var excluded = await GetExclusionsAsync();
+                var excluded = await GetExclusionsAsync(allowPreviouslyPlayed);
                 var first = Pick(_cache.JeopardyCategoryList, excluded, 6);
                 var second = Pick(_cache.DoubleJeopardyCategoryList, excluded, 6);
                 var final = Pick(_cache.FinalJeopardyCategoryList, excluded, 1);
@@ -70,7 +70,7 @@ namespace Jeffpardy
         }
 
         [HttpGet("RandomRound/{round:int}")]
-        public async Task<GameRound> GetRandomRound(int round)
+        public async Task<GameRound> GetRandomRound(int round, [FromQuery] bool allowPreviouslyPlayed = false)
         {
             if (round is not (0 or 1))
             {
@@ -82,14 +82,14 @@ namespace Jeffpardy
             if (_history?.Enabled != true)
                 return new GameRound { Id = round, Categories = await GetCategoriesAsync(pool) };
 
-            var selected = Pick(pool, await GetExclusionsAsync(), 6);
+            var selected = Pick(pool, await GetExclusionsAsync(allowPreviouslyPlayed), 6);
             return selected.Count == 6
                 ? new GameRound { Id = round, Categories = await LoadCategoriesAsync(selected) }
                 : NoUnusedCategories<GameRound>();
         }
 
         [Route("RandomCategory/{roundDescriptor}")]
-        public async Task<Category> GetRandomCategory(RoundDescriptor roundDescriptor)
+        public async Task<Category> GetRandomCategory(RoundDescriptor roundDescriptor, [FromQuery] bool allowPreviouslyPlayed = false)
         {
             IReadOnlyList<ManifestCategory> categoryList = null;
             switch (roundDescriptor)
@@ -107,7 +107,7 @@ namespace Jeffpardy
 
             if (_history?.Enabled == true)
             {
-                var selected = Pick(categoryList, await GetExclusionsAsync(), 1);
+                var selected = Pick(categoryList, await GetExclusionsAsync(allowPreviouslyPlayed), 1);
                 return selected.Count == 0 ? NoUnusedCategories<Category>() : await _loader.LoadCategoryAsync(selected[0]);
             }
 
@@ -134,11 +134,12 @@ namespace Jeffpardy
             return category;
         }
 
-        private async Task<HashSet<string>> GetExclusionsAsync()
+        private async Task<HashSet<string>> GetExclusionsAsync(bool allowPreviouslyPlayed)
         {
-            var index = await _history.GetCategoryIndexAsync(HistoryIdentity.MainRoom);
-            var excluded = index.Keys.ToHashSet(StringComparer.Ordinal);
-            excluded.UnionWith(Request.Query["exclude"]);
+            // Always protect the current board, even when the host opts into past games.
+            var excluded = Request.Query["exclude"].ToHashSet(StringComparer.Ordinal);
+            if (!allowPreviouslyPlayed)
+                excluded.UnionWith((await _history.GetCategoryIndexAsync(HistoryIdentity.MainRoom)).Keys);
             return excluded;
         }
 

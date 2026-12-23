@@ -89,9 +89,11 @@ describe("HostLobby", () => {
         expect(container.querySelector(".attribution")).toBeInTheDocument();
     });
 
-    it("pre-caches 4 sound effects on mount", () => {
+    it("warms gameplay images and sounds on lobby entry", () => {
         render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />);
-        expect(MockAudio).toHaveBeenCalledTimes(4);
-        expect(mockLoad).toHaveBeenCalledTimes(4);
+        expect(document.querySelectorAll('link[rel="prefetch"][as="image"]')).toHaveLength(5);
+        expect(MockAudio).toHaveBeenCalledWith("/sounds/times-up.mp3");
+        expect(MockAudio).toHaveBeenCalledTimes(5);
+        expect(mockLoad).toHaveBeenCalledTimes(5);
     });
 });
