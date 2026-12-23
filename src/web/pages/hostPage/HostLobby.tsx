@@ -7,10 +7,8 @@ import { PlayerList } from "../../components/playerList/PlayerList";
 import { TeamDictionary } from "../../Types";
 import * as QRCode from "qrcode.react";
 import { Attribution } from "../../components/attribution/Attribution";
-
+import { playerInvitation } from "../../utilities/PlayerInvitation";
 import { SpecialKey } from "../../utilities/Key";
-
-const testFlightUrl = "https://testflight.apple.com/join/bakcPktu";
 
 export interface IHostLobbyProps {
     teams: TeamDictionary;
@@ -50,7 +48,7 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
 
     public render() {
         Logger.debug("Lobby:render", this.props.teams);
-        const playerUri: string = window.location.origin + "/player#" + this.props.gameCode;
+        const playerUri: string = playerInvitation(this.props.gameCode);
 
         return (
             <div className="hostStartPage">
@@ -61,24 +59,16 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
                     <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
                 </div>
                 <div className="gameCode jeffpardy-label">Game Code: {this.props.gameCode}</div>
-                Give the above game code to the players or give them this direct link:
-                <br />
-                <a target="#" href={playerUri}>
-                    {playerUri}
-                </a>
-                <p />
-                <div style={{ background: "white", padding: "8px", display: "inline-block", borderRadius: "4px" }}>
-                    <QRCode.QRCodeCanvas value={playerUri} size={138} includeMargin={false} />
-                </div>
-                <div className="iosAppCallout">
-                    <strong>Try out the iOS Jeffpardy App for a better buzzer experience.</strong>
-                    <a href={testFlightUrl} target="_blank" rel="noreferrer">
-                        Download Jeffpardy for iOS
+                <section className="joinGame" aria-label="Join this game">
+                    <a target="_blank" rel="noreferrer" href={playerUri}>
+                        <QRCode.QRCodeCanvas value={playerUri} size={164} marginSize={4} aria-hidden="true" />
+                        <strong>Join this game</strong>
                     </a>
-                    <div className="iosAppQrCode">
-                        <QRCode.QRCodeCanvas value={testFlightUrl} size={100} includeMargin={false} />
-                    </div>
-                </div>
+                    <span>Scan to join or tap the link below.</span>
+                    <a href={playerUri} target="_blank" rel="noreferrer">
+                        {playerUri}
+                    </a>
+                </section>
                 <div className="playerListBox">
                     <div className="boxTitle">Teams &amp; Players</div>
                     <i>When all players have joined, click the &ldquo;Start Game&rdquo; button below.</i>

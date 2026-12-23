@@ -36,37 +36,28 @@ describe("HostLobby", () => {
     });
 
     it("renders the game code text", () => {
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="ABC123" onStartGame={vi.fn()} />);
+        const { container } = render(
+            <HostLobby teams={makeTeams()} gameCode="ABC123" onStartGame={vi.fn()} onBack={vi.fn()} />
+        );
         const codeEl = container.querySelector(".gameCode");
         expect(codeEl).toBeInTheDocument();
         expect(codeEl!.textContent).toContain("ABC123");
     });
 
-    it("renders the player URI link with correct href containing the gameCode", () => {
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="XYZ789" onStartGame={vi.fn()} />);
-        const link = container.querySelector("a[target='#']") as HTMLAnchorElement;
-        expect(link).toBeInTheDocument();
-        expect(link.href).toContain("/player#XYZ789");
-    });
-
-    it("promotes the iOS app with a TestFlight link and QR code", () => {
+    it("offers a single join QR with the room code and no host credentials", () => {
         const { getByRole, getAllByTestId } = render(
-            <HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} />
+            <HostLobby teams={makeTeams()} gameCode="XYZ789" onStartGame={vi.fn()} onBack={vi.fn()} />
         );
-
-        expect(getByRole("link", { name: "Download Jeffpardy for iOS" })).toHaveAttribute(
-            "href",
-            "https://testflight.apple.com/join/bakcPktu"
-        );
-        expect(
-            getAllByTestId("qrcode").some(
-                (code) => code.getAttribute("data-value") === "https://testflight.apple.com/join/bakcPktu"
-            )
-        ).toBe(true);
+        const url = window.location.origin + "/Player#XYZ789";
+        expect(getByRole("link", { name: "Join this game" })).toHaveAttribute("href", url);
+        expect(getAllByTestId("qrcode")).toHaveLength(1);
+        expect(getAllByTestId("qrcode")[0]).toHaveAttribute("data-value", url);
     });
 
     it("renders a Start Game button", () => {
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} />);
+        const { container } = render(
+            <HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />
+        );
         const button = container.querySelector("button:not(.backButton)");
         expect(button).toBeInTheDocument();
         expect(button!.textContent).toBe("Start Game");
@@ -74,26 +65,32 @@ describe("HostLobby", () => {
 
     it("clicking Start Game calls onStartGame callback", () => {
         const onStartGame = vi.fn();
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={onStartGame} />);
+        const { container } = render(
+            <HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={onStartGame} onBack={vi.fn()} />
+        );
         const button = container.querySelector("button:not(.backButton)")!;
         fireEvent.click(button);
         expect(onStartGame).toHaveBeenCalledTimes(1);
     });
 
     it("renders PlayerList with teams prop", () => {
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} />);
+        const { container } = render(
+            <HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />
+        );
         const playerListBox = container.querySelector(".playerListBox");
         expect(playerListBox).toBeInTheDocument();
         expect(playerListBox!.querySelector(".playerList")).toBeInTheDocument();
     });
 
     it("renders Attribution component", () => {
-        const { container } = render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} />);
+        const { container } = render(
+            <HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />
+        );
         expect(container.querySelector(".attribution")).toBeInTheDocument();
     });
 
     it("pre-caches 4 sound effects on mount", () => {
-        render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} />);
+        render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />);
         expect(MockAudio).toHaveBeenCalledTimes(4);
         expect(mockLoad).toHaveBeenCalledTimes(4);
     });
