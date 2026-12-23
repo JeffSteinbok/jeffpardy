@@ -272,7 +272,7 @@ public class RoomHistoryTests
         }
     }
 
-    private sealed class AzuriteFactAttribute : FactAttribute
+    internal sealed class AzuriteFactAttribute : FactAttribute
     {
         public AzuriteFactAttribute()
         {

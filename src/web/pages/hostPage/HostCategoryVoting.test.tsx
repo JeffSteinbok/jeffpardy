@@ -80,6 +80,16 @@ it("sends only the prepared six categories and lets the server draw the alternat
     );
 });
 
+it("locks confirmation to the most popular board", async () => {
+    const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [1, 3], winnerSlots: 1, options });
+    const choices = await screen.findAllByRole("radio");
+    expect(choices[0]).toBeDisabled();
+    expect(choices[1]).toBeChecked();
+    fireEvent.click(screen.getByText("Confirm board"));
+    await waitFor(() => expect(onWinners).toHaveBeenCalledOnce());
+    expect(invoke).toHaveBeenCalledWith("ConfirmCategoryPoll", "GAME", 1, "poll", ["1"]);
+});
+
 it.each([
     [0, 0],
     [2, 2],

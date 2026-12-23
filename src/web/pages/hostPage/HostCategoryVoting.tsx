@@ -44,7 +44,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
     const [error, setError] = useState("");
 
     useEffect(() => {
-        if (!controller.roomAuthorized) return;
+        if (!controller.roomAuthorized || !hubConnection) return;
         const begin = () => {
             void hubConnection
                 .invoke("BeginFirstIntermission", gameCode, categoryVotingVersion)
@@ -73,6 +73,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
         try {
             await action();
         } catch (failure) {
+            if (controller.roomAuthorized) await refresh();
             const message = failure instanceof Error ? failure.message : "";
             setError(message.split("HubException: ").at(-1) || "The request failed. Please try again.");
         } finally {
@@ -187,7 +188,10 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                                         )}
                                         <strong>
                                             Board {index + 1}
-                                            {poll.counts && ` · ${poll.counts[index]} votes`}
+                                            {poll.counts &&
+                                                ` · ${poll.counts[index]} ${
+                                                    poll.counts[index] === 1 ? "vote" : "votes"
+                                                }`}
                                         </strong>
                                         <ul>
                                             {option.titles.map((title, slot) => (

@@ -83,11 +83,21 @@ internal sealed class CategoryPoll(int roundId, Category[][] choices, Category[]
     private Category[] Winners() =>
         WinnerIds.SelectMany(id => choices[Array.FindIndex(options, option => option.Id == id)]).ToArray();
 
-    public bool MatchesRound(GameRound round) =>
-        round?.Id == RoundId && WinnerIds != null && round.Categories != null &&
-        round.Categories.All(HasCategoryIdentity) &&
-        round.Categories.Select(HistoryIdentity.CategoryId).SequenceEqual(
-            Winners().Concat(RetainedCategories).Select(HistoryIdentity.CategoryId));
+    public bool MatchesRound(GameRound round)
+    {
+        if (round?.Id != RoundId || WinnerIds == null || round.Categories == null ||
+            !round.Categories.All(HasCategoryIdentity)) return false;
+
+        var expected = Winners().Concat(RetainedCategories).ToArray();
+        if (!round.Categories.Select(HistoryIdentity.CategoryId).SequenceEqual(expected.Select(HistoryIdentity.CategoryId)))
+            return false;
+
+        // Archive IDs alone do not prove that all six winning columns were kept intact.
+        return winnerSlots != 1 || round.Categories.Zip(expected).All(pair =>
+            pair.First.Title == pair.Second.Title &&
+            pair.First.Clues.Select(c => (c.Clue, c.Question))
+                .SequenceEqual(pair.Second.Clues.Select(c => (c.Clue, c.Question))));
+    }
 
     public static bool HasCategoryIdentity(Category category) =>
         category?.Clues != null && category.Clues.All(clue => clue != null);

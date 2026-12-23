@@ -93,6 +93,34 @@ public class GameRoundVotingTests
         Assert.Equal(1, poll.Poll.WinnerSlots);
     }
 
+    [RoomHistoryTests.AzuriteFact]
+    public async Task RoomHistoryStillExcludesPlayedCategoriesWhenSavingIsOff()
+    {
+        var container = new Azure.Storage.Blobs.BlobServiceClient("UseDevelopmentStorage=true")
+            .GetBlobContainerClient("room-vote-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container, createContainer: true);
+        var now = DateTimeOffset.UtcNow;
+        try
+        {
+            await storage.SaveGameAsync("main", new CompletedGame(Guid.NewGuid(), now, [],
+                [new PlayedClue(1, "archive:1/super/0", "Alternative 0", "id", "clue", now, [], [])]));
+            game.EnableHistory(false);
+            game.AuthorizeRoom();
+            await Prepare();
+            game.BeginFirstIntermission("host");
+            // With one played category excluded, only five unused categories remain.
+            await Assert.ThrowsAsync<HubException>(() =>
+                game.OpenRoundPollAsync("host", request, storage, manifest.Object, loader.Object));
+            Assert.Null(game.GetCategoryPoll("host").Poll);
+            await game.StartRoundAsync(new GameRound { Id = 1, Categories = request.Prepared }, "host");
+            Assert.False(game.SaveStats);
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
     [Theory]
     [InlineData(0, "0")]
     [InlineData(2, "1")]
@@ -132,6 +160,10 @@ public class GameRoundVotingTests
         Assert.Equal(result.Winners, (await game.ConfirmCategoryPollAsync("host", poll.Id, [winner])).Winners);
         await Assert.ThrowsAsync<HubException>(() =>
             game.StartRoundAsync(new GameRound { Id = 1, Categories = [.. result.Winners, Category("Extra")] }, "host"));
+        var changed = result.Winners.ToArray();
+        changed[0] = Category("Other", changed[0].ArchiveId);
+        await Assert.ThrowsAsync<HubException>(() =>
+            game.StartRoundAsync(new GameRound { Id = 1, Categories = changed }, "host"));
         await game.StartRoundAsync(new GameRound { Id = 1, Categories = result.Winners }, "host");
         Assert.Null(game.GetCategoryPoll("bob").Poll);
     }

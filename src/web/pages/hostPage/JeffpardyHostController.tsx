@@ -119,7 +119,8 @@ export class JeffpardyHostController {
         if (!registration.ok) throw new Error("Could not register this game with the room.");
         const result = await registration.json();
         // Older servers do not understand the opt-out. Never silently record a skipped game.
-        if (result.id && (result.saveStats ?? true) !== this.saveStats) throw new Error("Could not confirm game stats setting.");
+        if (result.id && (result.saveStats ?? true) !== this.saveStats)
+            throw new Error("Could not confirm game stats setting.");
         this.historyId = result.id;
         this.roomAuthorized = result.roomAuthorized === true;
     }
