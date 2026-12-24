@@ -98,6 +98,9 @@ public class RoomHistoryTests
             await container.DeleteBlobAsync("rooms/main/category-index.json");
 
             var index = await storage.RebuildCategoryIndexAsync(room);
+            var appearances = await storage.GetCategoryGamesAsync(room);
+            Assert.Equal(2, appearances.Length);
+            Assert.All(appearances, game => Assert.Equal("Test category", Assert.Single(game.Titles)));
             var entry = Assert.Single(index);
             Assert.Equal(category, entry.Key);
             Assert.Equal(day.AddDays(1), entry.Value.LastPlayed);
@@ -170,6 +173,7 @@ public class RoomHistoryTests
             Assert.Equal(playedId, clue.CategoryId);
             Assert.Equal(playedId + "/1", clue.ClueId);
             Assert.Equal("Synthetic known clue", clue.Clue);
+            Assert.Equal(200, clue.Points);
             Assert.Equal(day, saved.RecordedPlayDate);
             Assert.Empty(saved.Players);
             Assert.Empty(clue.Buzzes);
@@ -265,6 +269,100 @@ public class RoomHistoryTests
             Assert.True(poll.Poll.AllowHistoryReuse);
             Assert.Equal(4, poll.Poll.Options.Length);
             Assert.Null(games.GetCategoryPoll("GAME", "host", 2).Poll);
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
+    [Fact]
+    public void BrowsingRequiresHostAccessAndOnlyImportAcceptsPut()
+    {
+        var controller = typeof(RoomHistoryController);
+        foreach (var name in new[] { "Summaries", "Detail", "Categories", "History", "Roster" })
+        {
+            var attributes = controller.GetMethod(name)!.GetCustomAttributes(typeof(ServiceFilterAttribute), false);
+            Assert.Equal(typeof(AccessCodeFilter), Assert.IsType<ServiceFilterAttribute>(Assert.Single(attributes)).ServiceType);
+        }
+        Assert.Equal("Import", Assert.Single(controller.GetMethods(), method =>
+            method.IsDefined(typeof(HttpPutAttribute), false)).Name);
+    }
+
+    private sealed class Requests : Azure.Core.Pipeline.HttpPipelineSynchronousPolicy
+    {
+        public List<string> Paths { get; } = [];
+
+        public override void OnSendingRequest(Azure.Core.HttpMessage message)
+        {
+            var request = message.Request;
+            Paths.Add($"{request.Method} {request.Uri.ToUri().AbsolutePath}");
+        }
+    }
+
+    [AzuriteFact]
+    public async Task LegacyListingUsesOnlyContainerRequestsAndBackfillPreservesRecords()
+    {
+        var requests = new Requests();
+        var options = new BlobClientOptions();
+        options.AddPolicy(requests, Azure.Core.HttpPipelinePosition.PerRetry);
+        var container = new BlobServiceClient("UseDevelopmentStorage=true", options)
+            .GetBlobContainerClient("history-list-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container);
+        await container.CreateAsync();
+        try
+        {
+            var (archive, _) = BuildSyntheticImport();
+            var records = Enumerable.Range(0, 32).Select(_ => archive with { Id = Guid.NewGuid() }).ToArray();
+            BlobClient Blob(CompletedGame game) => container.GetBlobClient($"rooms/main/games/{game.Id:N}.json");
+            foreach (var record in records)
+                await Blob(record).UploadAsync(BinaryData.FromObjectAsJson(record), new BlobUploadOptions
+                {
+                    Metadata = new Dictionary<string, string> { ["extra"] = "preserved" }
+                });
+            var original = await Blob(records[0]).DownloadContentAsync();
+            requests.Paths.Clear();
+            var legacy = await storage.GetSummariesAsync("main");
+            Assert.Equal(records.Length, legacy.Count);
+            Assert.All(legacy, g => { Assert.Null(g.CompletedAt); Assert.Null(g.HasRecap); });
+            var path = container.Uri.AbsolutePath;
+            Assert.Equal(new[] { $"GET {path}", $"GET {path}" }, requests.Paths);
+            requests.Paths.Clear();
+            Assert.Equal(records[0].Id, (await storage.GetGameAsync("main", records[0].Id)).Id);
+            Assert.Equal(new[] { $"GET {path}", $"GET {Blob(records[0]).Uri.AbsolutePath}" }, requests.Paths);
+
+            requests.Paths.Clear();
+            var dryRun = await storage.BackfillAsync("main");
+            Assert.Equal(new RoomHistoryStorage.BackfillResult(32, 32, 0, 32), dryRun);
+            Assert.Equal(34, requests.Paths.Count);
+            Assert.All(requests.Paths, request => Assert.StartsWith("GET ", request));
+            Assert.False(await container.GetBlobClient("rooms/main/category-games.json").ExistsAsync());
+            Assert.Equal(original.Value.Details.ETag, (await Blob(records[0]).GetPropertiesAsync()).Value.ETag);
+            Assert.Equal(dryRun, await storage.BackfillAsync("main", apply: true));
+            Assert.Equal(0, (await storage.BackfillAsync("main")).Changes);
+            var migrated = await Blob(records[0]).DownloadContentAsync();
+            Assert.Equal("preserved", migrated.Value.Details.Metadata["extra"]);
+            Assert.Equal(original.Value.Content.ToArray(), migrated.Value.Content.ToArray());
+            requests.Paths.Clear();
+            Assert.All(await storage.GetSummariesAsync("main"), g =>
+            {
+                Assert.Equal(archive.RecordedPlayDate, g.RecordedPlayDate);
+                Assert.Equal(archive.CompletedAt, g.CompletedAt);
+                Assert.False(g.HasRecap);
+            });
+            Assert.Equal(new[] { $"GET {path}", $"GET {path}" }, requests.Paths);
+            requests.Paths.Clear();
+            var categories = await storage.GetCategoryGamesAsync("main");
+            Assert.Equal(records.Length, categories.Length);
+            Assert.All(categories, g => Assert.Equal(new[] { "Played", "Synthetic final" }, g.Titles));
+            Assert.Equal(new[] { $"GET {path}", $"GET {path}/rooms/main/category-games.json" }, requests.Paths);
+            var scored = archive with { Id = Guid.NewGuid(), RecordedPlayDate = null };
+            scored.Clues[0].Rulings.Add(new(null, "Blue", null));
+            await storage.SaveGameAsync("main", scored);
+            var entry = Assert.Single(await storage.GetSummariesAsync("main"), g => g.Id == scored.Id);
+            Assert.True(entry.HasRecap);
+            Assert.Null(entry.RecordedPlayDate);
+            Assert.Equal(scored.CompletedAt, entry.CompletedAt);
         }
         finally
         {

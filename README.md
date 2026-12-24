@@ -185,11 +185,11 @@ StatsStorage__Enabled=true StatsStorage__ConnectionString=UseDevelopmentStorage=
   dotnet run --project src/backend
 ```
 
-Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. Add saved players from **Room history and roster** before sharing the game code. Category and stats storage have separate connection settings.
+Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. The saved-name picker uses the room’s existing roster. Category and stats storage have separate connection settings.
 
-Once the game is saved, select **View Stats** on the host’s Game Over screen to see the finished game’s awards and player results. **Close** returns to Game Over. Select **View Stats** again to reopen the same recap. From **Room history and roster**, choose **View recap** on the **Games** tab. Filter games by date there, or use **Roster** to add or rename saved players.
+Once the game is saved, select **View Stats** on the host’s Game Over screen to see the finished game’s awards and player results. **Close** returns to Game Over. Select **View Stats** again to reopen the same recap. From **Room history and roster**, choose **View recap** on the **Games** tab. Filter games by date, browse category usage by year or view the saved roster.
 
-Expand **Clue results and corrections** below the player results to filter by category or player and review buzzes and rulings. Open **Correct player selection** to change a guest name or assign a saved player. Awards refresh after corrections and always cover the full game.
+Filter **Clue results** by category or player and expand a category to review buzzes and rulings. Awards cover the full game. See [read paths, synthetic previews and required pre-rollout migration](docs/room-history/README.md).
 
 - **Fastest Finger** goes to the shortest recorded winning buzz above zero milliseconds, including any handicap. The answer outcome does not affect this award.
 - **Most Accurate** uses correct answers divided by known individual rulings. Players need at least three judged answers and one correct answer. Unknown and team-only outcomes are excluded.
@@ -203,8 +203,9 @@ The backend uses the Azure Blob SDK with the same layout in both environments:
 | `games/{game-id}.json` | Completed game, played clues, buzzes, rulings and player attribution |
 | `roster.json` | Saved players keyed by stable ID |
 | `category-index.json` | Derived last-played dates, completed-game counts and game IDs |
+| `category-games.json` | Derived game dates and category appearances |
 
-The host can correct player attribution and rulings in a saved game. Hosts may intentionally reuse an archive category from manual search. Random draws require sufficient unused categories and return a conflict when the pool is exhausted.
+Room history and roster are read-only in the app. Hosts may intentionally reuse an archive category from manual search. Random draws require sufficient unused categories and return a conflict when the pool is exhausted.
 
 To exercise the emulator integration tests, leave Azurite running and use:
 

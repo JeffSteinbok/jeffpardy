@@ -650,7 +650,7 @@ namespace Jeffpardy
                         if (!historyClues.TryGetValue(key, out activeHistoryClue))
                         {
                             activeHistoryClue = new PlayedClue(round, categoryId, category.Title, clueId, clue.Clue,
-                                DateTimeOffset.UtcNow, [], []);
+                                DateTimeOffset.UtcNow, [], [], round == 2 ? null : (clueIndex + 1) * 100 * (round + 1));
                             historyClues.Add(key, activeHistoryClue);
                         }
                     }

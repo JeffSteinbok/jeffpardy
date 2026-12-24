@@ -177,7 +177,8 @@ internal static class HistoryImport
             foreach (var index in selection.Clues.Order())
             {
                 clues.Add(new PlayedClue(selection.Round, categoryId, category.Title,
-                    HistoryIdentity.ClueId(identityCategory, index), category.Clues[index].Clue, playedAt, [], []));
+                    HistoryIdentity.ClueId(identityCategory, index), category.Clues[index].Clue, playedAt, [], [],
+                    selection.Round == 2 ? null : (index + 1) * 100 * (selection.Round + 1)));
             }
         }
 

@@ -17,6 +17,8 @@ interface Buzz {
 }
 
 interface PlayedClue {
+    points?: number;
+    clueId?: string;
     categoryId: string;
     category: string;
     round: number;

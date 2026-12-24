@@ -1,30 +1,22 @@
 import * as React from "react";
-import { Dialog, DialogContent, DialogTitle, Tab, Tabs, useMediaQuery } from "@mui/material";
+import { CircularProgress, Dialog, DialogContent, DialogTitle, Tab, Tabs, useMediaQuery } from "@mui/material";
 import "./RoomHistory.css";
-import { JeffpardyHostController } from "./JeffpardyHostController";
-
-import { PlayerSummary, CompletedGame, guestId, RoomPlayer, summarizeGame } from "./postgame";
+import type { JeffpardyHostController } from "./JeffpardyHostController";
+import { PlayerSummary, CompletedGame, RoomPlayer, summarizeGame } from "./postgame";
 import { PostgameAwards } from "./PostgameAwards";
-
 export type { RoomPlayer } from "./postgame";
 
-const gameDay = (game: CompletedGame) =>
+type Played = Pick<CompletedGame, "completedAt" | "recordedPlayDate">;
+type Summary =
+    | (Played & { id: string; hasRecap: boolean })
+    | { id: string; completedAt: null; recordedPlayDate: null; hasRecap: null };
+type CategoryGame = Played & { titles: string[] };
+const gameDay = (game: Played) =>
     new Date(game.recordedPlayDate ? game.recordedPlayDate + "T00:00:00" : game.completedAt);
-
-const gameLabel = (game: CompletedGame) =>
-    gameDay(game).toLocaleDateString(undefined, {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    }) +
-    (game.recordedPlayDate
-        ? ""
-        : " · " +
-          gameDay(game).toLocaleTimeString(undefined, {
-              hour: "numeric",
-              minute: "2-digit",
-          })) +
-    ` · ${game.clues.length} ${game.clues.length === 1 ? "clue" : "clues"}`;
+const dateLabel = new Intl.DateTimeFormat(undefined, { year: "numeric", month: "short", day: "numeric" }).format;
+const timeLabel = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format;
+const gameLabel = (game: Played) =>
+    dateLabel(gameDay(game)) + (game.recordedPlayDate ? "" : " · " + timeLabel(gameDay(game)));
 
 function PlayerResults({ players, narrow }: { players: PlayerSummary[]; narrow: boolean }) {
     const labels = ["Buzzes", "Won", "Correct", "Incorrect", "Unknown"];
@@ -74,19 +66,128 @@ function PlayerResults({ players, narrow }: { players: PlayerSummary[]; narrow: 
     );
 }
 
-function HistoryDisclosure({ summary, children }: { summary: string; children: React.ReactNode }) {
-    const [expanded, setExpanded] = React.useState(false);
+type Clue = CompletedGame["clues"][number];
+function points(clue: Clue) {
+    if (clue.round === 2) return "Final";
+    const prefix = clue.categoryId + "/";
+    const index =
+        clue.categoryId.startsWith("archive:") && clue.clueId?.startsWith(prefix)
+            ? clue.clueId.slice(prefix.length)
+            : "";
+    return clue.points ?? (/^\d+$/.test(index) ? (Number(index) + 1) * 100 * (clue.round + 1) : "—");
+}
+
+const roundNames = ["Jeffpardy", "Super Jeffpardy", "Final Jeffpardy"];
+const categoryKey = (clue: Clue) => clue.round + "/" + clue.categoryId;
+
+function Recap({ game }: { game: CompletedGame }) {
+    const narrow = useMediaQuery("(max-width:600px)");
+    const [player, setPlayer] = React.useState("");
+    const [category, setCategory] = React.useState("");
+    const players = React.useMemo(() => summarizeGame(game), [game]);
+    const results = Array.from(players.values());
+    const slots = players.get(player)?.slots;
+    const names = new Map(game.clues.map((c) => [categoryKey(c), c]));
+    const rounds = new Map<number, Map<string, Clue[]>>();
+    for (const clue of game.clues) {
+        if (category && category !== categoryKey(clue)) continue;
+        if (slots && ![...clue.buzzes, ...clue.rulings].some((a) => a.playerId && slots.includes(a.playerId))) continue;
+        if (!rounds.has(clue.round)) rounds.set(clue.round, new Map());
+        const categories = rounds.get(clue.round)!;
+        if (!categories.has(clue.categoryId)) categories.set(clue.categoryId, []);
+        categories.get(clue.categoryId)!.push(clue);
+    }
+    const name = (id: string | null, team: string) => (id ? game.players[id]?.name ?? team : team);
     return (
-        <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
-            <summary tabIndex={0}>{summary}</summary>
-            {expanded && children}
-        </details>
+        <>
+            <PostgameAwards players={results} />
+            <h3>Player results</h3>
+            <PlayerResults players={results} narrow={narrow} />
+            <h3>Clue results</h3>
+            <div className="room-history-controls">
+                <label className="room-history-field">
+                    Category
+                    <select value={category} onChange={(e) => setCategory(e.target.value)}>
+                        <option value="">All categories</option>
+                        {roundNames.map((label, round) => {
+                            const options = Array.from(names).filter(([, clue]) => clue.round === round);
+                            return (
+                                options.length > 0 && (
+                                    <optgroup key={label} label={label}>
+                                        {options.map(([key, clue]) => (
+                                            <option key={key} value={key}>
+                                                {clue.category}
+                                            </option>
+                                        ))}
+                                    </optgroup>
+                                )
+                            );
+                        })}
+                    </select>
+                </label>
+                <label className="room-history-field">
+                    Player
+                    <select value={player} onChange={(e) => setPlayer(e.target.value)}>
+                        <option value="">All players</option>
+                        {results.map((p) => (
+                            <option key={p.id} value={p.id}>
+                                {p.name}
+                            </option>
+                        ))}
+                    </select>
+                </label>
+            </div>
+            {!rounds.size && (
+                <p role="status">
+                    {game.clues.length ? "No clues match these filters." : "No clues recorded for this game."}
+                </p>
+            )}
+            {Array.from(rounds)
+                .sort(([a], [b]) => a - b)
+                .map(([round, categories]) => (
+                    <section key={round}>
+                        <h3>{roundNames[round] ?? "Other clues"}</h3>
+                        {Array.from(categories, ([id, clues]) => (
+                            <details key={id}>
+                                <summary>{clues[0].category}</summary>
+                                {clues.map((c, i) => (
+                                    <article className="history-clue" key={i}>
+                                        <strong>{points(c)}</strong>
+                                        <div>
+                                            <b>{c.clue}</b>
+                                            {c.buzzes.map((a, j) => (
+                                                <div className="history-attempt" key={j}>
+                                                    {name(a.playerId, a.team)} · {a.milliseconds} ms
+                                                    {a.won && <strong> · Won buzz</strong>}
+                                                </div>
+                                            ))}
+                                            {!c.rulings.length && <div>No ruling recorded</div>}
+                                            {c.rulings.map((r, j) => (
+                                                <div key={j}>
+                                                    {name(r.playerId, r.team)}
+                                                    {r.playerId && r.team && " (" + r.team + ")"} ·{" "}
+                                                    <strong>
+                                                        {r.correct === null
+                                                            ? "Unknown"
+                                                            : r.correct
+                                                            ? "Correct"
+                                                            : "Incorrect"}
+                                                    </strong>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </article>
+                                ))}
+                            </details>
+                        ))}
+                    </section>
+                ))}
+        </>
     );
 }
 
-const sections = { games: "Games", roster: "Roster" };
+const sections = { games: "Games", categories: "Categories", roster: "Roster" };
 type View = keyof typeof sections | "recap";
-
 export function RoomHistory({
     controller,
     gameId,
@@ -96,25 +197,23 @@ export function RoomHistory({
     gameId?: string;
     onEnabled?: () => void;
 }) {
-    const narrow = useMediaQuery("(max-width:600px)");
     const id = React.useId();
-    const [view, setView] = React.useState<View>(gameId ? "recap" : "games");
-    const [editing, setEditing] = React.useState<RoomPlayer | null>(null);
-    const [draftName, setDraftName] = React.useState("");
-    const nameInput = React.useRef<HTMLInputElement>(null);
-    const saving = React.useRef(false);
-    const [notice, setNotice] = React.useState("");
     const [enabled, setEnabled] = React.useState(!!gameId);
     const [open, setOpen] = React.useState(false);
-    const [games, setGames] = React.useState<CompletedGame[]>([]);
-    const [roster, setRoster] = React.useState<RoomPlayer[]>([]);
-    const [selected, setSelected] = React.useState(gameId ?? "");
-    const [playerId, setPlayerId] = React.useState("");
-    const [category, setCategory] = React.useState("");
+    const [view, setView] = React.useState<View>(gameId ? "recap" : "games");
     const [date, setDate] = React.useState("");
-    const [error, setError] = React.useState("");
-    const [loading, setLoading] = React.useState(false);
-
+    const [selected, setSelected] = React.useState(gameId ?? "");
+    const [games, setGames] = React.useState<Summary[]>();
+    const [titles, setTitles] = React.useState<CategoryGame[]>();
+    const [roster, setRoster] = React.useState<RoomPlayer[]>();
+    const [detail, setDetail] = React.useState<CompletedGame | null>();
+    const [lookup, setLookup] = React.useState("");
+    const [error, setError] = React.useState(false);
+    const [retry, setRetry] = React.useState(0);
+    const previousView = React.useRef(view);
+    const selectedButton = React.useRef<HTMLButtonElement>(null);
+    const back = React.useRef<HTMLButtonElement>(null);
+    const close = React.useRef<HTMLButtonElement>(null);
     React.useLayoutEffect(() => {
         // Host.cshtml leaves the desktop board scaled to fit. Use the phone width only while reading history.
         if (!open || document.querySelector('meta[name="viewport"]')) return;
@@ -140,106 +239,74 @@ export function RoomHistory({
                 .catch(() => {});
         }
     }, [gameId, onEnabled]);
-
-    const request = async (path: string, body?: unknown) => {
-        const result = await fetch("/api/RoomHistory/" + path, {
-            headers: { ...controller.getAccessCodeHeaders(), "Content-Type": "application/json" },
-            method: body === undefined ? "GET" : "PUT",
-            body: body === undefined ? undefined : JSON.stringify(body),
-        });
-        if (!result.ok) throw new Error("Room history request failed.");
-        return result.status === 204 ? undefined : result.json();
-    };
-
-    const load = async () => {
-        setLoading(true);
-        setError("");
-        try {
-            const [history, players] = await Promise.all([request("Games"), request("Roster")]);
-            setGames(history);
-            setRoster(players);
-        } catch {
-            setError("Could not load room history.");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const save = async (path: string, body: unknown, onSaved?: () => void) => {
-        if (saving.current) return;
-        saving.current = true;
-        setError("");
-        setNotice("Saving…");
-        try {
-            await request(path, body);
-            onSaved?.();
-            await load();
-            setNotice("Change saved.");
-        } catch {
-            setNotice("");
-            setError("Could not save the change. Please retry.");
-        } finally {
-            saving.current = false;
-        }
-    };
-
-    const matchingGames = games.filter(
-        (entry) => !date || gameDay(entry).toDateString() === new Date(date + "T00:00:00").toDateString()
-    );
-    matchingGames.sort((left, right) => gameDay(right).getTime() - gameDay(left).getTime());
-    const game = games.find((entry) => entry.id === selected);
-    const section = view === "recap" ? "games" : view;
-    const backButton = React.useRef<HTMLButtonElement>(null);
-    const selectedButton = React.useRef<HTMLButtonElement>(null);
-    const filter = React.useRef<HTMLInputElement>(null);
-    const returnToGames = () => {
-        setView("games");
-        setNotice("");
-    };
-    const previousView = React.useRef<View>(view);
     React.useLayoutEffect(() => {
-        if (open && view === "recap") backButton.current?.focus();
-        if (open && view === "games" && previousView.current === "recap")
-            (selectedButton.current ?? filter.current)?.focus();
+        if (!open) return;
+        if (view === "recap") (back.current ?? close.current)?.focus();
+        if (view === "games" && previousView.current === "recap") selectedButton.current?.focus();
         previousView.current = view;
     }, [view, open]);
-    const resetClueFilters = () => {
-        setPlayerId("");
-        setCategory("");
+    const loading = { games, roster, categories: titles, recap: detail }[view] === undefined;
+    React.useEffect(() => {
+        if (!open || (!loading && !lookup)) return;
+        const abort = new AbortController();
+        const path = lookup
+            ? "Games/" + lookup
+            : { games: "Summaries", roster: "Roster", categories: "Categories", recap: "Games/" + selected }[view];
+        void fetch("/api/RoomHistory/" + path, { headers: controller.getAccessCodeHeaders(), signal: abort.signal })
+            .then(async (response) => {
+                if (!response.ok) {
+                    if (response.status === 404 && view === "recap") {
+                        if (!abort.signal.aborted) setDetail(null);
+                        return;
+                    }
+                    throw Error();
+                }
+                const data = await response.json();
+                if (abort.signal.aborted) return;
+                if (lookup) {
+                    if (data.id !== lookup) throw Error();
+                    const hasRecap = data.clues.some((c: Clue) => c.buzzes.length || c.rulings.length);
+                    const { id, completedAt, recordedPlayDate } = data;
+                    setGames((list) =>
+                        list?.map((g) => (g.id === lookup ? { id, completedAt, recordedPlayDate, hasRecap } : g))
+                    );
+                    setDetail(data);
+                    setLookup("");
+                    return;
+                }
+                if (view === "games") setGames(data);
+                if (view === "categories") setTitles(data);
+                if (view === "roster") setRoster(data);
+                if (view === "recap") {
+                    if (data.id !== selected) throw Error();
+                    setDetail(data);
+                }
+            })
+            .catch(() => {
+                if (!abort.signal.aborted) setError(true);
+            });
+        return () => abort.abort();
+    }, [open, view, selected, loading, retry, controller, lookup]);
+    const navigate = (next: View) => {
+        setError(false);
+        setLookup("");
+        setView(next);
     };
-    const players = Object.entries(game?.players ?? {});
-    const playerName = (id: string | null, team: string) => (id ? game?.players[id]?.name ?? team : team);
-    const reportPlayers = React.useMemo(() => summarizeGame(game), [game]);
-    const results = Array.from(reportPlayers.values());
-    const filteredPlayer = reportPlayers.get(playerId);
-    const slots = filteredPlayer?.slots ?? [];
-    const categoryNames = new Map(game?.clues.map((clue) => [clue.categoryId, clue.category]));
-    const visibleClues = (game?.clues ?? [])
-        .map((clue, index) => ({ clue, index }))
-        .filter(
-            ({ clue }) =>
-                (!category || clue.categoryId === category) &&
-                (!filteredPlayer ||
-                    [...clue.buzzes, ...clue.rulings].some((item) => item.playerId && slots.includes(item.playerId)))
-        );
-
-    if (!enabled) return null;
-    return (
+    const recap = view === "recap";
+    return !enabled ? null : (
         <>
             <button
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => {
-                    setGames([]);
-                    setOpen(true);
-                    setNotice("");
-                    setEditing(null);
-                    setDraftName("");
-                    setView(gameId ? "recap" : "games");
+                    setGames(undefined);
+                    setTitles(undefined);
+                    setDetail(undefined);
+                    setRoster(undefined);
                     setDate("");
                     setSelected(gameId ?? "");
-                    resetClueFilters();
-                    void load();
+                    navigate(gameId ? "recap" : "games");
+                    setOpen(true);
                 }}
             >
                 {gameId && (
@@ -259,414 +326,260 @@ export function RoomHistory({
             </button>
             <Dialog
                 className="room-history-modal"
+                fullScreen
+                open={open}
+                onClose={() => setOpen(false)}
                 onKeyDown={(event) => {
                     if (event.key !== "Escape") event.stopPropagation();
                 }}
-                open={open}
-                onClose={() => setOpen(false)}
                 aria-labelledby={id + "-title"}
-                maxWidth="md"
-                fullWidth
-                fullScreen={narrow}
                 PaperProps={{ className: "room-history" }}
             >
-                <DialogTitle id={id + "-title"} className="room-history-title">
-                    <span className="jeffpardy-label">{view === "recap" ? "Game recap" : "Room history"}</span>
-                    <button type="button" autoFocus onClick={() => setOpen(false)}>
-                        Close
-                    </button>
-                </DialogTitle>
-                <Tabs
-                    value={section}
-                    onChange={(_, value) => {
-                        setView(value);
-                        setNotice("");
-                    }}
-                    aria-label="Room history sections"
-                >
-                    {Object.entries(sections).map(([key, label]) => (
-                        <Tab
-                            component="button"
-                            key={key}
-                            value={key}
-                            onClick={key === "games" && view === "recap" ? returnToGames : undefined}
-                            label={label}
-                            id={id + "-" + key + "-tab"}
-                            aria-controls={id + "-" + key}
-                        />
-                    ))}
-                </Tabs>
-                <DialogContent
-                    key={view}
-                    dividers
-                    role="tabpanel"
-                    id={id + "-" + section}
-                    aria-labelledby={id + "-" + section + "-tab"}
-                    tabIndex={0}
-                >
-                    {loading && !notice && <p role="status">Loading room history…</p>}
-                    {error && (
-                        <p role="alert">
-                            {error} <button onClick={() => void load()}>Retry loading</button>
-                        </p>
-                    )}
-                    <div role="status" className="room-history-status">
-                        {notice}
-                    </div>
-                    {view === "roster" && (
-                        <section>
-                            <h3>{editing ? "Rename " + editing.name : "Add a saved player"}</h3>
-                            <form
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    const name = draftName.trim();
-                                    if (!name) return;
-                                    const playerKey = editing?.id ?? crypto.randomUUID();
-                                    void save("Roster/" + playerKey, { id: playerKey, name }, () => {
-                                        setDraftName("");
-                                        setEditing(null);
-                                        nameInput.current?.focus();
-                                    });
-                                }}
-                            >
-                                <label className="room-history-field">
-                                    Player name
-                                    <input
-                                        ref={nameInput}
-                                        value={draftName}
-                                        onChange={(event) => setDraftName(event.target.value)}
-                                        required
-                                        maxLength={80}
-                                    />
-                                </label>
-                                <button type="submit" disabled={!draftName.trim()}>
-                                    {editing ? "Save name" : "Add to roster"}
-                                </button>
-                                {editing && (
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setEditing(null);
-                                            setDraftName("");
-                                            nameInput.current?.focus();
-                                        }}
-                                    >
-                                        Cancel
-                                    </button>
-                                )}
-                            </form>
-                            <h3>Roster ({roster.length})</h3>
-                            {!roster.length && !loading && !error && <p>No saved players yet.</p>}
-                            <ul className="room-history-roster">
-                                {roster.map((player) => (
-                                    <li key={player.id}>
-                                        <span>{player.name}</span>
-                                        <button
-                                            type="button"
-                                            aria-label={"Rename " + player.name}
-                                            onClick={() => {
-                                                setEditing(player);
-                                                setDraftName(player.name);
-                                                nameInput.current?.focus();
-                                            }}
-                                        >
-                                            Rename
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-                    {view === "games" && (
-                        <section>
-                            <div className="room-history-controls">
-                                <label className="room-history-field">
-                                    Filter by date
-                                    <input
-                                        ref={filter}
-                                        type="date"
-                                        value={date}
-                                        onChange={(event) => setDate(event.target.value)}
-                                    />
-                                </label>
-                                {date && <button onClick={() => setDate("")}>Clear date</button>}
-                            </div>
-                            <h3>Completed games</h3>
-                            {!matchingGames.length && !loading && !error && (
-                                <p>{date ? "No completed games on this date." : "No completed games saved yet."}</p>
-                            )}
-                            <ul className="room-history-games">
-                                {matchingGames.map((entry) => (
-                                    <li key={entry.id}>
-                                        <button
-                                            ref={entry.id === selected ? selectedButton : undefined}
-                                            onClick={() => {
-                                                setSelected(entry.id);
-                                                resetClueFilters();
-                                                setView("recap");
-                                            }}
-                                        >
-                                            {gameLabel(entry)} <span>View recap ›</span>
-                                        </button>
-                                    </li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-                    {view === "recap" && (
-                        <button ref={backButton} onClick={returnToGames}>
+                <DialogTitle className="room-history-title">
+                    {recap && !gameId && (
+                        <button ref={back} onClick={() => navigate("games")}>
                             ← Back to games
                         </button>
                     )}
-                    {view === "recap" && !game && !loading && !error && (
-                        <p>
-                            Stats for this game are not available yet.{" "}
-                            <button onClick={() => void load()}>Refresh</button>
-                        </p>
-                    )}
-                    {view === "recap" && game && (
-                        <div key={game.id}>
-                            <p className="history-date">{gameLabel(game)}</p>
-                            {!error && <PostgameAwards players={results} />}
-                            <h3>Player results</h3>
-                            <PlayerResults players={results} narrow={narrow} />
-                            <HistoryDisclosure summary="Clue results and corrections">
-                                <div className="room-history-controls">
-                                    <div className="room-history-field">
-                                        <label htmlFor={id + "-category"}>Category</label>
-                                        <select
-                                            id={id + "-category"}
-                                            value={category}
-                                            onChange={(event) => setCategory(event.target.value)}
-                                        >
-                                            <option value="">All categories</option>
-                                            {Array.from(categoryNames, ([id, name]) => (
-                                                <option key={id} value={id}>
-                                                    {name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="room-history-field">
-                                        <label htmlFor={id + "-player"}>Player</label>
-                                        <select
-                                            id={id + "-player"}
-                                            value={filteredPlayer ? playerId : ""}
-                                            onChange={(event) => setPlayerId(event.target.value)}
-                                        >
-                                            <option value="">All players</option>
-                                            {Array.from(reportPlayers, ([id, player]) => (
-                                                <option key={id} value={id}>
-                                                    {player.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-                                {visibleClues.length === 0 && (
-                                    <p>
-                                        {game.clues.length
-                                            ? "No clues match these filters."
-                                            : "No clues recorded for this game."}
-                                    </p>
-                                )}
-                                <ul className="room-history-categories">
-                                    {Array.from(categoryNames, ([id, name]) => {
-                                        const clues = visibleClues.filter(({ clue }) => clue.categoryId === id);
-                                        if (!clues.length) return null;
-                                        const rulings = clues
-                                            .flatMap(({ clue }) => clue.rulings)
-                                            .filter(
-                                                (ruling) =>
-                                                    !filteredPlayer ||
-                                                    (ruling.playerId && slots.includes(ruling.playerId))
-                                            );
-                                        return (
-                                            <li key={id}>
-                                                {name} · {clues.length} played ·{" "}
-                                                {rulings.filter((r) => r.correct === true).length} correct ·{" "}
-                                                {rulings.filter((r) => r.correct === false).length} incorrect ·{" "}
-                                                {rulings.filter((r) => r.correct === null).length} unknown
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                                {visibleClues.map(({ clue, index }) => {
-                                    return (
-                                        <HistoryDisclosure
-                                            key={index}
-                                            summary={`Round ${clue.round + 1} · ${clue.category} · ${clue.clue}`}
-                                        >
-                                            <p>
-                                                Played{" "}
-                                                {game.recordedPlayDate ?? new Date(clue.playedAt).toLocaleString()}
-                                            </p>
-                                            <ul>
-                                                {clue.buzzes.map((buzz, slot) => (
-                                                    <li key={slot}>
-                                                        {playerName(buzz.playerId, buzz.team)} buzzed in{" "}
-                                                        {buzz.milliseconds} ms
-                                                        {buzz.won && " and won"}
-                                                        <form
-                                                            key={buzz.playerId + String(buzz.won)}
-                                                            onSubmit={(event) => {
-                                                                event.preventDefault();
-                                                                const data = new FormData(event.currentTarget);
-                                                                void save(
-                                                                    "Games/" +
-                                                                        game.id +
-                                                                        "/Clues/" +
-                                                                        index +
-                                                                        "/Buzzes/" +
-                                                                        slot,
-                                                                    {
-                                                                        playerId: data.get("player"),
-                                                                        won: data.has("won"),
-                                                                    }
-                                                                );
-                                                            }}
-                                                        >
-                                                            <select
-                                                                aria-label="Buzz attribution"
-                                                                name="player"
-                                                                defaultValue={buzz.playerId}
-                                                            >
-                                                                {players.map(([id, player]) => (
-                                                                    <option key={id} value={id}>
-                                                                        {player.name}
-                                                                    </option>
-                                                                ))}
-                                                            </select>{" "}
-                                                            <label>
-                                                                <input
-                                                                    type="checkbox"
-                                                                    name="won"
-                                                                    defaultChecked={buzz.won}
-                                                                />{" "}
-                                                                Won buzz
-                                                            </label>{" "}
-                                                            <button type="submit">Save buzz</button>
-                                                        </form>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                            {clue.rulings.length === 0 && <p>No ruling recorded.</p>}
-                                            {[...clue.rulings, { playerId: null, team: "", correct: null }].map(
-                                                (ruling) => (
-                                                    <form
-                                                        key={ruling.team}
-                                                        onSubmit={(event) => {
-                                                            event.preventDefault();
-                                                            const data = new FormData(event.currentTarget);
-                                                            const team = (
-                                                                ruling.team || String(data.get("team"))
-                                                            ).trim();
-                                                            if (!team) return;
-                                                            const outcome = data.get("outcome");
-                                                            void save(
-                                                                "Games/" + game.id + "/Clues/" + index + "/Rulings",
-                                                                {
-                                                                    team,
-                                                                    playerId: data.get("player") || null,
-                                                                    correct:
-                                                                        outcome === "unknown"
-                                                                            ? null
-                                                                            : outcome === "correct",
-                                                                }
-                                                            );
-                                                        }}
-                                                    >
-                                                        {ruling.team ? (
-                                                            <strong>{ruling.team}</strong>
-                                                        ) : (
-                                                            <input
-                                                                required
-                                                                name="team"
-                                                                maxLength={80}
-                                                                aria-label="Team for new ruling"
-                                                                placeholder="Team name"
-                                                            />
-                                                        )}{" "}
-                                                        <select
-                                                            aria-label="Answer attribution"
-                                                            name="player"
-                                                            defaultValue={ruling.playerId ?? ""}
-                                                        >
-                                                            <option value="">Team</option>
-                                                            {players.map(([id, player]) => (
-                                                                <option key={id} value={id}>
-                                                                    {player.name}
-                                                                </option>
-                                                            ))}
-                                                        </select>{" "}
-                                                        <select
-                                                            aria-label="Outcome"
-                                                            name="outcome"
-                                                            defaultValue={
-                                                                ruling.correct === null
-                                                                    ? "unknown"
-                                                                    : ruling.correct
-                                                                    ? "correct"
-                                                                    : "incorrect"
-                                                            }
-                                                        >
-                                                            <option value="unknown">Unknown</option>
-                                                            <option value="correct">Correct</option>
-                                                            <option value="incorrect">Incorrect</option>
-                                                        </select>
-                                                        <button type="submit">
-                                                            {ruling.team ? "Save ruling" : "Add ruling"}
-                                                        </button>
-                                                    </form>
-                                                )
-                                            )}
-                                        </HistoryDisclosure>
-                                    );
-                                })}
-                            </HistoryDisclosure>
-                            {players.length > 0 && (
-                                <HistoryDisclosure summary="Correct player selection">
-                                    {players.map(([slot, player]) => (
-                                        <form
-                                            key={slot + player.id + player.name}
-                                            onSubmit={(event) => {
-                                                event.preventDefault();
-                                                const data = new FormData(event.currentTarget);
-                                                void save("Games/" + game.id + "/Players/" + encodeURIComponent(slot), {
-                                                    id: data.get("rosterId") || guestId,
-                                                    name: data.get("name"),
-                                                });
-                                            }}
-                                        >
-                                            <label>
-                                                {player.name}{" "}
-                                                <select
-                                                    name="rosterId"
-                                                    defaultValue={player.id === guestId ? "" : player.id}
-                                                >
-                                                    <option value="">Guest</option>
-                                                    {roster.map((entry) => (
-                                                        <option key={entry.id} value={entry.id}>
-                                                            {entry.name}
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </label>
-                                            <input
-                                                name="name"
-                                                aria-label="Guest name"
-                                                defaultValue={player.name}
-                                                maxLength={80}
-                                            />
-                                            <button type="submit">Save selection</button>
-                                        </form>
-                                    ))}
-                                </HistoryDisclosure>
-                            )}
-                        </div>
-                    )}
+                    <span id={id + "-title"} className="jeffpardy-label">
+                        {recap ? "Game recap" : "Room history"}
+                    </span>
+                    <button ref={close} autoFocus onClick={() => setOpen(false)}>
+                        Close
+                    </button>
+                </DialogTitle>
+                {!recap && (
+                    <Tabs value={view} onChange={(_, next) => navigate(next)} aria-label="Room history sections">
+                        {Object.entries(sections).map(([key, label]) => (
+                            <Tab
+                                component="button"
+                                key={key}
+                                value={key}
+                                label={label}
+                                id={id + key + "-tab"}
+                                aria-controls={id + key}
+                            />
+                        ))}
+                    </Tabs>
+                )}
+                <DialogContent
+                    key={view}
+                    dividers
+                    tabIndex={0}
+                    role={recap ? "region" : "tabpanel"}
+                    id={id + view}
+                    aria-labelledby={recap ? id + "-title" : id + view + "-tab"}
+                >
+                    <div className="history-body">
+                        {error ? (
+                            <p role="alert">
+                                Could not load{" "}
+                                {lookup ? "legacy game" : recap ? "game recap" : sections[view].toLowerCase()}.{" "}
+                                <button
+                                    onClick={() => {
+                                        setError(false);
+                                        setRetry((n) => n + 1);
+                                    }}
+                                >
+                                    Retry
+                                </button>
+                                {lookup && <button onClick={() => navigate("games")}>Back to games</button>}
+                            </p>
+                        ) : loading ? (
+                            <p className="history-loading" role="status">
+                                <CircularProgress size={24} color="inherit" aria-hidden="true" />
+                                Loading {recap ? "game recap" : sections[view].toLowerCase()}…
+                            </p>
+                        ) : recap ? (
+                            detail ? (
+                                <Recap game={detail} />
+                            ) : (
+                                <p role="status">
+                                    Stats for this game are not available yet.{" "}
+                                    <button onClick={() => setDetail(undefined)}>Refresh</button>
+                                </p>
+                            )
+                        ) : view === "games" ? (
+                            <Games
+                                lookup={lookup}
+                                resolve={(key) => {
+                                    setError(false);
+                                    setLookup(key);
+                                }}
+                                games={games!}
+                                date={date}
+                                setDate={setDate}
+                                selected={selected}
+                                selectedButton={selectedButton}
+                                select={(key) => {
+                                    if (detail?.id !== key) setDetail(undefined);
+                                    setSelected(key);
+                                    navigate("recap");
+                                }}
+                            />
+                        ) : view === "categories" ? (
+                            <Categories games={titles!} />
+                        ) : roster?.length ? (
+                            <ul className="room-history-roster">
+                                {roster.map((p) => (
+                                    <li key={p.id}>{p.name}</li>
+                                ))}
+                            </ul>
+                        ) : (
+                            <p role="status">No saved players yet.</p>
+                        )}
+                    </div>
                 </DialogContent>
             </Dialog>
+        </>
+    );
+}
+
+function Games({
+    games,
+    date,
+    setDate,
+    selected,
+    selectedButton,
+    select,
+    lookup,
+    resolve,
+}: {
+    lookup: string;
+    resolve: (key: string) => void;
+    games: Summary[];
+    date: string;
+    setDate: (value: string) => void;
+    selected: string;
+    selectedButton: React.Ref<HTMLButtonElement>;
+    select: (key: string) => void;
+}) {
+    const resolved = React.useRef<HTMLLIElement>(null);
+    const pending = React.useRef("");
+    React.useLayoutEffect(() => {
+        if (lookup) pending.current = lookup;
+        else if (pending.current) {
+            resolved.current?.focus();
+            pending.current = "";
+        }
+    }, [lookup]);
+    const legacy = games.filter((g) => g.hasRecap === null);
+    const filterDay = date && new Date(date + "T00:00:00").toDateString();
+    const matching = games
+        .filter((g) => g.completedAt && (!filterDay || gameDay(g).toDateString() === filterDay))
+        .sort((a, b) => +gameDay(b) - +gameDay(a));
+    return (
+        <>
+            <div className="room-history-controls">
+                <label className="room-history-field">
+                    Filter by date
+                    <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+                </label>
+                {date && <button onClick={() => setDate("")}>Clear date</button>}
+            </div>
+            <h3>Completed games</h3>
+            {!matching.length && (!legacy.length || date) && (
+                <p role="status">{date ? "No completed games on this date." : "No completed games saved yet."}</p>
+            )}
+            <ul className="room-history-games">
+                {matching.map((g) => (
+                    <li key={g.id} tabIndex={-1} ref={pending.current === g.id ? resolved : undefined}>
+                        {g.hasRecap ? (
+                            <button ref={selected === g.id ? selectedButton : undefined} onClick={() => select(g.id)}>
+                                {gameLabel(g)} <span>View recap ›</span>
+                            </button>
+                        ) : (
+                            <div>
+                                {gameLabel(g)} <span>History only</span>
+                            </div>
+                        )}
+                    </li>
+                ))}
+            </ul>
+            {legacy.length > 0 && (
+                <>
+                    <h3>Legacy games</h3>
+                    <p>
+                        Dates and results are missing from the listing. Look up one game to check its recorded date and
+                        recap availability.
+                    </p>
+                    {lookup && (
+                        <p role="status">
+                            <CircularProgress size={20} color="inherit" aria-hidden="true" /> Looking up game…
+                        </p>
+                    )}
+                    <ul className="room-history-roster">
+                        {legacy.map((g) => (
+                            <li key={g.id}>
+                                Undated game · {g.id.slice(0, 8)}{" "}
+                                <button disabled={!!lookup} onClick={() => resolve(g.id)}>
+                                    Look up game
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
+        </>
+    );
+}
+
+function Categories({ games }: { games: CategoryGame[] }) {
+    const [year, setYear] = React.useState("");
+    const years = new Set<number>();
+    const entries = new Map<string, { name: string; count: number; games: number; last: Date }>();
+    for (const game of games) {
+        const day = gameDay(game);
+        const playedYear = day.getFullYear();
+        years.add(playedYear);
+        if (year && String(playedYear) !== year) continue;
+        const seen = new Set<string>();
+        for (const title of game.titles) {
+            const name = title?.trim().replace(/\s+/g, " ") || "Untitled category";
+            const key = name.toLowerCase();
+            const entry = entries.get(key) ?? { name, count: 0, games: 0, last: day };
+            entry.count++;
+            if (!seen.has(key)) entry.games++;
+            seen.add(key);
+            if (day > entry.last) {
+                entry.last = day;
+                entry.name = name;
+            }
+            entries.set(key, entry);
+        }
+    }
+    const ranked = Array.from(entries.values()).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    return (
+        <>
+            <div className="room-history-controls">
+                <label className="room-history-field">
+                    Year played
+                    <select value={year} onChange={(e) => setYear(e.target.value)}>
+                        <option value="">All years</option>
+                        {Array.from(years)
+                            .sort((a, b) => b - a)
+                            .map((y) => (
+                                <option key={y}>{y}</option>
+                            ))}
+                    </select>
+                </label>
+            </div>
+            <h3>Most used categories</h3>
+            {!ranked.length ? (
+                <p role="status">No categories played yet.</p>
+            ) : (
+                <ol className="room-history-categories">
+                    {ranked.map((entry) => (
+                        <li key={entry.name}>
+                            <strong>{entry.name}</strong>
+                            <div>
+                                {entry.count} {entry.count === 1 ? "appearance" : "appearances"} · {entry.games}{" "}
+                                {entry.games === 1 ? "game" : "games"} · Last played {dateLabel(entry.last)}
+                            </div>
+                        </li>
+                    ))}
+                </ol>
+            )}
         </>
     );
 }

@@ -82,107 +82,164 @@ it("recomputes from corrected buzz and ruling values without carrying over earli
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("uses the selected game, ignores report filters and refreshes both awards after a correction", async () => {
-    const game = {
-        id: "selected",
-        completedAt: "2026-01-01",
-        players: { ...players },
-        clues: [clue("a", true, 150), clue("b", true), clue("a", false)],
-    };
-    const other = { ...game, id: "older", clues: [] };
-    const fetchMock = vi.fn(async (path: string, options: RequestInit) => {
-        if (options.method === "PUT") {
-            game.players.a = JSON.parse(String(options.body));
-            return new Response(null, { status: 204 });
-        }
-        return Response.json(path.endsWith("Games") ? [other, game] : []);
-    });
+const controller = { getAccessCodeHeaders: () => ({ "X-Access-Code": "test" }) } as unknown as JeffpardyHostController;
+const selected = {
+    id: "selected",
+    completedAt: "2026-01-01",
+    players,
+    clues: [
+        { ...clue("a", true, 150), points: 300 },
+        {
+            ...clue("b", true),
+            points: 100,
+            buzzes: [...clue("c", false, 160, false).buzzes, ...clue("b", true, 240).buzzes],
+        },
+        { ...clue("a", false), points: 200 },
+        { ...clue("c", null), categoryId: "archive:1/a/3", clueId: "archive:1/a/3/2", category: "Art", round: 1 },
+        { ...clue(null, null), category: "Final topic", round: 2, rulings: [] },
+    ],
+};
+function expectReadOnly() {
+    expect(screen.queryByRole("button", { name: /edit|save|add|rename|correct|delete/i })).toBeNull();
+    expect(document.querySelector("form")).toBeNull();
+}
+
+it("opens only the selected Game Over recap and preserves attempts, order and awards when filtering", async () => {
+    const fetchMock = vi.fn(async () => Response.json(selected));
     vi.stubGlobal("fetch", fetchMock);
-    const controller = { getAccessCodeHeaders: () => ({}) } as JeffpardyHostController;
     render(<RoomHistory controller={controller} gameId="selected" />);
     expect(fetchMock).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("View Stats"));
-    const region = () => within(screen.getByRole("region", { name: "Game awards" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading game recap");
     await screen.findByText("150 ms");
-    expect(region().getByText("66.7% · 2/3 correct")).toBeVisible();
-    expect(screen.queryByLabelText("Player name")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Category")).not.toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Player results" })).toBeVisible();
-    fireEvent.click(screen.getByText("Clue results and corrections"));
-    fireEvent.change(await screen.findByLabelText(/^Player$/), { target: { value: "guest:c" } });
-    expect(region().getAllByText("Rae")).toHaveLength(2);
-    fireEvent.click(screen.getByText("Correct player selection"));
-    fireEvent.change((await screen.findAllByLabelText("Rae"))[0], { target: { value: "" } });
-    fireEvent.change(screen.getAllByLabelText("Guest name")[0], { target: { value: "Jo" } });
-    fireEvent.click(screen.getAllByText("Save selection")[0]);
-    await screen.findByText("No qualifying players");
-    expect(region().getByText("Jo")).toBeVisible();
-    fireEvent.click(screen.getByRole("tab", { name: "Games" }));
-    fireEvent.click(screen.getByRole("button", { name: /0 clues/ }));
-    expect(region().getAllByText("No qualifying players")).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+        "/api/RoomHistory/Games/selected",
+        expect.objectContaining({ headers: controller.getAccessCodeHeaders() })
+    );
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByText(/Back to games|2026|\d+ clues/)).toBeNull();
+    for (const label of ["Jeffpardy", "Super Jeffpardy", "Final Jeffpardy"]) {
+        expect(screen.getByRole("heading", { name: label })).toBeVisible();
+        expect(screen.getByRole("group", { name: label })).toBeInTheDocument();
+    }
+    const summaries = document.querySelectorAll("summary");
+    expect(summaries).toHaveLength(3);
+    summaries.forEach((summary) => fireEvent.click(summary));
+    expect(Array.from(document.querySelectorAll(".history-clue > strong"), (e) => e.textContent)).toEqual([
+        "300",
+        "100",
+        "200",
+        "600",
+        "Final",
+    ]);
+    expect(screen.getByText("No ruling recorded")).toBeVisible();
+    expect(screen.getByText(/Sam · 160 ms/)).toBeVisible();
+    expect(screen.getByText(/Rae · 240 ms/)).toHaveTextContent("Won buzz");
+    expectReadOnly();
+    fireEvent.change(screen.getByLabelText("Player"), { target: { value: "guest:c" } });
+    expect(within(screen.getByRole("region", { name: "Game awards" })).getByText("66.7% · 2/3 correct")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "2/one" } });
+    expect(screen.getByText("No clues match these filters.")).toBeVisible();
 });
 
-it("opens the game browser from room history and keeps roster editing separate", async () => {
-    const game = {
-        id: "archived",
-        recordedPlayDate: "2026-06-10",
-        completedAt: "2026-07-19",
-        players,
-        clues: [clue("a", null, 210)],
-    };
-    const fetchMock = vi.fn(async (path: string, options?: RequestInit) => {
-        if (options?.method === "PUT") return new Response(null, { status: 204 });
-        if (path.endsWith("Enabled")) return Response.json({ enabled: true });
-        return Response.json(path.endsWith("Games") ? [game] : [players.a]);
+it("browses listing metadata, recaps, categories and roster independently without writes", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
+        expect(init?.method ?? "GET").toBe("GET");
+        const key = path.split("RoomHistory/")[1];
+        calls.push(key);
+        const data: Record<string, unknown> = {
+            Enabled: { enabled: true },
+            Summaries: [
+                { id: "selected", completedAt: "2026-07-19", recordedPlayDate: "2026-06-10", hasRecap: true },
+                { id: "import", completedAt: "2026-06-11", hasRecap: false },
+            ],
+            "Games/selected": selected,
+            Roster: [players.a],
+            Categories: [
+                {
+                    completedAt: "2026-07-19",
+                    recordedPlayDate: "2024-01-01",
+                    titles: [" Space   Travel ", "space travel", "Art"],
+                },
+                { completedAt: "2026-02-10", titles: ["Space Travel"] },
+            ],
+        };
+        return Response.json(data[key]);
     });
-    vi.stubGlobal("fetch", fetchMock);
-    render(<RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} />);
+    render(<RoomHistory controller={controller} />);
     fireEvent.click(await screen.findByText("Room history and roster"));
-    expect(screen.getByRole("tab", { name: "Games" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading games");
     await screen.findByText("View recap ›");
+    expect(calls).toEqual(["Enabled", "Summaries"]);
+    expect(screen.getByText("History only").closest("button")).toBeNull();
+    expect(screen.queryByText(/clues/i)).toBeNull();
     fireEvent.change(screen.getByLabelText("Filter by date"), { target: { value: "2026-07-19" } });
     expect(screen.getByText("No completed games on this date.")).toBeVisible();
-    fireEvent.click(screen.getByText("Clear date"));
+    fireEvent.change(screen.getByLabelText("Filter by date"), { target: { value: "2026-06-10" } });
     fireEvent.click(screen.getByText("View recap ›"));
-    expect(screen.getByText("210 ms")).toBeVisible();
-    expect(screen.queryByRole("tab", { name: "Recap" })).toBeNull();
     const back = screen.getByRole("button", { name: /Back to games/ });
     expect(back).toHaveFocus();
+    expect(screen.queryByRole("tab")).toBeNull();
+    await screen.findByText("150 ms");
+    expectReadOnly();
     fireEvent.click(back);
     expect(screen.getByText("View recap ›").closest("button")).toHaveFocus();
+    expect(screen.getByLabelText("Filter by date")).toHaveValue("2026-06-10");
+    fireEvent.click(screen.getByRole("tab", { name: "Categories" }));
+    await screen.findByText(/3 appearances · 2 games · Last played/);
+    expect(screen.getByText("Space Travel")).toBeVisible();
+    fireEvent.change(screen.getByLabelText("Year played"), { target: { value: "2024" } });
+    expect(screen.getByText(/2 appearances · 1 game · Last played/)).toHaveTextContent("2024");
     fireEvent.click(screen.getByRole("tab", { name: "Roster" }));
-    expect(screen.queryByText("210 ms")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Rename Rae" }));
-    fireEvent.change(screen.getByLabelText("Player name"), { target: { value: "Ray" } });
-    fireEvent.click(screen.getByText("Save name"));
-    await screen.findByText("Change saved.");
-    expect(fetchMock).toHaveBeenCalledWith(
-        "/api/RoomHistory/Roster/roster",
-        expect.objectContaining({ method: "PUT", body: JSON.stringify({ id: "roster", name: "Ray" }) })
-    );
+    await screen.findByText("Rae");
+    expectReadOnly();
+    expect(calls).toEqual(["Enabled", "Summaries", "Games/selected", "Categories", "Roster"]);
 });
 
-it("never substitutes another game for a missing postgame record, including on reopen", async () => {
-    const game = { id: "other", completedAt: "2026-07-19", players, clues: [clue("a", true, 123)] };
-    vi.stubGlobal("fetch", async (path: string) => Response.json(path.endsWith("Games") ? [game] : []));
-    render(
-        <RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="missing" />
+it("requires explicit lookup before classifying an undated legacy game", async () => {
+    const fetchMock = vi.fn(async (path: string) =>
+        Response.json(
+            path.endsWith("Enabled")
+                ? { enabled: true }
+                : path.endsWith("Summaries")
+                ? [{ id: "legacy", hasRecap: null, completedAt: null }]
+                : { ...selected, id: "legacy", players: {}, clues: [] }
+        )
     );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomHistory controller={controller} />);
+    fireEvent.click(await screen.findByText("Room history and roster"));
+    const lookup = await screen.findByText("Look up game");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/View recap/)).toBeNull();
+    fireEvent.click(lookup);
+    await screen.findByText("History only");
+    expect(screen.queryByText(/View recap/)).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+});
+
+it("retries a failed request and never substitutes a different game on reopen", async () => {
+    const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockResolvedValueOnce(new Response(null, { status: 404 }))
+        .mockResolvedValueOnce(Response.json(selected));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomHistory controller={controller} gameId="missing" />);
     const launch = screen.getByText("View Stats");
     fireEvent.click(launch);
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByText("Retry"));
     await screen.findByText("Refresh");
-    expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Games" }));
-    fireEvent.click(screen.getByText("View recap ›"));
-    expect(screen.getByText("123 ms")).toBeVisible();
     fireEvent.click(screen.getByText("Close"));
     fireEvent.click(launch);
-    await screen.findByText("Refresh");
-    expect(screen.queryByText("123 ms")).not.toBeInTheDocument();
+    await screen.findByRole("alert");
+    expect(screen.queryByText("150 ms")).toBeNull();
 });
-
 it("uses device width only while the dialog is open and respects an existing viewport", async () => {
-    vi.stubGlobal("fetch", async () => Response.json([]));
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
     render(<RoomHistory controller={{ getAccessCodeHeaders: () => ({}) } as JeffpardyHostController} gameId="demo" />);
     const launcher = screen.getByText("View Stats");
     const viewport = () => document.querySelector('meta[name="viewport"]');

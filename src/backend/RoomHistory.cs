@@ -12,7 +12,7 @@ public record PlayedBuzz(string PlayerId, string Team, int Milliseconds, bool Wo
 public record AnswerRuling(string PlayerId, string Team, bool? Correct);
 public record PlayedClue(
     int Round, string CategoryId, string Category, string ClueId, string Clue, DateTimeOffset PlayedAt,
-    List<PlayedBuzz> Buzzes, List<AnswerRuling> Rulings);
+    List<PlayedBuzz> Buzzes, List<AnswerRuling> Rulings, int? Points = null);
 public record CompletedGame(
     Guid Id, DateTimeOffset CompletedAt, Dictionary<string, RoomPlayer> Players, List<PlayedClue> Clues,
     DateOnly? RecordedPlayDate = null)
@@ -24,6 +24,9 @@ public record CompletedGame(
     private static (int, string, string, string, string, DateTimeOffset) PlayRecord(PlayedClue clue) =>
         (clue.Round, clue.CategoryId, clue.Category, clue.ClueId, clue.Clue, clue.PlayedAt);
 }
+
+public record HistorySummary(Guid Id, DateTimeOffset? CompletedAt, DateOnly? RecordedPlayDate, bool? HasRecap);
+public record CategoryGame(DateTimeOffset CompletedAt, DateOnly? RecordedPlayDate, string[] Titles);
 
 public record CategoryHistory(DateTimeOffset LastPlayed, int Count, Guid[] GameIds, DateOnly? LastPlayedDate = null);
 
