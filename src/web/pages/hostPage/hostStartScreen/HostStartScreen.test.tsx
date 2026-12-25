@@ -20,7 +20,7 @@ vi.mock("@microsoft/applicationinsights-web", () => ({
         trackEvent() {}
     },
 }));
-vi.mock("qrcode.react", () => ({ QRCodeCanvas: () => null }));
+vi.mock("qrcode.react", () => ({ QRCodeCanvas: () => <canvas data-testid="privateQr" /> }));
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -78,7 +78,7 @@ it("defaults on, registers the opt-out, and retains it only for this game", asyn
     expect(toggle).toBeChecked();
     const categories = view.container.querySelector(".categoryListContainer");
     expect(categories.nextElementSibling).toContainElement(toggle);
-    expect(categories.nextElementSibling.nextElementSibling).toHaveClass("customize");
+    expect(screen.getByRole("button", { name: "Game tools" })).toBeVisible();
     fireEvent.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(screen.getByText(/won’t be saved/)).toBeVisible();
@@ -159,4 +159,58 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     expect(
         await screen.findByRole("heading", { name: controller.gameData.finalJeffpardyCategory.title })
     ).toBeVisible();
+});
+
+it("keeps the private host code hidden until explicitly revealed and resets on close", async () => {
+    const { props } = setup();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<HostStartScreen {...props} />);
+    const host = screen.getByRole("button", { name: "Host controls" });
+    expect(screen.queryByTestId("privateQr")).toBeNull();
+    fireEvent.click(host);
+    expect(screen.getByText(/Stop screen sharing/)).toBeVisible();
+    expect(screen.queryByTestId("privateQr")).toBeNull();
+    fireEvent.click(screen.getByText("Show private iOS QR code"));
+    expect(screen.getByTestId("privateQr")).toBeInTheDocument();
+    expect(screen.getByText(/Do not share/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Close"));
+    fireEvent.click(host);
+    expect(screen.queryByTestId("privateQr")).toBeNull();
+    fireEvent.click(screen.getByText("Launch Host Window"));
+    expect(open).toHaveBeenCalledWith(
+        window.location.origin + "/hostSecondary#DEMO42FAKE42",
+        "Jeffpardy Host Secondary Window",
+        "width=600,height=600"
+    );
+});
+
+it("offers creation tools before loading and only shows print for an existing game", () => {
+    const { props, controller } = setup();
+    controller.accessCode = null;
+    const view = render(<HostStartScreen {...props} gameData={null} />);
+    fireEvent.click(screen.getByText("Game tools"));
+    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+        "Edit Game Data JSON",
+        "Create Game With AI",
+        "Use Excel Template",
+    ]);
+    view.unmount();
+    render(<HostStartScreen {...props} />);
+    fireEvent.click(screen.getByText("Game tools"));
+    expect(screen.getByRole("menuitem", { name: "Printable Answer Key" })).toBeInTheDocument();
+});
+
+it("opens full custom titles and dates without exposing archive actions", () => {
+    const { props, controller } = setup();
+    controller.accessCode = null;
+    const category = props.gameData.finalJeffpardyCategory;
+    category.title = "Extra long title ".repeat(12).trim();
+    category.airDate = "2024-07-10T12:00:00";
+    render(<HostStartScreen {...props} />);
+    expect(screen.queryByRole("button", { name: /Replace/ })).toBeNull();
+    expect(screen.queryByText(/7\/10\/2024/)).toBeNull();
+    fireEvent.click(screen.getByText(category.title));
+    expect(screen.getByRole("heading", { name: category.title })).toBeInTheDocument();
+    expect(screen.getByText(/7\/10\/2024/)).toBeInTheDocument();
+    expect(screen.queryByText("Category Picker")).toBeNull();
 });

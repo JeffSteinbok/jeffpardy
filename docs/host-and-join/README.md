@@ -14,7 +14,13 @@ The iPhone and iPad browser profiles reached the choice. Play in browser kept DE
 
 ## Host setup
 
-[Desktop](setup.jpg) · [Narrow](setup-small.jpg)
+[Wide desktop](setup.jpg) · [1280 × 720](setup-720.jpg) · [390 × 844](setup-phone.jpg) · [Full phone layout](setup-small.jpg)
+
+Compared with 70ab36e in local Chromium 159, the setup page fits 1280 × 720 without scrolling. On the 390 × 844 touch profile, Enter Game Lobby moved from y=1106 to y=786 and stays visible while scrolling. The full phone capture expands the scroll area to show all rows.
+
+With a synthetic 700 ms category delay and a 1500 ms history delay, category titles stayed at the same vertical positions during loading, after each response and after replacing a title with 182 characters. Checked at 1600, 1280, 768, 390 and 320 px wide. Use a title to open details or the adjacent arrows to reroll. Game tools contains JSON, AI, Excel and the printable answer key. Host controls requires a separate action to reveal the private QR code. Closing and reopening the dialog hides it again.
+
+### Earlier loading measurements
 
 For a returning host, sample each animation frame from navigation through settled layout. Use synthetic validation and game responses with a stored test code. Compare a fresh resource URL, a cache hit and delayed resources (230 ms for assets and 400 ms per API request). Timings below are milliseconds from navigation in local Chromium.
 

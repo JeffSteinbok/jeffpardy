@@ -3,6 +3,7 @@
 
 import { ICategory } from "../../../Types";
 import { IGameData, IGameRound } from "../Types";
+import { SetupIcon } from "./SetupIcon";
 
 interface CategoryGridProps {
     gameData: IGameData | null;
@@ -24,6 +25,7 @@ export function CategoryGrid({ gameData, canReroll, onRerollRound, onReroll, onD
         return (
             <section key={index} className={final ? "finalRound" : undefined}>
                 <h2>
+                    <span>{name}</span>
                     {canReroll && !final && (
                         <button
                             type="button"
@@ -31,36 +33,35 @@ export function CategoryGrid({ gameData, canReroll, onRerollRound, onReroll, onD
                             aria-label={`Replace ${name} round`}
                             onClick={() => onRerollRound(round)}
                         >
-                            🔄
+                            <SetupIcon name="reroll" /> Reroll round
                         </button>
                     )}
-                    {name}
                 </h2>
                 <ul>
                     {categories.map((category, slot) => (
                         <li key={slot}>
+                            <button
+                                className="viewCategory"
+                                type="button"
+                                disabled={!category}
+                                title={category?.title}
+                                aria-label={`View category: ${category?.title ?? ""}`}
+                                onClick={() => onDetails(round, category)}
+                            >
+                                <span className="categoryTitle">{category?.title}</span>
+                                <SetupIcon name="search" />
+                            </button>
                             {canReroll && (
                                 <button
                                     type="button"
+                                    title="Reroll category"
                                     disabled={!category}
                                     aria-label={`Replace category: ${category?.title ?? ""}`}
                                     onClick={() => onReroll(category)}
                                 >
-                                    🔄
+                                    <SetupIcon name="reroll" />
                                 </button>
                             )}
-                            <button
-                                type="button"
-                                disabled={!category}
-                                aria-label={`View category: ${category?.title ?? ""}`}
-                                onClick={() => onDetails(round, category)}
-                            >
-                                🔎
-                            </button>
-                            <span className="categoryTitle">{category?.title}</span>
-                            <span className="categoryDate">
-                                {category?.airDate && new Date(category.airDate).toLocaleDateString("en-US")}
-                            </span>
                         </li>
                     ))}
                 </ul>
