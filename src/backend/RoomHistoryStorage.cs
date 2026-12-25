@@ -154,7 +154,12 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
     {
         if (!await ExistsPrivateAsync()) return [];
         var (games, _) = await ReadAsync<CategoryGame[]>(container.GetBlobClient($"{RoomPrefix(room)}category-games.json"));
-        if (games != null) return games;
+        if (games != null)
+        {
+            if (games.Any(game => game.Id == Guid.Empty || game.PlayerIds == null))
+                throw new InvalidOperationException("Room history needs a category index rebuild.");
+            return games;
+        }
         // Legacy stores need an explicit rebuild. Never trigger a game scan from a tab.
         await foreach (var _ in ListGamesAsync(room))
             throw new InvalidOperationException("Category history needs a rebuild.");
@@ -232,7 +237,8 @@ public sealed class RoomHistoryStorage(BlobContainerClient container, bool creat
             var (_, titleVersion) = await ReadAsync<CategoryGame[]>(titles);
             var games = await GetGamesAsync(room);
             var appearances = games.Select(game => new CategoryGame(game.CompletedAt, game.RecordedPlayDate,
-                game.Clues.DistinctBy(c => (c.Round, c.CategoryId)).Select(c => c.Category).ToArray())).ToArray();
+                game.Clues.DistinctBy(c => (c.Round, c.CategoryId)).Select(c => c.Category).ToArray(),
+                game.Id, game.Players.Values.Select(p => p.Id).Where(id => id != Guid.Empty).Distinct().ToArray())).ToArray();
             var index = games.SelectMany(game => game.Clues.Select(clue => (game.Id, game.RecordedPlayDate, Clue: clue)))
                 .GroupBy(entry => entry.Clue.CategoryId)
                 .ToDictionary(group => group.Key, group =>

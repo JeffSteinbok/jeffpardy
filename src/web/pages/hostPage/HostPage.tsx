@@ -300,6 +300,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                 )}
                 {this.state.viewMode == HostPageViewMode.Lobby && (
                     <HostLobby
+                        controller={this.jeffpardyHostController}
                         teams={this.state.teams}
                         gameCode={this.gameCode}
                         onStartGame={this.startIntro}
