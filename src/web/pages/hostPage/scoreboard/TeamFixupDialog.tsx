@@ -49,16 +49,20 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
                         .map((teamName, index) => {
                             return (
                                 <div key={index} className="teamFixupRow">
-                                    <input
-                                        type="radio"
-                                        name="controllingTeamName"
-                                        aria-label={`Select ${teamName} as controlling team`}
-                                        checked={controllingTeam && controllingTeam.name == teamName}
-                                        onChange={(_e) => {
-                                            this.props.onControllingUserClear();
-                                            this.props.jeffpardyHostController.controllingTeamChange(teams[teamName]);
-                                        }}
-                                    />
+                                    <label>
+                                        <input
+                                            type="radio"
+                                            name="controllingTeamName"
+                                            aria-label={`Select ${teamName} as controlling team`}
+                                            checked={controllingTeam && controllingTeam.name == teamName}
+                                            onChange={(_e) => {
+                                                this.props.onControllingUserClear();
+                                                this.props.jeffpardyHostController.controllingTeamChange(
+                                                    teams[teamName]
+                                                );
+                                            }}
+                                        />
+                                    </label>
                                     <span className="teamFixupName">{teamName}</span>
                                     <input
                                         type="text"

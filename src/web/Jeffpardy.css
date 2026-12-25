@@ -2562,33 +2562,30 @@ div.buzzerUserListView .finalTeam small {
     }
 }
 
-.gameDialog .teamFixupHeader {
-    display: flex;
+.gameDialog .teamFixupHeader,
+.gameDialog .teamFixupRow {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr) 72px;
     align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 2px solid var(--jp-border);
-    font-size: 0.75rem;
-    text-transform: uppercase;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--jp-border);
+}
+.gameDialog .teamFixupHeader {
+    font-size: 0.8rem;
+    font-weight: 600;
     color: var(--jp-muted);
-    letter-spacing: 0.05em;
 }
-
-.gameDialog .teamFixupHeaderControl {
-    width: 50px;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.gameDialog .teamFixupHeaderName {
-    flex: 1;
-}
-
+.gameDialog .teamFixupHeaderControl,
 .gameDialog .teamFixupHeaderScore {
-    width: 80px;
     text-align: center;
 }
-
+.gameDialog .teamFixupRow label {
+    display: grid;
+    min-height: 44px;
+    place-items: center;
+    cursor: pointer;
+}
 .gameDialog .hostWindowQr {
     display: flex;
     flex-direction: column;
@@ -2602,23 +2599,16 @@ div.buzzerUserListView .finalTeam small {
     height: auto !important;
 }
 
-.gameDialog .teamFixupRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--jp-border);
-}
-
 .gameDialog .teamFixupName {
-    flex: 1;
     font-weight: bold;
-    font-size: 1.1rem;
+    font-size: var(--jp-body);
     color: white;
 }
 
 .gameDialog .teamFixupScore {
-    width: 80px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
     padding: 6px 10px;
     background: var(--jp-base);
     border: 1px solid var(--jp-border);
@@ -2635,7 +2625,8 @@ div.buzzerUserListView .finalTeam small {
 }
 
 .gameDialog input[type="radio"] {
-    accent-color: white;
+    color-scheme: light;
+    accent-color: var(--jp-primary);
     width: 18px;
     height: 18px;
 }
