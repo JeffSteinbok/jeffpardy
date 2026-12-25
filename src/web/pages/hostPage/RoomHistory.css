@@ -144,30 +144,53 @@ div.hostStartPage.hostLobby .gameCode {
     margin: 0;
     padding: 0;
 }
+.room-history-games li {
+    border-bottom: 1px solid var(--jp-border);
+}
 .room-history .room-history-games button {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px 12px;
+    gap: 4px 16px;
     flex-wrap: wrap;
     width: 100%;
     text-align: left;
-    padding: 14px 16px;
-    border-color: var(--jp-border);
-    margin-bottom: 8px;
+    padding: 14px 32px 14px 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
 }
-.room-history-games button span {
+.room-history-games button::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: solid white;
+    border-width: 2px 2px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+}
+.history-frequency {
     color: var(--jp-muted);
     font-size: 0.92rem;
     font-weight: 500;
 }
-.history-categories button span::after {
-    content: "  ›";
-}
 .room-history .postgameAwards article {
-    background: var(--jp-surface);
-    border-color: var(--jp-border);
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--jp-border);
     box-shadow: none;
+    padding: 12px 0;
+}
+.room-history .postgameAwards svg {
+    color: white;
+}
+.room-history .postgameAwards h3 small {
+    border: none;
+    padding: 0;
 }
 .room-history .postgameAwards h3,
 .room-history .postgameAwards span {
@@ -238,17 +261,16 @@ div.hostStartPage.hostLobby .gameCode {
     font-size: 1.4rem;
 }
 .history-round h4 {
-    margin: 14px 0 0;
-    background: var(--jp-surface);
-    padding: 10px 14px;
+    margin: 24px 0 0;
     font-size: 1.1rem;
-    border-radius: 8px;
+    letter-spacing: 0.04em;
+    color: var(--jp-muted);
 }
 .history-clue {
     display: grid;
     grid-template-columns: 3rem minmax(0, 2fr) minmax(0, 1fr);
     gap: 8px;
-    padding: 14px;
+    padding: 14px 0;
     border-bottom: 1px solid var(--jp-border);
 }
 .history-clue > strong {
@@ -284,8 +306,8 @@ div.hostStartPage.hostLobby .gameCode {
     .history-clue > div:last-child {
         grid-column: 2;
     }
-    .room-history .room-history-games button {
-        padding: 12px;
+    .history-frequency {
+        flex-basis: 100%;
     }
 }
 

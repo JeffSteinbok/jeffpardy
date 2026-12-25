@@ -1,5 +1,7 @@
 import * as React from "react";
 import { CircularProgress, DialogContent, Tab, Tabs, useMediaQuery } from "@mui/material";
+import { visuallyHidden } from "@mui/utils";
+import { sanitizeHtml } from "../../utilities/sanitize";
 import { UiDialog } from "../../components/UiDialog";
 import "./RoomHistory.css";
 import type { JeffpardyHostController } from "./JeffpardyHostController";
@@ -124,7 +126,9 @@ function Recap({ game, standalone }: { game: CompletedGame; standalone: boolean 
                                     <article className="history-clue" key={i}>
                                         <strong>{points(c)}</strong>
                                         <div>
-                                            {c.clue && c.clue.trim() !== c.category?.trim() && <b>{c.clue}</b>}
+                                            {c.clue && c.clue.trim() !== c.category?.trim() && (
+                                                <b dangerouslySetInnerHTML={{ __html: sanitizeHtml(c.clue) }} />
+                                            )}
                                             {c.buzzes.map((a, j) => (
                                                 <div className="history-attempt" key={j}>
                                                     {name(a.playerId, a.team)}
@@ -454,7 +458,7 @@ export function RoomHistory({
                                             {p.name}
                                             {roster.some((other) => other !== p && other.name === p.name) &&
                                                 " · Player " + (i + 1)}
-                                            <span>View games ›</span>
+                                            <span style={visuallyHidden}>View games</span>
                                         </button>
                                     </li>
                                 ))}
@@ -487,7 +491,8 @@ function Games({
             {rows.map((g) => (
                 <li key={g.id}>
                     <button onClick={(e) => select(e.currentTarget, g.id)}>
-                        {g.completedAt ? gameLabel(g) : "Undated game · " + g.id.slice(0, 8)} <span>View recap ›</span>
+                        {g.completedAt ? gameLabel(g) : "Undated game · " + g.id.slice(0, 8)}{" "}
+                        <span style={visuallyHidden}>View recap</span>
                     </button>
                 </li>
             ))}
@@ -567,12 +572,12 @@ function Categories({
             {!ranked.length ? (
                 <p role="status">No categories played yet.</p>
             ) : (
-                <ol className="room-history-games history-categories">
+                <ol className="room-history-games">
                     {ranked.map((entry) => (
                         <li key={entry.name}>
                             <button onClick={(e) => select(e.currentTarget, entry)}>
                                 <strong>{entry.name}</strong>
-                                <span>
+                                <span className="history-frequency">
                                     {entry.count} {entry.count === 1 ? "appearance" : "appearances"} ·{" "}
                                     {entry.games.length} {entry.games.length === 1 ? "game" : "games"} · Last played{" "}
                                     {dateLabel(entry.last)}
