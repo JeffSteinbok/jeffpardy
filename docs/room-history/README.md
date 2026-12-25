@@ -12,6 +12,7 @@ Authorized hosts open **Room history and roster** in setup or **Room History** i
 | Categories | [Usage](desktop-categories.jpg) | [Usage](phone-categories.jpg) |
 | Imported game | [Clues](desktop-import.jpg) | [Clues](phone-import.jpg) |
 | Matching games | [Category](desktop-matches.jpg) | [Category](phone-matches.jpg) |
+| Roster | [Players](desktop-roster.jpg) | [Players](phone-roster.jpg) |
 | Player history | [Games](desktop-player.jpg) | [Games](phone-player.jpg) |
 
 ## Read paths
