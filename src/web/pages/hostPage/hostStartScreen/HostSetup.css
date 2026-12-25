@@ -1,10 +1,9 @@
 div.hostStartPage.hostSetup {
-    --setup-action: #1756d6;
     --gap: clamp(12px, 2vh, 24px);
     --row: clamp(44px, 5.5vh, 54px);
     padding: 0 24px 12px;
-    background: radial-gradient(ellipse at top, #2339a1, #111e72 65%, #101956);
-    font-family: system-ui, sans-serif;
+    background: var(--jp-background);
+    font-family: var(--jp-font);
 }
 
 div.hostSetup::before {
@@ -34,7 +33,7 @@ div.hostSetup .statsOption button {
     padding: 0 12px;
     background: transparent;
     box-shadow: none;
-    font: 500 0.9rem system-ui, sans-serif;
+    font: 500 0.9rem var(--jp-font);
 }
 
 div.hostSetup button.backButton,
@@ -50,18 +49,18 @@ div.hostSetup button:not(.primaryAction):is(:hover, :focus-visible, :active, [ar
 }
 
 div.hostStartPage.hostSetup button.primaryAction {
-    background: var(--setup-action);
+    background: var(--jp-primary);
     color: white;
     border-color: #88b8ff;
 }
 
 div.hostStartPage.hostSetup button.primaryAction:enabled:hover {
-    background: #2063df;
+    background: var(--jp-hover);
     border-color: white;
 }
 
 div.hostStartPage.hostSetup button.primaryAction:enabled:active {
-    background: #1046b4;
+    background: var(--jp-pressed);
 }
 
 div.hostStartPage.hostSetup button:focus-visible {
@@ -76,7 +75,7 @@ div.hostStartPage.hostSetup button:focus-visible {
 .gameDataLoaded {
     display: flex;
     flex-direction: column;
-    width: min(1080px, 100%);
+    width: min(900px, 100%);
     flex: 1 0 auto;
     gap: var(--gap);
 }
@@ -99,7 +98,7 @@ div.hostStartPage.hostSetup button:focus-visible {
     display: flex;
     align-items: center;
     gap: 6px;
-    color: #d4ddff;
+    color: var(--jp-muted);
     margin-top: 4px;
     font-size: 0.9rem;
 }
@@ -139,8 +138,9 @@ div.hostStartPage.hostSetup button:focus-visible {
 
 .categoryListContainer h2 {
     height: calc(var(--row) + 8px);
-    color: var(--color-gold);
-    padding-left: 12px;
+    color: var(--jp-gold);
+    justify-content: flex-start;
+    gap: 12px;
     font-size: 1.2rem;
     letter-spacing: -0.02em;
 }
@@ -159,11 +159,13 @@ div.hostStartPage.hostSetup button:focus-visible {
 }
 
 .categoryListContainer li {
+    justify-content: flex-start;
     border-top: 1px solid #ffffff18;
 }
 
 div.hostSetup .categoryListContainer h2 button {
-    font-size: 0.83rem;
+    width: 44px;
+    padding: 0;
     flex: none;
 }
 
@@ -176,6 +178,7 @@ div.hostSetup .categoryListContainer li button {
 div.hostSetup .categoryListContainer .viewCategory {
     min-width: 0;
     flex: 1;
+    max-width: 380px;
     justify-content: flex-start;
     padding: 0 12px;
     font-size: 1.04rem;
@@ -186,7 +189,7 @@ div.hostSetup .categoryListContainer .viewCategory {
 .categoryDate {
     flex: none;
     margin-left: auto;
-    color: #c1ccef;
+    color: var(--jp-muted);
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
@@ -247,7 +250,7 @@ div.hostSetup .categoryListContainer .viewCategory {
 }
 
 .finalRound h2 {
-    padding-right: 20px;
+    padding-inline: 12px 20px;
 }
 
 .finalRound li {
@@ -294,7 +297,7 @@ div.hostSetup .setupFooter .primaryAction {
     gap: 16px;
     text-align: left;
     font-size: 0.9rem;
-    color: #d4ddff;
+    color: var(--jp-muted);
 }
 
 .privateHost canvas {
@@ -441,7 +444,7 @@ div.hostSetup .setupHistory button {
     .lobbyEntry {
         position: sticky;
         bottom: 0;
-        background: #101956;
+        background: var(--jp-base);
         margin: 0 -12px;
         padding: 8px 12px max(8px, env(safe-area-inset-bottom));
         border-top: 1px solid #ffffff30;

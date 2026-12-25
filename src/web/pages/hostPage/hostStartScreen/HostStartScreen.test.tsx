@@ -1,7 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Debug } from "../../../utilities/Debug";
 import { JeffpardyHostController } from "../JeffpardyHostController";
@@ -115,16 +115,18 @@ it("keeps recording controls hidden when the service is disabled", async () => {
 it("keeps redraw opt-in independent and does not replace manual categories on toggle or cancellation", async () => {
     const { props, controller } = setup();
     const redraw = vi.spyOn(controller, "loadGameData").mockResolvedValue(undefined);
-    vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
+
     render(<HostStartScreen {...props} />);
     const reuse = await screen.findByRole("switch", { name: "Allow previously played categories" });
     expect(reuse).not.toBeChecked();
     fireEvent.click(reuse);
     expect(reuse).toBeChecked();
     expect(controller.saveStats).toBe(true);
-    fireEvent.click(screen.getByText("Redraw all categories"));
+    fireEvent.click(screen.getByText("Reroll all"));
+    fireEvent.click(screen.getByText("Cancel"));
     expect(redraw).not.toHaveBeenCalled();
-    await act(async () => fireEvent.click(screen.getByText("Redraw all categories")));
+    fireEvent.click(screen.getByText("Reroll all"));
+    await act(async () => fireEvent.click(within(screen.getByRole("dialog")).getByText("Reroll all")));
     expect(redraw).toHaveBeenCalledTimes(1);
     expect(controller.allowPreviouslyPlayed).toBe(true);
 });
@@ -146,12 +148,12 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
         resolve = done;
     });
     request.mockReturnValueOnce(pending);
-    const replace = screen.getByRole("button", { name: /Replace category: A very long final/ });
+    const replace = screen.getByRole("button", { name: /Reroll category: A very long final/ });
     fireEvent.click(replace);
     expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(1);
     expect(replace.closest("li")).toHaveAttribute("aria-busy", "true");
     fireEvent.click(replace);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading categories");
+    expect(screen.getByRole("status")).toHaveTextContent("Rerolling category");
     expect(request.mock.calls.filter(([path]) => path.includes("RandomCategory")).map(([path]) => path)).toEqual([
         "/api/Categories/RandomCategory/2" + expected,
     ]);
@@ -212,7 +214,7 @@ it("opens full custom titles and dates without exposing archive actions", () => 
     category.title = "Extra long title ".repeat(12).trim();
     category.airDate = "2024-07-10T12:00:00";
     render(<HostStartScreen {...props} />);
-    expect(screen.queryByRole("button", { name: /Replace/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Reroll/ })).toBeNull();
     expect(screen.getByText("07/10/2024")).toBeVisible();
     fireEvent.click(screen.getByText(category.title));
     expect(screen.getByRole("heading", { name: category.title })).toBeInTheDocument();
@@ -226,7 +228,7 @@ it("keeps unaffected rows visible while redrawing a round and restores dates aft
     const final = props.gameData.finalJeffpardyCategory;
     final.title = "A specific synthetic Final";
     final.airDate = "2024-01-01T00:00:00Z";
-    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+
     let reject: () => void;
     vi.spyOn(controller, "updateRound").mockReturnValue(
         new Promise<void>((_, fail) => {
@@ -235,14 +237,15 @@ it("keeps unaffected rows visible while redrawing a round and restores dates aft
     );
     render(<HostStartScreen {...props} />);
     await screen.findByRole("switch", { name: "Save game stats" });
-    const reroll = screen.getByRole("button", { name: "Replace " + first.name + " round" });
+    const reroll = screen.getByRole("button", { name: "Reroll round: " + first.name });
     reroll.focus();
     fireEvent.click(reroll);
     expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(first.categories.length);
     expect(screen.getByText("01/01/2024")).toBeVisible();
     expect(screen.getByText(final.title)).toBeVisible();
     await act(async () => reject());
-    expect(alert).toHaveBeenCalledOnce();
+    expect(screen.getByRole("dialog")).toHaveTextContent("Reroll failed");
+    fireEvent.click(screen.getByText("Close"));
     expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(0);
     expect(reroll).toHaveFocus();
 });

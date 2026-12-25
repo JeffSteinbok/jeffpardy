@@ -8,6 +8,7 @@ import { Logger } from "../../../utilities/Logger";
 import { AnswerKey } from "./AnswerKey";
 import { RoomHistory } from "../RoomHistory";
 import { formatAirDate } from "./airDate";
+import { UiDialog } from "../../../components/UiDialog";
 import { CategoryGrid, RedrawTarget } from "./CategoryGrid";
 import { CategoryDetails } from "./CategoryDetails";
 import { Attribution } from "../../../components/attribution/Attribution";
@@ -17,20 +18,10 @@ import { CustomCategoryDialog } from "./CustomCategoryDialog";
 import { ExcelTemplateDialog } from "./ExcelTemplateDialog";
 import { CreateWithAIDialog } from "./CreateWithAIDialog";
 import { parseGameDataFromTsv } from "./TsvCategoryParser";
-import {
-    CircularProgress,
-    Snackbar,
-    Alert,
-    Dialog,
-    DialogTitle,
-    DialogActions,
-    Button,
-    Menu,
-    MenuItem,
-} from "@mui/material";
+import { CircularProgress, Snackbar, Alert, DialogContent, DialogActions, Button, Menu, MenuItem } from "@mui/material";
 
 import "./HostSetup.css";
-import { SetupIcon } from "./SetupIcon";
+import { UiIcon } from "../../../components/UiIcon";
 import { HostControls } from "./HostControls";
 
 export enum HostStartScreenViewMode {
@@ -65,6 +56,7 @@ export interface IHostStartScreenState {
     statsEnabled: boolean;
     toolsAnchor: HTMLElement | null;
     redrawing: RedrawTarget;
+    boardPrompt?: "confirm" | "failed" | null;
 }
 
 /**
@@ -135,10 +127,14 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         });
     };
 
+    private toolsTrigger = React.createRef<HTMLButtonElement>();
     public hideAnswerKey = () => {
-        this.setState({
-            viewMode: HostStartScreenViewMode.Normal,
-        });
+        this.setState(
+            {
+                viewMode: HostStartScreenViewMode.Normal,
+            },
+            () => this.toolsTrigger.current?.focus()
+        );
     };
 
     private showStatsOption = () => this.setState({ statsEnabled: true });
@@ -172,14 +168,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         }
     };
 
+    private rerollAllButton = React.createRef<HTMLButtonElement>();
     private async redraw(target: RedrawTarget, draw: () => Promise<void>) {
         if (this.state.redrawing || this.state.enteringLobby) return;
-        const focused = document.activeElement;
+        const focused = target === "all" ? this.rerollAllButton.current : document.activeElement;
         this.setState({ redrawing: target });
         try {
             await draw();
         } catch {
-            window.alert("Could not redraw categories. Your current board is unchanged.");
+            this.setState({ boardPrompt: "failed" });
         } finally {
             this.setState({ redrawing: null }, () => {
                 if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
@@ -188,7 +185,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
     }
 
     private redrawBoard = () => {
-        if (!window.confirm("Redraw all categories, including Final? This will replace any manual picks.")) return;
+        this.setState({ boardPrompt: null });
         void this.redraw("all", () => this.props.jeffpardyHostController.loadGameData());
     };
 
@@ -198,17 +195,18 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             <>
                 <button
                     type="button"
+                    ref={this.toolsTrigger}
                     aria-haspopup="menu"
                     aria-expanded={open}
                     onClick={(event) => this.setState({ toolsAnchor: event.currentTarget })}
                 >
-                    <SetupIcon name="tools" /> Game tools <SetupIcon name="down" />
+                    <UiIcon name="tools" /> Game tools <UiIcon name="down" />
                 </button>
                 <Menu
                     anchorEl={this.state.toolsAnchor}
                     open={open}
                     onClose={() => this.setState({ toolsAnchor: null })}
-                    MenuListProps={{ "aria-label": "Game tools" }}
+                    MenuListProps={{ "aria-label": "Game tools", className: "jpMenu" }}
                 >
                     <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCustomCategoryDialogOpen: true })}>
                         Edit Game Data JSON
@@ -269,7 +267,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                 {this.state.viewMode == HostStartScreenViewMode.Normal && (
                     <div className="hostStartPage hostSetup">
                         <button className="backButton" onClick={() => (window.location.href = "/")}>
-                            <SetupIcon name="back" /> Back
+                            <UiIcon name="back" /> Back
                         </button>
                         <div className="titleContainer">
                             <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
@@ -306,7 +304,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         </button>
                                     </div>
                                     {this.state.accessCodeError && (
-                                        <div className="accessCodeError">Invalid access code. Please try again.</div>
+                                        <div role="alert" className="accessCodeError">
+                                            Invalid access code. Please try again.
+                                        </div>
                                     )}
                                 </div>
                                 <div className="accessCodeDivider">
@@ -338,7 +338,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         {((!this.props.gameData && this.state.isLoadingGameData) || this.state.redrawing) && (
                             <div className="categoryProgress" role="status">
                                 <CircularProgress size={20} color="inherit" aria-hidden="true" />
-                                <span className="loadingText">Loading categories…</span>
+                                <span className="loadingText">
+                                    {!this.state.redrawing
+                                        ? "Loading categories…"
+                                        : this.state.redrawing === "all"
+                                        ? "Rerolling all…"
+                                        : "categories" in this.state.redrawing
+                                        ? "Rerolling round…"
+                                        : "Rerolling category…"}
+                                </span>
                             </div>
                         )}
                         {(loading || this.props.gameData != null) && (
@@ -351,7 +359,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     <div>
                                         <h1>Game setup</h1>
                                         <div className="setupHint">
-                                            <SetupIcon name="search" />
+                                            <UiIcon name="search" />
                                             Select a title for details
                                         </div>
                                     </div>
@@ -404,10 +412,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                 <button
                                                     type="button"
                                                     className="redrawBoard"
+                                                    ref={this.rerollAllButton}
                                                     disabled={this.state.enteringLobby}
-                                                    onClick={this.redrawBoard}
+                                                    onClick={() => this.setState({ boardPrompt: "confirm" })}
                                                 >
-                                                    <SetupIcon name="reroll" /> Redraw all categories
+                                                    <UiIcon name="reroll" /> Reroll all
                                                 </button>
                                             </>
                                         )}
@@ -427,23 +436,18 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 </div>
                                 <Attribution showArchiveAttribution={hasAccess} />
                                 {this.state.isCategoryDetailsDialogOpen && !hasAccess && (
-                                    <Dialog open onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}>
-                                        <DialogTitle sx={{ overflowWrap: "anywhere" }}>
-                                            {this.state.selectedCategory.title}
-                                        </DialogTitle>
-                                        {this.state.selectedCategory.airDate && (
-                                            <p style={{ margin: "0 24px" }}>
-                                                Air date {formatAirDate(this.state.selectedCategory.airDate)}
-                                            </p>
-                                        )}
-                                        <DialogActions>
-                                            <Button
-                                                onClick={() => this.setState({ isCategoryDetailsDialogOpen: false })}
-                                            >
-                                                Close
-                                            </Button>
-                                        </DialogActions>
-                                    </Dialog>
+                                    <UiDialog
+                                        open
+                                        title="Category Details"
+                                        onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}
+                                    >
+                                        <DialogContent>
+                                            <h2>{this.state.selectedCategory.title}</h2>
+                                            {this.state.selectedCategory.airDate && (
+                                                <p>Air date {formatAirDate(this.state.selectedCategory.airDate)}</p>
+                                            )}
+                                        </DialogContent>
+                                    </UiDialog>
                                 )}
                                 {this.state.isCategoryDetailsDialogOpen && hasAccess && (
                                     <CategoryDetails
@@ -464,6 +468,27 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     />
                                 )}
                             </div>
+                        )}
+                        {this.state.boardPrompt && (
+                            <UiDialog
+                                open
+                                title={
+                                    this.state.boardPrompt === "confirm" ? "Reroll all categories?" : "Reroll failed"
+                                }
+                                onClose={() => this.setState({ boardPrompt: null })}
+                            >
+                                <DialogContent>
+                                    {this.state.boardPrompt === "confirm"
+                                        ? "This replaces all categories, including Final and any manual picks."
+                                        : "Could not reroll categories. Your current board is unchanged."}
+                                </DialogContent>
+                                {this.state.boardPrompt === "confirm" && (
+                                    <DialogActions>
+                                        <Button onClick={() => this.setState({ boardPrompt: null })}>Cancel</Button>
+                                        <Button onClick={this.redrawBoard}>Reroll all</Button>
+                                    </DialogActions>
+                                )}
+                            </UiDialog>
                         )}
                         {this.state.isCustomCategoryDialogOpen && (
                             <CustomCategoryDialog

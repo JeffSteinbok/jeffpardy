@@ -1,0 +1,577 @@
+@import "./components/WebTheme.css";
+
+.jpPage,
+div#playerPage:is(.jpPage, .jpWaiting) {
+    background: var(--jp-background);
+    color: white;
+    font: var(--jp-body) / 1.45 var(--jp-font);
+    color-scheme: dark;
+}
+.jpPage {
+    box-sizing: border-box;
+    height: 100dvh;
+    padding: clamp(16px, 4vw, 40px);
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.jpPage a {
+    color: white;
+    text-underline-offset: 4px;
+}
+.jpPage :is(a, button, select, input):focus-visible,
+.answerToolbar button:focus-visible {
+    outline: var(--jp-focus);
+    outline-offset: 3px;
+}
+.jpPage :is(h1, h2),
+div#playerPage.jpPage .buzzerCurrentUserView h1 {
+    margin: 0;
+    font: 700 var(--jp-title) / 1.2 var(--jp-font);
+    letter-spacing: -0.02em;
+}
+.jpPage h2 {
+    font-size: 1.2rem;
+}
+.jpPage :is(p, ol, small, figcaption, .rosterStatus) {
+    color: var(--jp-muted);
+    margin: 8px 0 0;
+}
+.jpPage strong {
+    color: white;
+}
+.jpPage ol {
+    padding-inline-start: 20px;
+}
+.jpPage li + li {
+    margin-top: 6px;
+}
+.jpPage .jpCard,
+div#playerPage.jpPage #playerPageMain > div {
+    background: #07154b80;
+    border: 1px solid var(--jp-border);
+    border-radius: var(--jp-radius);
+    padding: clamp(18px, 3vw, 28px);
+    box-sizing: border-box;
+}
+.jpActions,
+.answerToolbar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 20px 0 12px;
+}
+.jpPage .jpAction,
+.answerToolbar button.jpAction,
+div#playerPage.jpPage button.jpAction:not(#buzzer) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border: 1px solid #88b8ff;
+    background: var(--jp-primary);
+    color: white;
+    min-height: 46px;
+    border-radius: 8px;
+    padding: 10px 18px;
+    font: 600 var(--jp-body) var(--jp-font);
+    text-decoration: none;
+    box-shadow: none;
+    cursor: pointer;
+}
+.jpPage .jpAction.jpSecondary,
+.answerToolbar button.jpSecondary {
+    background: transparent;
+    border-color: var(--jp-border);
+}
+.jpPage .jpAction:hover,
+.answerToolbar button.jpAction:hover,
+div#playerPage.jpPage button.jpAction:not(#buzzer):enabled:hover {
+    background: var(--jp-hover);
+}
+.jpPage .jpAction:active {
+    background: var(--jp-pressed);
+}
+.startPageContent,
+.jpGuideContent {
+    margin: auto;
+    width: min(100%, 760px);
+    display: grid;
+    gap: 16px;
+}
+.startPageContent {
+    text-align: center;
+    gap: 24px;
+}
+.startPageLogo {
+    width: min(76%, 360px);
+    margin-bottom: 12px;
+}
+.startPageButtons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+.startPageButton {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    text-decoration: none;
+}
+.startPageButton svg:first-child {
+    width: 32px;
+    height: 32px;
+}
+.startPageButton svg:last-child {
+    margin-left: auto;
+}
+.startPageButton strong {
+    display: block;
+    font-size: 1.25rem;
+}
+.startPageButton:hover,
+.startPageButton:focus-visible {
+    background: var(--jp-primary);
+    border-color: white;
+}
+.jpBack,
+.howToPlayLink,
+.jpHome {
+    justify-self: center;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+}
+.iosDownload {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    justify-self: center;
+    align-items: center;
+    text-align: left;
+    gap: 4px 18px;
+    color: var(--jp-muted);
+    font-size: var(--jp-sm);
+}
+.iosDownload a:first-child {
+    display: contents;
+}
+.iosDownload a:first-child:focus-visible strong {
+    outline: var(--jp-focus);
+}
+.iosDownload strong {
+    font-size: 1rem;
+    text-decoration: underline;
+}
+.iosDownload canvas {
+    grid-row: 1/4;
+    border-radius: 6px;
+}
+.jpHome img {
+    width: 180px;
+    margin-bottom: 8px;
+}
+.iosOffer {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+.iosOffer h1 {
+    font-size: clamp(1.45rem, 4vw, 2rem);
+}
+.iosJoinQr {
+    margin: 0;
+    flex: 0 0 156px;
+    text-align: center;
+    font-size: var(--jp-sm);
+}
+.iosJoinQr img {
+    width: 144px;
+    border-radius: 8px;
+}
+@media (max-width: 660px) {
+    .startPageButtons {
+        grid-template-columns: 1fr;
+    }
+    .startPageContent {
+        max-width: 390px;
+        gap: 16px;
+    }
+    .iosOffer {
+        flex-direction: column;
+    }
+    .iosJoinQr {
+        flex: auto;
+    }
+    .jpActions .jpAction {
+        width: 100%;
+    }
+    .iosDownload {
+        gap: 8px;
+    }
+    .iosDownload canvas {
+        width: 90px !important;
+        height: 90px !important;
+    }
+}
+div#playerPage:is(.jpPage, .jpWaiting)::before {
+    display: none;
+}
+div#playerPage.jpPage .gameCode {
+    font: 700 1.2rem var(--jp-font);
+    color: var(--jp-gold);
+}
+div#playerPage.jpPage .gameCode:empty {
+    display: none;
+}
+div#playerPage.jpPage .jpCard {
+    width: min(100%, 390px);
+    text-align: center;
+    margin-top: clamp(28px, 8vh, 94px);
+}
+div#playerPage.jpPage .jpAction {
+    width: 100%;
+    margin-top: 12px;
+}
+div#playerPage.jpPage form {
+    align-items: stretch;
+    margin-top: 20px;
+    gap: 16px;
+}
+div#playerPage.jpPage #playerPageMain {
+    align-items: stretch;
+    flex-grow: 0;
+    max-width: 800px;
+}
+div#playerPage.jpPage #playerPageMain > div {
+    width: 100%;
+    justify-content: flex-start;
+}
+div#playerPage.jpPage .buzzerCurrentUserView > div {
+    width: 100%;
+    text-align: center;
+}
+div#playerPage.jpPage .buzzerRegistration {
+    margin: 0;
+    width: 100%;
+}
+div#playerPage.jpPage .buzzerRegistration label {
+    display: grid;
+    gap: 6px;
+    text-align: left;
+    font: 600 var(--jp-sm) var(--jp-font);
+}
+div#playerPage.jpPage :is(input:not([type="radio"]), select),
+.jpDialog .MuiInputBase-root {
+    width: 100%;
+    color: white;
+    font: var(--jp-body) var(--jp-font);
+    min-height: 46px;
+    background: #08144890;
+    border-color: #ffffff80;
+}
+div#playerPage.jpPage :is(input:not([type="radio"]), select):focus {
+    outline: var(--jp-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+    border-color: transparent;
+}
+div#playerPage.jpPage .gameCodeEntry input[type="text"] {
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    font-size: 1.5rem;
+    text-align: center;
+}
+div#playerPage.jpPage .rosterStatus {
+    min-height: 66px;
+}
+div#playerPage.jpPage button.backButton:not(#buzzer) {
+    font: 600 1rem var(--jp-font);
+    min-height: 44px;
+    background: transparent;
+    color: white;
+    box-shadow: none;
+    border: none;
+}
+div#playerPage :is(.toast, .connectionBanner) {
+    background: var(--jp-base);
+    color: white;
+    border: 1px solid var(--jp-border);
+    font: 600 1rem var(--jp-font);
+}
+div#playerPage.jpResults .buzzerUserListView {
+    order: -1;
+}
+div#playerPage.jpResults .winningTeam :is(.teamNameCol, .scoreCol) {
+    color: var(--jp-gold);
+}
+
+.jpDialog:not(.room-history) > .MuiDialogContent-root {
+    width: min(100%, 1056px);
+    box-sizing: border-box;
+    margin-inline: auto;
+    overflow: auto;
+}
+.jpDialog :is(.MuiTypography-root, .MuiInputLabel-root, .MuiButton-root, textarea) {
+    font-family: var(--jp-font);
+}
+.jpDialog .MuiInputLabel-root,
+.jpDialog .MuiInputLabel-root.Mui-focused,
+.jpDialog .MuiFormHelperText-root {
+    color: var(--jp-muted);
+}
+.jpDialog .MuiOutlinedInput-root :is(fieldset, .MuiOutlinedInput-notchedOutline) {
+    border-color: #ffffff80;
+}
+.jpDialog a {
+    color: white;
+    text-decoration: underline;
+}
+.jpDialog .MuiListItemButton-root {
+    min-height: 44px;
+    border-bottom: 1px solid var(--jp-border);
+}
+.jpDialog .MuiListItemButton-root:hover {
+    background: var(--jp-primary);
+}
+.categoryActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 6px;
+}
+.categoryActions .MuiTextField-root {
+    flex: 1;
+    min-width: 0;
+}
+#categoryDetails .categorySpinner {
+    height: 24px;
+    text-align: center;
+}
+#categoryDetails .categorySearchResults {
+    max-height: 26vh;
+    overflow: auto;
+    margin-bottom: 16px;
+    background: #08144866;
+}
+#viewCategory header {
+    padding: 10px 14px;
+    background: var(--jp-surface);
+    border-radius: 8px;
+}
+#viewCategory header :is(h2, p) {
+    margin: 0;
+    font-size: 1.1rem;
+}
+#viewCategory header :is(.airDate, p) {
+    font-size: var(--jp-sm);
+    color: var(--jp-muted);
+}
+#viewCategory ul {
+    margin: 0;
+    padding: 0;
+}
+#viewCategory li {
+    display: grid;
+    grid-template-columns: 3rem 2fr 1fr;
+    gap: 8px;
+    padding: 14px;
+    border-bottom: 1px solid var(--jp-border);
+}
+#viewCategory .value {
+    color: var(--jp-gold);
+    font-weight: 700;
+}
+#viewCategory .clue {
+    font-weight: 600;
+}
+@media (max-width: 720px) {
+    .categoryActions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    .categoryActions .MuiTextField-root {
+        grid-column: 1/-1;
+        grid-row: 1;
+    }
+    .categoryActions .MuiButton-root {
+        padding: 4px 6px;
+        font-size: 0.875rem;
+        height: 100%;
+    }
+    #viewCategory li {
+        grid-template-columns: 2.25rem 1fr;
+        padding: 12px 4px;
+    }
+    #viewCategory .question {
+        grid-column: 2;
+    }
+}
+
+#hostAnswerKey {
+    background: white;
+    color: black;
+    font: 8pt/1.2 var(--jp-font);
+    overflow-wrap: anywhere;
+}
+.answerKeyClues {
+    display: grid;
+    border-top: 1px solid;
+    border-left: 1px solid;
+}
+.answerKeyCategory,
+.answerKeyClue {
+    text-align: center;
+    border-right: 1px solid;
+    border-bottom: 1px solid;
+    break-inside: avoid;
+}
+.answerKeyClue {
+    display: grid;
+    grid-template-rows: subgrid;
+}
+.answerKeyCategory,
+.answerKeyClue > div {
+    padding: 2px;
+}
+#hostAnswerKey :is(.title, .value) {
+    font-weight: 700;
+}
+#hostAnswerKey :is(.clue, .question) {
+    white-space: pre-line;
+}
+#hostAnswerKey .question {
+    border-top: 1px solid black;
+    background: #f4f4f4;
+    print-color-adjust: exact;
+    padding: 2px;
+}
+#hostAnswerKey section {
+    break-inside: avoid;
+}
+@media screen {
+    #hostAnswerKey {
+        height: 100dvh;
+        overflow: auto;
+        padding: 12px;
+        box-sizing: border-box;
+    }
+    .answerKeyClues {
+        min-width: 780px;
+    }
+    .answerToolbar {
+        position: sticky;
+        left: 0;
+        top: 0;
+        margin: 0;
+        background: var(--jp-base);
+        padding: 8px;
+        justify-content: space-between;
+    }
+    .answerToolbar button.jpAction {
+        font-size: 0.9rem;
+        padding: 8px;
+    }
+}
+@media print {
+    html:has(#hostAnswerKey),
+    body:has(#hostAnswerKey) {
+        height: auto;
+        overflow: visible;
+    }
+    #hostAnswerKey .noprint {
+        display: none;
+    }
+}
+
+.jpPage .howToPlayHeader {
+    text-align: center;
+}
+div#hostSecondaryPage.jpPage {
+    background: var(--jp-background);
+    height: 100dvh;
+}
+div#hostSecondaryPage.jpPage::before {
+    display: none;
+}
+div#hostSecondaryPage.jpPage .jpCard {
+    max-width: 480px;
+    text-align: center;
+}
+div#hostSecondaryPage.jpPage .jpCard strong {
+    display: block;
+    color: var(--jp-gold);
+    margin-top: 12px;
+}
+.jpPage .joinChoice p + a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 8px;
+}
+div#playerPage.jpPage .backButton svg {
+    vertical-align: middle;
+}
+div#playerPage:is(.jpPage, .jpWaiting) .connectionBanner {
+    top: auto;
+    bottom: 0;
+    animation: none;
+}
+div#playerPage.jpWaiting .buzzerHint {
+    color: var(--jp-muted);
+}
+.jpMenu.MuiList-root {
+    background: var(--jp-base);
+    color: white;
+    border: 1px solid var(--jp-border);
+    border-radius: 8px;
+}
+.jpMenu .MuiMenuItem-root {
+    min-height: 44px;
+    font: var(--jp-body) var(--jp-font);
+}
+.jpMenu .MuiMenuItem-root:is(:hover, .Mui-focusVisible) {
+    background: var(--jp-primary);
+    outline: 2px solid white;
+    outline-offset: -2px;
+}
+.jpDialog .categoryPollSetup input {
+    font: inherit;
+    border: 1px solid #ffffff80;
+    background: var(--jp-base);
+    color: white;
+    min-height: 44px;
+    border-radius: 6px;
+}
+.jpDialog .MuiAlert-root {
+    color: white;
+    background: var(--jp-base);
+    border: 1px solid var(--jp-border);
+    font: var(--jp-body) var(--jp-font);
+}
+.jpDialog .MuiAlert-root .MuiAlert-icon {
+    color: var(--jp-gold);
+}
+@media (prefers-reduced-motion: reduce) {
+    .jpDialog *,
+    div#playerPage .toast,
+    div#playerPage .connectionBanner,
+    .screenSizeWarning {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+div#playerPage.jpPage .buzzerRegistration form {
+    width: 100%;
+}
+div#playerPage.jpPage .buzzerRegistration button.jpAction:not(#buzzer) {
+    margin-top: 4px;
+}
+div#playerPage.jpPage .buzzerUserListView h1 {
+    font: 700 var(--jp-title) / 1.2 var(--jp-font);
+}
+div#playerPage.jpPage .buzzerUserListView .playerList {
+    text-align: left;
+}

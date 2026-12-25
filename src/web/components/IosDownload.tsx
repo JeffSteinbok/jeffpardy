@@ -8,10 +8,10 @@ export function IosDownload() {
     return (
         <section className="iosDownload" aria-label="iOS app download">
             <a href={TestFlightUrl} target="_blank" rel="noreferrer">
-                <QRCodeCanvas value={TestFlightUrl} size={164} marginSize={4} aria-hidden="true" />
+                <QRCodeCanvas value={TestFlightUrl} size={111} marginSize={4} aria-hidden="true" />
                 <strong>Download Jeffpardy for iOS</strong>
             </a>
-            <span>Scan with your iPhone camera to open TestFlight.</span>
+            <span>Scan with your iPhone to open TestFlight.</span>
             <a href={IosAppPath}>How to install the beta &rarr;</a>
         </section>
     );

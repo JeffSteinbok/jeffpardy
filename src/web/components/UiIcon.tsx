@@ -8,10 +8,14 @@ const paths = {
     lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
     external: "M14 3h7v7m0-7L10 14m0-10H4v16h16v-6",
     down: "m6 9 6 6 6-6",
+    host: "M3 4h18v12H3zM8 20h8m-4-4v4M7 8h3m4 0h3M7 12h3m4 0h3",
+    players: "M15 21v-2a6 6 0 0 0-12 0v2m10-14a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm3-3a3 3 0 0 1 0 6m1 4a5 5 0 0 1 4 5v2",
+    trophy: "M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v2q0 5 5 5m9-7h4v2q0 5-5 5m-4 2v6m-4 1h8",
+    next: "M3 12h18m-8-8 8 8-8 8",
     back: "M21 12H3m8-8-8 8 8 8",
 };
 
-export function SetupIcon({ name }: { name: keyof typeof paths }) {
+export function UiIcon({ name }: { name: keyof typeof paths }) {
     return (
         <svg
             aria-hidden="true"

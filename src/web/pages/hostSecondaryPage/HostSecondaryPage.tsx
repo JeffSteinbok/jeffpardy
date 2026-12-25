@@ -4,6 +4,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
 import { IClue, IPlayer, IBuzzerAttempt } from "../../Types";
@@ -131,15 +132,22 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
 
     public render() {
         return (
-            <div id="hostSecondaryPage">
+            <div
+                id="hostSecondaryPage"
+                className={this.state.hostSecondardyPageState === HostSecondardyPageState.None ? "jpPage" : undefined}
+            >
                 <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
 
                 {this.state.hostSecondardyPageState == HostSecondardyPageState.None && (
-                    <div>
-                        The categories will show here when a new round start.
-                        <br />
-                        Clues and correct responses will be shown here when one is selected in the game board.
-                    </div>
+                    <section className="jpCard">
+                        <h1>Private host window</h1>
+                        <strong>Host only · Do not share</strong>
+                        {window.location.hash.length === 13 ? (
+                            <p>Waiting for the next round. Categories, clues and correct responses will appear here.</p>
+                        ) : (
+                            <p>Open this window from Host a Game on the setup screen.</p>
+                        )}
+                    </section>
                 )}
                 {this.state.hostSecondardyPageState == HostSecondardyPageState.StartRound && (
                     <div>

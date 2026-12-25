@@ -4,9 +4,11 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
 import { IPlayer, TeamDictionary } from "../../Types";
+import { UiIcon } from "../../components/UiIcon";
 import { PlayerList } from "../../components/playerList/PlayerList";
 import { ITeam } from "../../Types";
 import { Debug } from "../../utilities/Debug";
@@ -61,6 +63,8 @@ export interface IPlayerPageState {
     gameOver: boolean;
     lockedInPlayerIds: string[];
     gameCodeInputLength: number;
+    joiningLobby: boolean;
+    loadingRoster: boolean;
     toastMessage: string; // Transient notification text; auto-clears after 3s via showToast
     connectionStatus: ConnectionStatus;
 }
@@ -89,10 +93,12 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             .then((roster) => {
                 if (this.state.gameCode === gameCode) {
                     this.roomRoster = roster;
-                    this.forceUpdate();
+                    this.setState({ loadingRoster: false });
                 }
             })
-            .catch(() => {});
+            .catch(() => {
+                if (this.state.gameCode === gameCode) this.setState({ loadingRoster: false });
+            });
     }
     joinedViaHashCode: boolean = false;
     isReconnecting: boolean = false;
@@ -138,6 +144,8 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             gameOver: false,
             lockedInPlayerIds: [],
             gameCodeInputLength: 0,
+            joiningLobby: false,
+            loadingRoster: false,
             toastMessage: null,
             connectionStatus: ConnectionStatus.Connected,
         };
@@ -457,19 +465,27 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             return;
         }
 
+        if (this.state.joiningLobby) return;
+        const gameCode = this.gameCodeTemp;
+        this.setState({ joiningLobby: true });
         this.state.hubConnection
-            .invoke("connectPlayerLobby", this.gameCodeTemp)
+            .invoke("connectPlayerLobby", gameCode)
             .then(() => {
-                window.location.hash = this.gameCodeTemp.toUpperCase();
+                window.location.hash = gameCode.toUpperCase();
                 this.setState(
                     {
-                        gameCode: this.gameCodeTemp.toUpperCase(),
+                        gameCode: gameCode.toUpperCase(),
+                        joiningLobby: false,
+                        loadingRoster: true,
                         playerPageState: PlayerPageState.Lobby,
                     },
                     () => this.loadRoster(this.state.gameCode)
                 );
             })
-            .catch((err) => console.error(err));
+            .catch(() => {
+                this.setState({ joiningLobby: false, playerPageState: PlayerPageState.FrontPage });
+                this.showToast("Could not join the lobby. Check the code and try again.");
+            });
     };
 
     buzzIn = (e?: React.PointerEvent) => {
@@ -608,21 +624,30 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             showBuzzerReactionTime = true;
         }
 
+        const { playerPageState, gameOver, scores } = this.state;
+        const entry = playerPageState === PlayerPageState.FrontPage || playerPageState === PlayerPageState.Lobby;
+        // The waiting screen reuses the live buzzer. Keep its touch target and placement intact.
+        const waiting = playerPageState === PlayerPageState.Buzzer && !scores && !this.state.buzzerActive;
+        const pageClass = gameOver ? "jpPage jpResults" : entry ? "jpPage" : waiting ? "jpWaiting" : undefined;
         return (
-            <div id="playerPage">
+            <div id="playerPage" className={pageClass}>
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
                     <button className="backButton" onClick={() => (window.location.href = "/")}>
-                        ← Back
+                        <UiIcon name="back" /> Back
                     </button>
                 )}
                 {this.state.playerPageState == PlayerPageState.Lobby && (
                     <button className="backButton" onClick={() => (window.location.href = "/player")}>
-                        ← Exit
+                        <UiIcon name="back" /> Exit
                     </button>
                 )}
-                {this.state.toastMessage && <div className="toast">{this.state.toastMessage}</div>}
+                {this.state.toastMessage && (
+                    <div className="toast" role="alert">
+                        {this.state.toastMessage}
+                    </div>
+                )}
                 {this.state.connectionStatus !== ConnectionStatus.Connected && (
-                    <div className="connectionBanner">
+                    <div className="connectionBanner" role="status">
                         {this.state.connectionStatus === ConnectionStatus.Reconnecting
                             ? "Reconnecting..."
                             : "Disconnected — waiting for network..."}
@@ -632,8 +657,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                 <div className="gameCode jeffpardy-label">{this.state.gameCode}</div>
 
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
-                    <div className="gameCodeEntry">
+                    <div className="gameCodeEntry jpCard">
                         <h1>Enter Game Code</h1>
+                        <p>Use the six characters on the host’s lobby screen.</p>
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -645,14 +671,21 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 type="text"
                                 maxLength={6}
                                 aria-label="Game code"
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                readOnly={this.state.joiningLobby}
                                 onChange={(e) => {
                                     this.gameCodeTemp = e.target.value;
                                     this.setState({ gameCodeInputLength: e.target.value.length });
                                 }}
                             />
-                            <p />
-                            <button type="submit" disabled={this.state.gameCodeInputLength !== 6}>
-                                Start
+                            <button
+                                className="jpAction"
+                                type="submit"
+                                disabled={this.state.gameCodeInputLength !== 6 || this.state.joiningLobby}
+                            >
+                                {this.state.joiningLobby ? "Joining…" : "Continue"}
                             </button>
                         </form>
                         <div className="flexGrowSpacer" />
@@ -664,20 +697,25 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                             {this.state.playerPageState == PlayerPageState.Lobby && (
                                 <div>
                                     <h1>Register</h1>
-                                    <PlayerRegistration
-                                        teams={Object.keys(this.state.teams).sort()}
-                                        roster={this.roomRoster}
-                                        selectedId={this.selectedRosterId}
-                                        team={this.teamTemp}
-                                        name={this.nameTemp}
-                                        onTeam={(team) => (this.teamTemp = team)}
-                                        onName={(name) => (this.nameTemp = name)}
-                                        onSelect={(id) => {
-                                            this.selectedRosterId = id;
-                                            this.forceUpdate();
-                                        }}
-                                        onSubmit={this.registerPlayer}
-                                    />
+                                    {!this.state.gameCode ? (
+                                        <p role="status">Joining the lobby…</p>
+                                    ) : (
+                                        <PlayerRegistration
+                                            loadingRoster={this.state.loadingRoster}
+                                            teams={Object.keys(this.state.teams).sort()}
+                                            roster={this.roomRoster}
+                                            selectedId={this.selectedRosterId}
+                                            team={this.teamTemp}
+                                            name={this.nameTemp}
+                                            onTeam={(team) => (this.teamTemp = team)}
+                                            onName={(name) => (this.nameTemp = name)}
+                                            onSelect={(id) => {
+                                                this.selectedRosterId = id;
+                                                this.forceUpdate();
+                                            }}
+                                            onSubmit={this.registerPlayer}
+                                        />
+                                    )}
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
@@ -771,7 +809,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         {this.state.finalJeffpardyWagerEnabled && (
                                             <button type="submit">Submit Wager</button>
                                         )}
-                                        {!this.state.finalJeffpardyWagerEnabled && <div>Wager Locked 🔒</div>}
+                                        {!this.state.finalJeffpardyWagerEnabled && (
+                                            <div>Wager Locked {gameOver ? <UiIcon name="lock" /> : "🔒"}</div>
+                                        )}
                                     </form>
                                     {this.state.finalJeffpardyWager >= 0 && <div className="finalTallyDivider"></div>}
                                     {this.state.finalJeffpardyWager >= 0 && (
@@ -819,6 +859,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                     : "Current Players"}
                             </h1>
                             <div>
+                                {playerPageState === PlayerPageState.Lobby && !Object.keys(this.state.teams).length && (
+                                    <p>Players will appear here as they join.</p>
+                                )}
                                 <PlayerList
                                     teams={this.state.teams}
                                     scores={this.state.scores}

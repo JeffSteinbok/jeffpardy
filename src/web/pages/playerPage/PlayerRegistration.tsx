@@ -3,6 +3,7 @@
 
 interface Props {
     teams: string[];
+    loadingRoster?: boolean;
     roster: { id: string; name: string }[];
     selectedId: string;
     team: string;
@@ -38,6 +39,11 @@ export function PlayerRegistration(props: Props) {
                         <option key={name} value={name} />
                     ))}
                 </datalist>
+                {props.loadingRoster && (
+                    <div className="rosterStatus" role="status">
+                        Loading saved players…
+                    </div>
+                )}
                 {props.roster.length > 0 && (
                     <label>
                         Play as
@@ -64,7 +70,9 @@ export function PlayerRegistration(props: Props) {
                         />
                     </label>
                 )}
-                <button type="submit">Start</button>
+                <button className="jpAction" type="submit">
+                    Start
+                </button>
             </form>
         </div>
     );

@@ -1,8 +1,9 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { UiDialog } from "../../../components/UiDialog";
 import * as React from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { DialogContent, DialogActions, Button } from "@mui/material";
 import { TeamDictionary, ITeam } from "../../../Types";
 import { JeffpardyHostController } from "../JeffpardyHostController";
 
@@ -21,13 +22,15 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
         const { teams, controllingTeam, onClose } = this.props;
 
         return (
-            <Dialog
+            <UiDialog
+                title="Adjust Control &amp; Scores"
+                focusClose={false}
                 open={true}
                 keepMounted
                 maxWidth="xs"
                 onClose={onClose}
                 onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
                         e.preventDefault();
                         e.stopPropagation();
                         onClose();
@@ -35,7 +38,6 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
                 }}
                 PaperProps={{ className: "gameDialog" }}
             >
-                <DialogTitle>Adjust Control &amp; Scores</DialogTitle>
                 <DialogContent>
                     <div className="teamFixupHeader">
                         <span className="teamFixupHeaderControl">Control</span>
@@ -76,14 +78,14 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
                         })}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={onClose} style={{ backgroundColor: "#555", color: "white" }}>
+                    <Button onClick={onClose} className="jpCancel">
                         Cancel
                     </Button>
                     <Button onClick={onClose} color="primary" autoFocus>
                         OK
                     </Button>
                 </DialogActions>
-            </Dialog>
+            </UiDialog>
         );
     }
 }

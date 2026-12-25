@@ -3,7 +3,7 @@
 
 import { ICategory } from "../../../Types";
 import { IGameData, IGameRound } from "../Types";
-import { SetupIcon } from "./SetupIcon";
+import { UiIcon } from "../../../components/UiIcon";
 import { formatAirDate } from "./airDate";
 
 export type RedrawTarget = "all" | IGameRound | ICategory | null;
@@ -36,17 +36,18 @@ export function CategoryGrid({
         return (
             <section key={index} className={final ? "finalRound" : undefined}>
                 <h2>
-                    <span>{name}</span>
                     {canReroll && !final && (
                         <button
                             type="button"
                             disabled={!round}
-                            aria-label={`Replace ${name} round`}
+                            title="Reroll round"
+                            aria-label={`Reroll round: ${name}`}
                             onClick={() => onRerollRound(round)}
                         >
-                            <SetupIcon name="reroll" /> Reroll round
+                            <UiIcon name="reroll" />
                         </button>
                     )}
+                    <span>{name}</span>
                 </h2>
                 <ul>
                     {categories.map((category, slot) => {
@@ -58,6 +59,17 @@ export function CategoryGrid({
                         const date = pending ? "" : formatAirDate(category.airDate);
                         return (
                             <li key={slot} aria-busy={pending}>
+                                {canReroll && (
+                                    <button
+                                        type="button"
+                                        title="Reroll category"
+                                        disabled={!category}
+                                        aria-label={`Reroll category: ${category?.title ?? ""}`}
+                                        onClick={() => onReroll(category)}
+                                    >
+                                        <UiIcon name="reroll" />
+                                    </button>
+                                )}
                                 <button
                                     className="viewCategory"
                                     type="button"
@@ -71,17 +83,6 @@ export function CategoryGrid({
                                     <span className="categoryTitle">{!pending && category.title}</span>
                                     <span className="categoryDate">{date}</span>
                                 </button>
-                                {canReroll && (
-                                    <button
-                                        type="button"
-                                        title="Reroll category"
-                                        disabled={!category}
-                                        aria-label={`Replace category: ${category?.title ?? ""}`}
-                                        onClick={() => onReroll(category)}
-                                    >
-                                        <SetupIcon name="reroll" />
-                                    </button>
-                                )}
                             </li>
                         );
                     })}

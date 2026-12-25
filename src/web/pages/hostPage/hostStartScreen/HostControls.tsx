@@ -3,7 +3,7 @@
 
 import { QRCodeCanvas } from "qrcode.react";
 import { TestFlightUrl } from "../../../utilities/IosApp";
-import { SetupIcon } from "./SetupIcon";
+import { UiIcon } from "../../../components/UiIcon";
 
 export function HostControls({ uri }: { uri: string }) {
     return (
@@ -11,7 +11,7 @@ export function HostControls({ uri }: { uri: string }) {
             <QRCodeCanvas value={uri} size={111} marginSize={4} aria-label="Private host QR code" role="img" />
             <div>
                 <strong>
-                    <SetupIcon name="lock" /> Host only · Do not share
+                    <UiIcon name="lock" /> Host only · Do not share
                 </strong>
                 <span>
                     Scan in{" "}
@@ -24,7 +24,7 @@ export function HostControls({ uri }: { uri: string }) {
                     type="button"
                     onClick={() => window.open(uri, "Jeffpardy Host Secondary Window", "width=600,height=600")}
                 >
-                    Launch Host Window <SetupIcon name="external" />
+                    Launch Host Window <UiIcon name="external" />
                 </button>
             </div>
         </aside>

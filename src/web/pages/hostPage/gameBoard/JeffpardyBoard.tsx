@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { showNotice } from "../../../components/showNotice";
 import * as React from "react";
 import { Logger } from "../../../utilities/Logger";
 import { JeffpardyHostController } from "../JeffpardyHostController";
@@ -304,7 +305,7 @@ export class JeffpardyBoard
                     this.votedRoundReady = false;
                     this.advanceRound(true);
                 })
-                .catch(() => alert("Could not start the voted round. Reconnect and try again."))
+                .catch(() => showNotice("Could not start the voted round. Reconnect and try again."))
                 .finally(() => {
                     this.startingVotedRound = false;
                 });
@@ -395,7 +396,7 @@ export class JeffpardyBoard
             this.props.jeffpardyHostController.scoreboard.onShowFinalJeffpardyClue();
             this.setState({ jeopardyBoardView: JeopardyBoardView.FinalClue });
         } catch {
-            alert("Could not reveal the Final clue. Reconnect and try again.");
+            showNotice("Could not reveal the Final clue. Reconnect and try again.");
         } finally {
             this.revealingFinalClue = false;
         }

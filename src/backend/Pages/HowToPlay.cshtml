@@ -7,17 +7,17 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="~/js/dist/assets/style.css" />
+    <link rel="stylesheet" href="~/js/dist/assets/style.css" asp-append-version="true" />
     <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
     <title>How to Play &ndash; Jeffpardy!</title>
 </head>
 
 <body>
-    <div id="howToPlayPage">
-        <div class="howToPlayContent">
+    <main id="howToPlayPage" class="jpPage jpGuide">
+        <div class="jpGuideContent">
             <div class="howToPlayHeader">
-                <img src="/images/JeffpardyTitle.png" class="howToPlayLogo" alt="Jeffpardy" />
-                <h1 class="jeffpardy-label">How to Play</h1>
+                <a href="/" class="jpHome"><img src="/images/JeffpardyTitle.png" alt="Jeffpardy home" /></a>
+                <h1>How to Play</h1>
             </div>
 
             <p class="howToPlayIntro">
@@ -26,8 +26,8 @@
                 <strong>joins</strong> from their phones to buzz in.
             </p>
 
-            <section class="howToPlaySection">
-                <h2 class="jeffpardy-label">Hosting a Game</h2>
+            <section class="jpCard">
+                <h2>Hosting a Game</h2>
                 <ol>
                     <li>On the home screen, choose <strong>Host a Game</strong>.</li>
                     <li>
@@ -36,8 +36,8 @@
                         Excel template, or edit the raw JSON directly in the editor.
                     </li>
                     <li>
-                        Share the game with players: send them to the <strong>Join a Game</strong> page and
-                        give them the game code shown on your screen.
+                        Choose <strong>Enter Game Lobby</strong> before sharing your screen. Players can
+                        scan the lobby QR code or enter the game code on the <strong>Join a Game</strong> page.
                     </li>
                     <li>
                         Once teams have joined, start the game. Click a dollar value to reveal a clue, read it
@@ -51,13 +51,13 @@
                     </li>
                 </ol>
                 <p class="howToPlayTip">
-                    Tip: open the <strong>secondary display</strong> on a projector or TV so players see the
-                    board while you keep the controls on your own screen.
+                    <strong>Host only</strong> &mdash; Keep setup, the private host window and the host QR
+                    off the shared screen. They give access to answers.
                 </p>
             </section>
 
-            <section class="howToPlaySection">
-                <h2 class="jeffpardy-label">Joining as a Player</h2>
+            <section class="jpCard">
+                <h2>Joining as a Player</h2>
                 <ol>
                     <li>On the home screen, choose <strong>Join a Game</strong>.</li>
                     <li>Enter the <strong>game code</strong> from the host's screen and your team name.</li>
@@ -68,12 +68,12 @@
                 </ol>
             </section>
 
-            <div class="howToPlayActions">
-                <a href="/host" class="startPageButton jeffpardy-label"><span class="buttonLabel">Host a Game</span></a>
-                <a href="/player" class="startPageButton jeffpardy-label"><span class="buttonLabel">Join a Game</span></a>
+            <div class="jpActions">
+                <a href="/host" class="jpAction"><span class="buttonLabel">Host a Game</span></a>
+                <a href="/player" class="jpAction"><span class="buttonLabel">Join a Game</span></a>
             </div>
 
-            <a href="/" class="howToPlayBackLink jeffpardy-label">&larr; Back to home</a>
+            <a href="/" class="jpBack">Back to home</a>
         </div>
-    </div>
+    </main>
 </body>

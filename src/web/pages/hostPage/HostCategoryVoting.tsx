@@ -1,8 +1,9 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { UiDialog } from "../../components/UiDialog";
 import { useEffect, useLayoutEffect, useState } from "react";
-import { Button, Dialog, DialogActions, DialogContent, DialogTitle } from "@mui/material";
+import { Button, DialogActions, DialogContent } from "@mui/material";
 import type { ICategory, ICategoryMetadata } from "../../Types";
 import { categoryVotingVersion, useCategoryPoll } from "../../components/categoryVoting/CategoryVoting";
 import { BoardOption } from "../../components/categoryVoting/BoardOption";
@@ -153,7 +154,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
         const winnerId = poll?.status === "confirmed" ? poll.winnerIds[0] : choices[0];
         const showBoth = poll?.status === "open" || tie;
         return (
-            <div className="hostCategoryPoll superVote" onKeyDown={(event) => event.stopPropagation()}>
+            <div className="hostCategoryPoll superVote">
                 {!poll && (
                     <>
                         <button disabled={blocked} onClick={onStartRound}>
@@ -338,15 +339,15 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             )}
             {!drafting && error && <p role="alert">{error}</p>}
             {drafting && (
-                <Dialog
+                <UiDialog
+                    title="Set up category vote"
+                    closeDisabled={busy}
                     open
                     onClose={() => !busy && setDraft(false)}
                     fullWidth
                     maxWidth="sm"
                     PaperProps={{ className: "gameDialog" }}
-                    onKeyDown={(event) => event.stopPropagation()}
                 >
-                    <DialogTitle>Set up category vote</DialogTitle>
                     <DialogContent className="categoryPollSetup">
                         <p>Players pick one category. The two winners fill the first two columns of the next board.</p>
                         <label>
@@ -477,7 +478,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                             Open vote
                         </Button>
                     </DialogActions>
-                </Dialog>
+                </UiDialog>
             )}
         </div>
     );

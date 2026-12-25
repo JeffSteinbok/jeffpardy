@@ -8,10 +8,11 @@ import { RoundDescriptor } from "../Types";
 import { Logger } from "../../../utilities/Logger";
 import CircularProgress from "@mui/material/CircularProgress";
 import Button from "@mui/material/Button";
-import Dialog from "@mui/material/Dialog";
+import { UiDialog } from "../../../components/UiDialog";
+import { UiIcon } from "../../../components/UiIcon";
 import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
-import Stack from "@mui/material/Stack";
+
 import List from "@mui/material/List";
 
 import ListItem from "@mui/material/ListItem";
@@ -19,7 +20,7 @@ import ListItemText from "@mui/material/ListItemText";
 import ListItemButton from "@mui/material/ListItemButton";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
-import DialogTitle from "@mui/material/DialogTitle";
+
 import { TextField } from "@mui/material";
 import { Debug, DebugFlags } from "../../../utilities/Debug";
 import { WebServerApiManager, IApiExecutionContext } from "../../../utilities/WebServerApiManager";
@@ -59,92 +60,35 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         Logger.debug("CategoryDetails:render", this.state.category);
 
         return (
-            <Dialog
-                open={true}
-                keepMounted
-                fullWidth
-                maxWidth="lg"
-                onClose={() => this.props.onCancel()}
-                PaperProps={{ className: "gameDialog", style: { height: "90vh" } }}
-            >
-                <DialogTitle>
-                    Category Details
-                    {this.state.searchInProgress && (
-                        <span className="categorySpinner">
-                            <CircularProgress size={20} aria-label="Loading category results" />
-                        </span>
-                    )}
-                </DialogTitle>
-                <DialogContent>
-                    <div id="categoryDetails">
-                        <div id="viewCategory">
-                            <h2 style={{ marginBottom: 0 }}>{this.state.category.title}</h2>
-                            {this.state.category.lastPlayed && (
-                                <p>
-                                    Last played{" "}
-                                    {this.state.category.lastPlayedDate ??
-                                        new Date(this.state.category.lastPlayed).toLocaleDateString()}
-                                </p>
-                            )}
-                            {this.state.category.airDate && (
-                                <div className="airDate" style={{ marginTop: "0.2em", marginBottom: "1em" }}>
-                                    {formatAirDate(this.state.category.airDate)}
-                                </div>
-                            )}
-
-                            <ul className="clueList">
-                                {this.state.category.clues.map((clue, index) => {
-                                    return (
-                                        <li key={index}>
-                                            <div className="value">{clue.value}</div>
-                                            <div className="clue" dangerouslySetInnerHTML={{ __html: clue.clue }} />
-                                            <div
-                                                className="question"
-                                                dangerouslySetInnerHTML={{ __html: clue.question }}
-                                            />
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
+            <UiDialog open fullScreen title="Category Details" onClose={this.props.onCancel}>
+                <DialogContent dividers>
+                    <div id="categoryDetails" aria-busy={this.state.searchInProgress}>
                         <div id="changeCategory">
-                            <h2>Category Picker</h2>
-
-                            <Stack direction="column" spacing={2}>
-                                <Stack direction="row" spacing={2}>
-                                    <Button
-                                        variant="contained"
-                                        disabled={this.state.searchInProgress}
-                                        onClick={this.loadRandomCategory}
-                                    >
-                                        Get Random Category
-                                    </Button>
-                                </Stack>
-                                <h3 style={{ marginTop: "1.5em" }}>Get Category by Topic</h3>
-
-                                <Stack direction="row" spacing={2} alignItems="center">
-                                    <TextField
-                                        label="Search Term"
-                                        size="small"
-                                        sx={{ flex: 1 }}
-                                        onChange={(event) => (this.categorySearchTerm = event.target.value)}
-                                        onKeyDown={(event) => {
-                                            if (event.key === "Enter") {
-                                                this.searchForCategory();
-                                            }
-                                        }}
-                                    />
-                                    <Button
-                                        variant="contained"
-                                        disabled={this.state.searchInProgress}
-                                        onClick={this.searchForCategory}
-                                        sx={{ whiteSpace: "nowrap" }}
-                                    >
-                                        Search Jeopardy Archive
-                                    </Button>
-                                </Stack>
-                            </Stack>
-
+                            <div className="categoryActions">
+                                <Button
+                                    startIcon={<UiIcon name="reroll" />}
+                                    disabled={this.state.searchInProgress}
+                                    onClick={this.loadRandomCategory}
+                                >
+                                    Reroll category
+                                </Button>
+                                <TextField
+                                    label="Search Term"
+                                    size="small"
+                                    onChange={(event) => (this.categorySearchTerm = event.target.value)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter") this.searchForCategory();
+                                    }}
+                                />
+                                <Button disabled={this.state.searchInProgress} onClick={this.searchForCategory}>
+                                    Search Jeopardy Archive
+                                </Button>
+                            </div>
+                            <div className="categorySpinner">
+                                {this.state.searchInProgress && (
+                                    <CircularProgress color="inherit" size={18} aria-label="Loading category results" />
+                                )}
+                            </div>
                             {this.state.categorySearchResults && (
                                 <List className="categorySearchResults" dense={true}>
                                     {this.state.categorySearchResults.map((categoryMetaData, index) => {
@@ -177,6 +121,35 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                 </List>
                             )}
                         </div>
+                        <div id="viewCategory">
+                            <header>
+                                <h2>{this.state.category.title}</h2>
+                                {this.state.category.lastPlayed && (
+                                    <p>
+                                        Last played{" "}
+                                        {this.state.category.lastPlayedDate ??
+                                            new Date(this.state.category.lastPlayed).toLocaleDateString()}
+                                    </p>
+                                )}
+                                {this.state.category.airDate && (
+                                    <div className="airDate">{formatAirDate(this.state.category.airDate)}</div>
+                                )}
+                            </header>
+                            <ul className="clueList">
+                                {this.state.category.clues.map((clue, index) => {
+                                    return (
+                                        <li key={index}>
+                                            <div className="value">{clue.value}</div>
+                                            <div className="clue" dangerouslySetInnerHTML={{ __html: clue.clue }} />
+                                            <div
+                                                className="question"
+                                                dangerouslySetInnerHTML={{ __html: clue.question }}
+                                            />
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
                     </div>
                 </DialogContent>
                 <DialogActions>
@@ -184,7 +157,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                         onClick={() => {
                             this.props.onCancel();
                         }}
-                        style={{ backgroundColor: "#555", color: "white" }}
+                        className="jpCancel"
                     >
                         Cancel
                     </Button>
@@ -209,7 +182,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                         Could not load category results. Please try again.
                     </Alert>
                 </Snackbar>
-            </Dialog>
+            </UiDialog>
         );
     }
 
