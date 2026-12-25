@@ -6,6 +6,7 @@ const paths = {
     search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
     tools: "M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z",
     lock: "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
+    external: "M14 3h7v7m0-7L10 14m0-10H4v16h16v-6",
     down: "m6 9 6 6 6-6",
     back: "M21 12H3m8-8-8 8 8 8",
 };

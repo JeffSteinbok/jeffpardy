@@ -4,8 +4,12 @@
 import { ICategory } from "../../../Types";
 import { IGameData, IGameRound } from "../Types";
 import { SetupIcon } from "./SetupIcon";
+import { formatAirDate } from "./airDate";
+
+export type RedrawTarget = "all" | IGameRound | ICategory | null;
 
 interface CategoryGridProps {
+    redrawing: RedrawTarget;
     gameData: IGameData | null;
     canReroll: boolean;
     onRerollRound: (round: IGameRound) => void;
@@ -13,7 +17,14 @@ interface CategoryGridProps {
     onDetails: (round: IGameRound | null, category: ICategory) => void;
 }
 
-export function CategoryGrid({ gameData, canReroll, onRerollRound, onReroll, onDetails }: CategoryGridProps) {
+export function CategoryGrid({
+    gameData,
+    redrawing,
+    canReroll,
+    onRerollRound,
+    onReroll,
+    onDetails,
+}: CategoryGridProps) {
     // Reserve the two archive rounds and Final while fetching. Custom boards use their actual counts.
     const rounds = gameData ? gameData.rounds : [null, null];
     const renderRound = (round: IGameRound | null, index: number) => {
@@ -38,38 +49,48 @@ export function CategoryGrid({ gameData, canReroll, onRerollRound, onReroll, onD
                     )}
                 </h2>
                 <ul>
-                    {categories.map((category, slot) => (
-                        <li key={slot}>
-                            <button
-                                className="viewCategory"
-                                type="button"
-                                disabled={!category}
-                                title={category?.title}
-                                aria-label={`View category: ${category?.title ?? ""}`}
-                                onClick={() => onDetails(round, category)}
-                            >
-                                <span className="categoryTitle">{category?.title}</span>
-                                <SetupIcon name="search" />
-                            </button>
-                            {canReroll && (
+                    {categories.map((category, slot) => {
+                        const pending =
+                            !category ||
+                            redrawing === "all" ||
+                            redrawing === category ||
+                            (!final && redrawing === round);
+                        const date = pending ? "" : formatAirDate(category.airDate);
+                        return (
+                            <li key={slot} aria-busy={pending}>
                                 <button
+                                    className="viewCategory"
                                     type="button"
-                                    title="Reroll category"
                                     disabled={!category}
-                                    aria-label={`Replace category: ${category?.title ?? ""}`}
-                                    onClick={() => onReroll(category)}
+                                    title={category?.title}
+                                    aria-label={`View category: ${category?.title ?? ""}${
+                                        date ? ", aired " + date : ""
+                                    }`}
+                                    onClick={() => onDetails(round, category)}
                                 >
-                                    <SetupIcon name="reroll" />
+                                    <span className="categoryTitle">{!pending && category.title}</span>
+                                    <span className="categoryDate">{date}</span>
                                 </button>
-                            )}
-                        </li>
-                    ))}
+                                {canReroll && (
+                                    <button
+                                        type="button"
+                                        title="Reroll category"
+                                        disabled={!category}
+                                        aria-label={`Replace category: ${category?.title ?? ""}`}
+                                        onClick={() => onReroll(category)}
+                                    >
+                                        <SetupIcon name="reroll" />
+                                    </button>
+                                )}
+                            </li>
+                        );
+                    })}
                 </ul>
             </section>
         );
     };
     return (
-        <div className="categoryListContainer" aria-busy={!gameData}>
+        <div className="categoryListContainer" aria-busy={!gameData || !!redrawing}>
             {rounds.map(renderRound)}
             {renderRound(null, rounds.length)}
         </div>

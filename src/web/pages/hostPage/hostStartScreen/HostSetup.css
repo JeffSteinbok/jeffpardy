@@ -65,10 +65,6 @@ div.hostSetup button:focus-visible {
     gap: var(--gap);
 }
 
-.gameDataLoaded[aria-busy="true"] > :not(.categoryListContainer) {
-    visibility: hidden;
-}
-
 .setupHeader,
 .setupTools,
 .setupFooter,
@@ -103,14 +99,15 @@ div.hostSetup button:focus-visible {
 .categoryListContainer {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap);
-}
-
-.categoryListContainer section {
     background: #09134370;
     border: 1px solid #ffffff38;
     border-radius: 14px;
-    padding: 0 10px 6px;
+    padding: 0 10px;
+    column-gap: 32px;
+}
+
+.categoryListContainer section:not(.finalRound) {
+    padding-bottom: 6px;
 }
 
 .categoryListContainer h2,
@@ -170,12 +167,16 @@ div.hostSetup .categoryListContainer .viewCategory {
     font-weight: 450;
 }
 
-.viewCategory svg {
-    visibility: hidden;
-}
-
-.viewCategory:is(:hover, :focus-visible) svg {
-    visibility: visible;
+.categoryDate {
+    flex: none;
+    margin-left: auto;
+    color: #c1ccef;
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    line-height: 1.25;
+    white-space: nowrap;
+    font-weight: 400;
 }
 
 .viewCategory:is(:hover, :focus-visible) .categoryTitle {
@@ -186,15 +187,43 @@ div.hostSetup .categoryListContainer .viewCategory {
 .categoryListContainer .categoryTitle {
     line-height: 1.25;
 }
-.categoryListContainer[aria-busy="true"] .categoryTitle {
-    background: #ffffff18;
+.categoryListContainer li[aria-busy="true"] span {
+    background: #ffffff24;
     height: 1.25em;
-    width: 55%;
-    border-radius: 5px;
+    border-radius: 4px;
+}
+
+.categoryListContainer li[aria-busy="true"] .categoryTitle {
+    width: 53%;
+}
+
+.categoryDate:not(:empty),
+.categoryListContainer li[aria-busy="true"] .categoryDate {
+    width: 9.3ch;
+    height: 1.25em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .categoryListContainer li[aria-busy="true"] span {
+        animation: setupPulse 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes setupPulse {
+        to {
+            opacity: 0.45;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div.hostSetup > .categoryProgress[role="status"],
+    div.hostSetup > .categoryProgress[role="status"] * {
+        animation: none;
+    }
 }
 
 .categoryListContainer .finalRound {
     grid-column: 1/-1;
+    border-top: 1px solid #ffffff38;
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
@@ -222,6 +251,7 @@ div.hostSetup .redrawBoard {
 div.hostSetup .setupFooter {
     border-top: 1px solid #ffffff30;
     padding-top: var(--gap);
+    min-height: 111px;
 }
 
 div.hostSetup .setupFooter .primaryAction {
@@ -244,15 +274,45 @@ div.hostSetup .setupFooter .primaryAction {
 
 .privateHost {
     display: flex;
-    flex-direction: column;
-    text-align: center;
     align-items: center;
     gap: 16px;
+    text-align: left;
+    font-size: 0.9rem;
+    color: #d4ddff;
 }
 
 .privateHost canvas {
-    max-width: 100%;
-    height: auto !important;
+    border-radius: 6px;
+    flex: none;
+}
+
+.privateHost strong {
+    display: flex;
+    align-items: center;
+    color: white;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 1rem;
+}
+
+div.hostSetup .privateHost a {
+    font-size: inherit;
+    text-underline-offset: 3px;
+}
+
+div.hostSetup .privateHost button:not(.primaryAction) {
+    border: 1px solid #ffffff48;
+    margin-top: 10px;
+}
+
+div.hostSetup .setupHistory button {
+    border: 0;
+}
+
+@media print {
+    .privateHost {
+        display: none;
+    }
 }
 
 @media (max-width: 840px) {
@@ -285,17 +345,41 @@ div.hostSetup .setupFooter .primaryAction {
     .setupHeader {
         flex-direction: column;
     }
+    .setupHeader .setupTools {
+        width: min(100%, 370px);
+        justify-content: center;
+        gap: 6px;
+    }
+    .setupHeader .setupHistory {
+        flex: 1;
+    }
+    div.hostSetup .setupHistory button {
+        width: 100%;
+        padding: 0;
+        font-size: 0.84rem;
+    }
+    div.hostSetup .setupTools > button {
+        flex: none;
+    }
+    div.hostSetup .categoryProgress .loadingText {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
 
     .categoryListContainer {
         grid-template-columns: minmax(0, 1fr);
+        padding: 0 4px;
     }
 
-    .categoryListContainer section {
-        padding: 0 4px 4px;
+    .categoryListContainer section + section {
+        border-top: 1px solid #ffffff38;
     }
-
     .categoryListContainer .finalRound {
         display: block;
+        padding-bottom: 4px;
     }
 
     .finalRound li {
@@ -315,9 +399,28 @@ div.hostSetup .setupFooter .primaryAction {
     div.hostSetup .setupFooter {
         display: contents;
     }
-    .setupHistory {
+    .gameDataLoaded[aria-busy="true"] .setupFooter::before {
+        content: "";
+        height: 111px;
+    }
+    .privateHost {
         align-self: center;
-        min-height: 44px;
+        gap: 10px;
+        font-size: 0.82rem;
+    }
+    .privateHost strong {
+        font-size: 0.9rem;
+    }
+    div.hostSetup .privateHost button:not(.primaryAction) {
+        padding: 0 6px;
+        font-size: 0.82rem;
+    }
+    div.hostSetup .categoryListContainer .viewCategory {
+        font-size: 0.95rem;
+        padding: 0 6px 0 10px;
+    }
+    .categoryDate {
+        font-size: 0.78rem;
     }
     .lobbyEntry {
         position: sticky;
@@ -335,11 +438,11 @@ div.hostSetup .setupFooter .primaryAction {
 
 @media (min-width: 721px) and (max-height: 760px) {
     div.hostStartPage.hostSetup {
-        --gap: 10px;
-        padding-bottom: 6px;
+        --gap: 7px;
+        padding-bottom: 2px;
     }
     div.hostSetup div.titleContainer {
-        height: 60px;
+        height: 54px;
     }
     div.hostSetup .attribution {
         padding-top: 0;
@@ -347,15 +450,28 @@ div.hostSetup .setupFooter .primaryAction {
     }
 }
 
-@media (max-width: 365px) {
-    div.hostSetup .setupTools button {
+@media (max-width: 375px) {
+    .privateHost canvas {
+        width: 96px !important;
+        height: 96px !important;
+    }
+    .privateHost strong {
+        font-size: 0.8rem;
+    }
+    div.hostSetup .setupHistory button {
+        padding: 0 2px;
+        font-size: 0.76rem;
+    }
+    div.hostSetup .privateHost button:not(.primaryAction) {
+        font-size: 0.76rem;
+    }
+
+    div.hostSetup .setupTools > button {
         padding: 0 6px;
         gap: 4px;
         font-size: 0.82rem;
     }
-    div.hostSetup .setupTools {
-        gap: 6px;
-    }
+
     div.hostSetup button.backButton {
         left: 0;
     }

@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { formatAirDate } from "./airDate";
 import * as React from "react";
 import { ICategory, ICategoryMetadata } from "../../../Types";
 import { RoundDescriptor } from "../Types";
@@ -87,7 +88,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                             )}
                             {this.state.category.airDate && (
                                 <div className="airDate" style={{ marginTop: "0.2em", marginBottom: "1em" }}>
-                                    {new Date(this.state.category.airDate).toLocaleDateString()}
+                                    {formatAirDate(this.state.category.airDate)}
                                 </div>
                             )}
 
@@ -147,7 +148,6 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                             {this.state.categorySearchResults && (
                                 <List className="categorySearchResults" dense={true}>
                                     {this.state.categorySearchResults.map((categoryMetaData, index) => {
-                                        const airDate: Date = new Date(categoryMetaData.airDate);
                                         return (
                                             <ListItem key={index} disablePadding={true}>
                                                 <ListItemButton
@@ -158,12 +158,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                                 >
                                                     <ListItemText>
                                                         {categoryMetaData.title} -{" "}
-                                                        {airDate.getMonth() +
-                                                            1 +
-                                                            "/" +
-                                                            airDate.getDate() +
-                                                            "/" +
-                                                            airDate.getFullYear()}
+                                                        {formatAirDate(categoryMetaData.airDate)}
                                                         {categoryMetaData.lastPlayed && (
                                                             <>
                                                                 {" "}

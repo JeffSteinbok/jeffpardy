@@ -20,7 +20,9 @@ vi.mock("@microsoft/applicationinsights-web", () => ({
         trackEvent() {}
     },
 }));
-vi.mock("qrcode.react", () => ({ QRCodeCanvas: () => <canvas data-testid="privateQr" /> }));
+vi.mock("qrcode.react", () => ({
+    QRCodeCanvas: ({ value }: { value: string }) => <canvas data-testid="privateQr" data-value={value} />,
+}));
 
 afterEach(() => {
     vi.restoreAllMocks();
@@ -66,6 +68,8 @@ it("shows loading until category requests finish and offers recovery only on fai
     expect(screen.getByRole("status")).toHaveTextContent("Loading categories");
     expect(screen.queryByText(/Back to custom/)).toBeNull();
     expect(document.querySelectorAll(".categoryTitle")).toHaveLength(13);
+    expect(document.querySelectorAll("li[aria-busy=true] .categoryDate")).toHaveLength(13);
+    expect(screen.queryByTestId("privateQr")).toBeNull();
     await act(async () => reject(new Error("No categories")));
     fireEvent.click(screen.getByText("Retry loading categories"));
     expect(controller.loadGameData).toHaveBeenCalledTimes(2);
@@ -142,6 +146,8 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     request.mockReturnValueOnce(pending);
     const replace = screen.getByRole("button", { name: /Replace category: A very long final/ });
     fireEvent.click(replace);
+    expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(1);
+    expect(replace.closest("li")).toHaveAttribute("aria-busy", "true");
     fireEvent.click(replace);
     expect(screen.getByRole("status")).toHaveTextContent("Loading categories");
     expect(request.mock.calls.filter(([path]) => path.includes("RandomCategory")).map(([path]) => path)).toEqual([
@@ -161,21 +167,17 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     ).toBeVisible();
 });
 
-it("keeps the private host code hidden until explicitly revealed and resets on close", async () => {
+it("shows a labeled host QR for the same private URL as the host window", async () => {
     const { props } = setup();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<HostStartScreen {...props} />);
-    const host = screen.getByRole("button", { name: "Host controls" });
-    expect(screen.queryByTestId("privateQr")).toBeNull();
-    fireEvent.click(host);
-    expect(screen.getByText(/Stop screen sharing/)).toBeVisible();
-    expect(screen.queryByTestId("privateQr")).toBeNull();
-    fireEvent.click(screen.getByText("Show private iOS QR code"));
-    expect(screen.getByTestId("privateQr")).toBeInTheDocument();
-    expect(screen.getByText(/Do not share/)).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Close"));
-    fireEvent.click(host);
-    expect(screen.queryByTestId("privateQr")).toBeNull();
+    await screen.findByRole("switch", { name: "Save game stats" });
+    expect(screen.getByTestId("privateQr")).toHaveAttribute(
+        "data-value",
+        window.location.origin + "/hostSecondary#DEMO42FAKE42"
+    );
+    expect(screen.getByText(/Host only · Do not share/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Jeffpardy for iOS" })).toBeVisible();
     fireEvent.click(screen.getByText("Launch Host Window"));
     expect(open).toHaveBeenCalledWith(
         window.location.origin + "/hostSecondary#DEMO42FAKE42",
@@ -208,9 +210,36 @@ it("opens full custom titles and dates without exposing archive actions", () => 
     category.airDate = "2024-07-10T12:00:00";
     render(<HostStartScreen {...props} />);
     expect(screen.queryByRole("button", { name: /Replace/ })).toBeNull();
-    expect(screen.queryByText(/7\/10\/2024/)).toBeNull();
+    expect(screen.getByText("07/10/2024")).toBeVisible();
     fireEvent.click(screen.getByText(category.title));
     expect(screen.getByRole("heading", { name: category.title })).toBeInTheDocument();
-    expect(screen.getByText(/7\/10\/2024/)).toBeInTheDocument();
+    expect(screen.getByText("Air date 07/10/2024")).toBeInTheDocument();
     expect(screen.queryByText("Category Picker")).toBeNull();
+});
+
+it("keeps unaffected rows visible while redrawing a round and restores dates after failure", async () => {
+    const { props, controller } = setup();
+    const first = props.gameData.rounds[0];
+    const final = props.gameData.finalJeffpardyCategory;
+    final.title = "A specific synthetic Final";
+    final.airDate = "2024-01-01T00:00:00Z";
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    let reject: () => void;
+    vi.spyOn(controller, "updateRound").mockReturnValue(
+        new Promise<void>((_, fail) => {
+            reject = fail;
+        })
+    );
+    render(<HostStartScreen {...props} />);
+    await screen.findByRole("switch", { name: "Save game stats" });
+    const reroll = screen.getByRole("button", { name: "Replace " + first.name + " round" });
+    reroll.focus();
+    fireEvent.click(reroll);
+    expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(first.categories.length);
+    expect(screen.getByText("01/01/2024")).toBeVisible();
+    expect(screen.getByText(final.title)).toBeVisible();
+    await act(async () => reject());
+    expect(alert).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(0);
+    expect(reroll).toHaveFocus();
 });

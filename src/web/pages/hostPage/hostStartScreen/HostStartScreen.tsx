@@ -7,7 +7,8 @@ import { IGameData, IGameRound, RoundDescriptor } from "../Types";
 import { Logger } from "../../../utilities/Logger";
 import { AnswerKey } from "./AnswerKey";
 import { RoomHistory } from "../RoomHistory";
-import { CategoryGrid } from "./CategoryGrid";
+import { formatAirDate } from "./airDate";
+import { CategoryGrid, RedrawTarget } from "./CategoryGrid";
 import { CategoryDetails } from "./CategoryDetails";
 import { Attribution } from "../../../components/attribution/Attribution";
 import { TeamDictionary } from "../../../Types";
@@ -63,7 +64,7 @@ export interface IHostStartScreenState {
     enteringLobby: boolean;
     statsEnabled: boolean;
     toolsAnchor: HTMLElement | null;
-    redrawing: boolean;
+    redrawing: RedrawTarget;
 }
 
 /**
@@ -87,7 +88,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             accessCodeError: false,
             enteringLobby: false,
             statsEnabled: false,
-            redrawing: false,
+            redrawing: null,
             toolsAnchor: null,
             isLoadingGameData: this.props.jeffpardyHostController.hasStoredAccessCode(),
         };
@@ -105,11 +106,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
     };
 
     public updateSingleCategory = (category: ICategory) => {
-        void this.redraw(() => this.props.jeffpardyHostController.updateSingleCategory(category));
+        void this.redraw(category, () => this.props.jeffpardyHostController.updateSingleCategory(category));
     };
 
     public updateRound = (round: IGameRound) => {
-        void this.redraw(() => this.props.jeffpardyHostController.updateRound(round));
+        void this.redraw(round, () => this.props.jeffpardyHostController.updateRound(round));
     };
 
     public showCategoryDetails = (round: IGameRound, category: ICategory) => {
@@ -171,16 +172,16 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         }
     };
 
-    private async redraw(draw: () => Promise<void>) {
+    private async redraw(target: RedrawTarget, draw: () => Promise<void>) {
         if (this.state.redrawing || this.state.enteringLobby) return;
         const focused = document.activeElement;
-        this.setState({ redrawing: true });
+        this.setState({ redrawing: target });
         try {
             await draw();
         } catch {
             window.alert("Could not redraw categories. Your current board is unchanged.");
         } finally {
-            this.setState({ redrawing: false }, () => {
+            this.setState({ redrawing: null }, () => {
                 if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
             });
         }
@@ -188,7 +189,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
 
     private redrawBoard = () => {
         if (!window.confirm("Redraw all categories, including Final? This will replace any manual picks.")) return;
-        void this.redraw(() => this.props.jeffpardyHostController.loadGameData());
+        void this.redraw("all", () => this.props.jeffpardyHostController.loadGameData());
     };
 
     private renderGameTools() {
@@ -337,11 +338,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         {((!this.props.gameData && this.state.isLoadingGameData) || this.state.redrawing) && (
                             <div className="categoryProgress" role="status">
                                 <CircularProgress size={20} color="inherit" aria-hidden="true" />
-                                Loading categories…
+                                <span className="loadingText">Loading categories…</span>
                             </div>
                         )}
                         {(loading || this.props.gameData != null) && (
-                            <div className="gameDataLoaded" aria-busy={loading} inert={loading || this.state.redrawing}>
+                            <div
+                                className="gameDataLoaded"
+                                aria-busy={loading}
+                                inert={loading || !!this.state.redrawing}
+                            >
                                 <header className="setupHeader">
                                     <div>
                                         <h1>Game setup</h1>
@@ -351,13 +356,18 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         </div>
                                     </div>
                                     <div className="setupTools">
+                                        {hasAccess && (
+                                            <div className="setupHistory">
+                                                <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
+                                            </div>
+                                        )}
                                         {this.renderGameTools()}
-                                        <HostControls uri={hostSecondaryWindowUri} />
                                     </div>
                                 </header>
                                 <CategoryGrid
                                     gameData={this.props.gameData}
                                     canReroll={hasAccess}
+                                    redrawing={this.state.redrawing}
                                     onRerollRound={this.updateRound}
                                     onReroll={this.updateSingleCategory}
                                     onDetails={this.showCategoryDetails}
@@ -404,12 +414,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     </div>
                                 )}
                                 <div className="setupFooter">
-                                    {/* Keep history mounted during loading so both requests run concurrently. */}
-                                    {hasAccess && (
-                                        <div className="setupHistory">
-                                            <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
-                                        </div>
-                                    )}
+                                    {this.props.gameData && <HostControls uri={hostSecondaryWindowUri} />}
                                     <div className="lobbyEntry">
                                         <button
                                             className="primaryAction"
@@ -428,10 +433,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         </DialogTitle>
                                         {this.state.selectedCategory.airDate && (
                                             <p style={{ margin: "0 24px" }}>
-                                                Air date{" "}
-                                                {new Date(this.state.selectedCategory.airDate).toLocaleDateString(
-                                                    "en-US"
-                                                )}
+                                                Air date {formatAirDate(this.state.selectedCategory.airDate)}
                                             </p>
                                         )}
                                         <DialogActions>

@@ -14,11 +14,18 @@ The iPhone and iPad browser profiles reached the choice. Play in browser kept DE
 
 ## Host setup
 
-[Wide desktop](setup.jpg) · [1280 × 720](setup-720.jpg) · [390 × 844](setup-phone.jpg) · [Full phone layout](setup-small.jpg)
+| View | Loading | Ready | Single reroll |
+| --- | --- | --- | --- |
+| 1280 × 720 | [Desktop loading](setup-loading.jpg) | [Desktop board](setup-720.jpg) | [Desktop reroll](setup-reroll.jpg) |
+| 390 × 844 | [Phone loading](setup-phone-loading.jpg) | [Phone board](setup-phone.jpg) | [Phone reroll](setup-phone-reroll.jpg) |
 
-Compared with 70ab36e in local Chromium 159, the setup page fits 1280 × 720 without scrolling. On the 390 × 844 touch profile, Enter Game Lobby moved from y=1106 to y=786 and stays visible while scrolling. The full phone capture expands the scroll area to show all rows.
+[Wide desktop](setup.jpg) · [Full phone layout](setup-small.jpg)
 
-With a synthetic 700 ms category delay and a 1500 ms history delay, category titles stayed at the same vertical positions during loading, after each response and after replacing a title with 182 characters. Checked at 1600, 1280, 768, 390 and 320 px wide. Use a title to open details or the adjacent arrows to reroll. Game tools contains JSON, AI, Excel and the printable answer key. Host controls requires a separate action to reveal the private QR code. Closing and reopening the dialog hides it again.
+In Chromium 159 the board fits 1280 × 720 without scrolling. On the 390 × 844 touch profile, Enter Game Lobby stays at y=786 as the categories scroll. The full phone capture expands the scroll area to include the private host controls. The QR codes in these setup previews encode only a synthetic loopback URL. Core Image decoded the expected URL from the wide, desktop, tablet and both full phone captures.
+
+The setup panel shows both rounds and Final. Select a title to open details or use its adjacent arrows to reroll. Game tools contains JSON, AI, Excel and the printable answer key. The private host code appears below the board when it loads. Stop screen sharing before displaying setup to keep answers private.
+
+Compared with 3b89690 using a 700 ms synthetic category delay and a 1500 ms history delay. At 1600, 1280, 768, 390 and 320 px wide, the row positions stayed fixed across both responses and a reroll replacing the first title with 182 characters. Title and date placeholders appeared on all 13 rows at initial load and on only the affected rows during single, round, Final and full-board redraws. Reduced-motion emulation disabled the pulse.
 
 ### Earlier loading measurements
 
