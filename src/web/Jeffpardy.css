@@ -2075,16 +2075,39 @@ button#buzzer.lockedout:active {
 }
 
 div#playerPage div.buzzerCurrentUserView div.handicapSection {
-    margin-top: 16px;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.6);
+    margin-top: 12px;
+    font: 1rem/1.35 var(--jp-font);
+    color: white;
 }
 
+div#playerPage div.buzzerCurrentUserView div.handicapSection select,
+#handicap option {
+    color-scheme: light dark;
+    color: CanvasText;
+    background-color: Canvas;
+    font-size: 1rem;
+}
 div#playerPage div.buzzerCurrentUserView div.handicapSection select {
     margin-left: 8px;
     width: auto;
-    font-size: 0.85rem;
-    padding: 4px 8px;
+    padding: 6px 10px;
+    min-height: 44px;
+    border: 1px solid var(--jp-muted);
+}
+div#playerPage div.buzzerCurrentUserView div.handicapSection select:focus-visible {
+    outline: var(--jp-focus);
+    outline-offset: 3px;
+}
+#handicapHelp {
+    display: block;
+    color: var(--jp-muted);
+    margin-top: 6px;
+    font-size: 0.9rem;
+}
+@media (forced-colors: active) {
+    div#playerPage div.buzzerCurrentUserView div.handicapSection select:focus-visible {
+        outline-color: Highlight;
+    }
 }
 
 div#playerPage div.buzzerCurrentUserView div.buzzerHint {

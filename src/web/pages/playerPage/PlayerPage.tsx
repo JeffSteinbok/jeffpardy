@@ -745,6 +745,8 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                             <select
                                                 id="handicap"
                                                 aria-label="Buzzer handicap"
+                                                aria-describedby="handicapHelp"
+                                                onKeyDown={(event) => event.stopPropagation()}
                                                 defaultValue={this.handicap}
                                                 onChange={(e) => (this.handicap = Number.parseInt(e.target.value, 10))}
                                             >
@@ -756,6 +758,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                                 <option value="250">250 ms</option>
                                                 <option value="300">300 ms</option>
                                             </select>
+                                            <small id="handicapHelp">
+                                                Adds this many milliseconds to your buzz time. Choose 0 ms for no delay.
+                                            </small>
                                         </div>
 
                                         {this.state.buzzedInUser != null && (
