@@ -744,8 +744,9 @@ div.hostStartPage button.redrawBoard {
 }
 
 .boardSwitch .switchState {
-    background: var(--color-gold);
-    color: #101844;
+    background: var(--setup-action);
+    color: white;
+    box-shadow: inset 0 0 0 1px #88b8ff;
     border-radius: 20px;
     padding: 3px 10px;
     min-width: 22px;
@@ -753,12 +754,13 @@ div.hostStartPage button.redrawBoard {
 }
 
 .boardSwitch[aria-checked="false"] .switchState {
-    background: #ddd;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px #a5b7ed;
 }
 
 #statsOff {
     display: block;
-    color: var(--color-gold);
+    color: #d4ddff;
     font-size: 0.68rem;
     line-height: 12px;
 }

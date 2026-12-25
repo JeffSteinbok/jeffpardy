@@ -298,7 +298,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                             autoFocus
                                         />
                                         <button
-                                            className="accessCodeSubmit"
+                                            className="accessCodeSubmit primaryAction"
                                             disabled={this.state.isLoadingGameData}
                                             onClick={this.submitAccessCode}
                                         >

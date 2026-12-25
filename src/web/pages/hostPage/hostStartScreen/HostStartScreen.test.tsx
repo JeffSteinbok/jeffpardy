@@ -71,6 +71,7 @@ it("shows loading until category requests finish and offers recovery only on fai
     expect(document.querySelectorAll("li[aria-busy=true] .categoryDate")).toHaveLength(13);
     expect(screen.queryByTestId("privateQr")).toBeNull();
     await act(async () => reject(new Error("No categories")));
+    expect(screen.getByRole("button", { name: "Retry loading categories" })).toHaveClass("primaryAction");
     fireEvent.click(screen.getByText("Retry loading categories"));
     expect(controller.loadGameData).toHaveBeenCalledTimes(2);
 });
@@ -83,6 +84,7 @@ it("defaults on, registers the opt-out, and retains it only for this game", asyn
     const categories = view.container.querySelector(".categoryListContainer");
     expect(categories.nextElementSibling).toContainElement(toggle);
     expect(screen.getByRole("button", { name: "Game tools" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Enter Game Lobby" })).toHaveClass("primaryAction");
     fireEvent.click(toggle);
     expect(toggle).not.toBeChecked();
     expect(screen.getByText(/won’t be saved/)).toBeVisible();
@@ -190,6 +192,7 @@ it("offers creation tools before loading and only shows print for an existing ga
     const { props, controller } = setup();
     controller.accessCode = null;
     const view = render(<HostStartScreen {...props} gameData={null} />);
+    expect(screen.getByRole("button", { name: "Load Categories" })).toHaveClass("primaryAction");
     fireEvent.click(screen.getByText("Game tools"));
     expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
         "Edit Game Data JSON",

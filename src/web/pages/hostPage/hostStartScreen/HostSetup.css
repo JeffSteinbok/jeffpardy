@@ -1,4 +1,5 @@
 div.hostStartPage.hostSetup {
+    --setup-action: #1756d6;
     --gap: clamp(12px, 2vh, 24px);
     --row: clamp(44px, 5.5vh, 54px);
     padding: 0 24px 12px;
@@ -48,8 +49,23 @@ div.hostSetup button:not(.primaryAction):is(:hover, :focus-visible, :active, [ar
     box-shadow: none;
 }
 
-div.hostSetup button:focus-visible {
-    outline: 3px solid var(--color-gold);
+div.hostStartPage.hostSetup button.primaryAction {
+    background: var(--setup-action);
+    color: white;
+    border-color: #88b8ff;
+}
+
+div.hostStartPage.hostSetup button.primaryAction:enabled:hover {
+    background: #2063df;
+    border-color: white;
+}
+
+div.hostStartPage.hostSetup button.primaryAction:enabled:active {
+    background: #1046b4;
+}
+
+div.hostStartPage.hostSetup button:focus-visible {
+    outline: 3px solid white;
     outline-offset: -3px;
 }
 
