@@ -120,6 +120,10 @@ it("waits for a manual ruling on a team without players", async () => {
     expect(client.endGame).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: /✓ Correct/ }));
     await advance(1000);
+    expect(client.endGame).not.toHaveBeenCalled();
+    expect(screen.getByText("Press Space to show final scores")).toBeVisible();
+    press(" ");
+    await advance(1);
     expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Blue: 500 });
 });
 
@@ -133,6 +137,10 @@ it("keeps an answer without a wager off the card but still requires a ruling", a
     expect(client.endGame).not.toHaveBeenCalled();
     press("x");
     await advance(1000);
+    expect(client.endGame).not.toHaveBeenCalled();
+    expect(screen.getByText("Press Space to show final scores")).toBeVisible();
+    press(" ");
+    await advance(1);
     expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Blue: 500 });
 });
 
@@ -151,6 +159,8 @@ it.each([
     await advance(31000);
     expect(screen.getByText("Red")).toBeVisible();
     press("z");
+    expect(screen.getByText("Press Space to review next team")).toBeVisible();
+    press(" ");
     await advance(1300);
     expect(screen.getByText("Blue")).toBeVisible();
     press("z");
@@ -164,6 +174,7 @@ it.each([
     expect(screen.getByText(response)).toBeVisible();
     press("x");
     press("z");
+    press(" ");
     await advance(2000);
     expect(onScoreChange).toHaveBeenCalledTimes(2);
     expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Red: 100, Blue: score });
@@ -198,4 +209,39 @@ it("waits for the private Final reveal before advancing and keeps the response o
     expect(client.activateBuzzer).not.toHaveBeenCalled();
     expect(screen.queryByText(clue.question)).toBeNull();
     expect(board.state.jeopardyBoardView).toBe(JeopardyBoardView.FinalClue);
+});
+
+it("deducts 600 only once and waits for Space before ending Final", async () => {
+    const { client, onScoreChange } = startFinal(
+        { Blue: { name: "Blue", score: 1000, players: [player] } },
+        { p1: 600 },
+        answer
+    );
+    await advance(31000);
+    press(" ");
+    press(" ");
+    press("x");
+    press("x");
+    press("z");
+    expect(onScoreChange).toHaveBeenCalledTimes(1);
+    expect(client.broadcastScores).toHaveBeenCalledExactlyOnceWith({ Blue: 400 });
+    await advance(3000);
+    expect(client.endGame).not.toHaveBeenCalled();
+    press(" ");
+    await advance(1);
+    expect(client.endGame).toHaveBeenCalledExactlyOnceWith({ Blue: 400 });
+});
+
+it("keeps a wager and response when the player reconnects before judging", async () => {
+    const { client } = startFinal(
+        { Blue: { name: "Blue", score: 1000, players: [{ ...player, playerId: "ada", connectionId: "new-socket" }] } },
+        { "player:ada": 600 },
+        { "player:ada": answer.p1 }
+    );
+    await advance(31000);
+    press(" ");
+    press(" ");
+    expect(screen.getByText(answer.p1.answer)).toBeVisible();
+    press("x");
+    expect(client.broadcastScores).toHaveBeenCalledExactlyOnceWith({ Blue: 400 });
 });

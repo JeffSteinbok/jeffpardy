@@ -90,5 +90,13 @@ describe("PlayerPage", () => {
         expect(page.state.finalJeffpardyWager).toBe(0);
         expect(page.state.finalJeffpardyWagerEnabled).toBe(false);
         expect(mockInvoke).toHaveBeenCalledWith("submitWager", "GAME1", 0, "player-bob");
+        expect(page.state.finalJeffpardyAnswerEnabled).toBe(false);
+        handlers.get("showFinalJeffpardyClue")?.();
+        expect(page.state.finalJeffpardyAnswerEnabled).toBe(true);
+        page.finalJeffpardyAnswerTemp = "Paris";
+        page.submitFinalJeffpardyAnswer();
+        handlers.get("showFinalJeffpardyClue")?.();
+        expect(page.state.finalJeffpardyAnswerEnabled).toBe(false);
+        expect(page.state.finalJeffpardyAnswer).toBe("Paris");
     });
 });

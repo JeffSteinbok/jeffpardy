@@ -184,7 +184,9 @@ export class JeffpardyBoard
             [indices[i], indices[j]] = [indices[j], indices[i]];
         }
 
-        this.boardFillSound.play();
+        void this.boardFillSound.play().catch(() => {
+            /* Skip may pause playback before it starts. */
+        });
         let count = 0;
         const revealNext = () => {
             this.setState((prev) => {
@@ -200,6 +202,18 @@ export class JeffpardyBoard
         this.boardFillTimeout = setTimeout(revealNext, interval);
     };
 
+    private finishReveal = () => {
+        if (this.boardFillTimeout) clearTimeout(this.boardFillTimeout);
+        if (this.revealNameTimeout) clearTimeout(this.revealNameTimeout);
+        this.boardFillSound.pause();
+        this.boardFillSound.currentTime = 0;
+        this.setState({
+            jeopardyBoardView: JeopardyBoardView.Board,
+            revealCategoryIndex: -1,
+            revealShowingName: false,
+        });
+        this.props.jeffpardyHostController.onCategoryRevealComplete();
+    };
     public advanceCategoryReveal = () => {
         if (this.revealNameTimeout) {
             clearTimeout(this.revealNameTimeout);
@@ -216,13 +230,7 @@ export class JeffpardyBoard
         } else {
             const nextIndex = this.state.revealCategoryIndex + 1;
             if (this.props.categories && nextIndex >= this.props.categories.length) {
-                // Done revealing — show the real board, notify scoreboard
-                this.setState({
-                    jeopardyBoardView: JeopardyBoardView.Board,
-                    revealCategoryIndex: -1,
-                    revealShowingName: false,
-                });
-                this.props.jeffpardyHostController.onCategoryRevealComplete();
+                this.finishReveal();
             } else {
                 this.setState({ revealCategoryIndex: nextIndex, revealShowingName: false });
                 this.scheduleNameReveal();
@@ -535,6 +543,7 @@ export class JeffpardyBoard
                             )}
                         {this.state.jeopardyBoardView == JeopardyBoardView.CategoryReveal && (
                             <CategoryReveal
+                                onSkip={this.finishReveal}
                                 categories={this.props.categories}
                                 round={this.props.round}
                                 revealCategoryIndex={this.state.revealCategoryIndex}
@@ -630,7 +639,7 @@ export class JeffpardyBoard
                                             />
 
                                             <div className="categoryRevealHint jeffpardy-label">
-                                                Hit Space to Show Clue
+                                                Press Space to show the clue
                                             </div>
                                         </div>
                                     )}
@@ -647,7 +656,7 @@ export class JeffpardyBoard
                                                     </audio>
                                                 ) : (
                                                     <div className="categoryRevealHint jeffpardy-label">
-                                                        Hit Space to Start Timer
+                                                        Press Space to start the timer
                                                     </div>
                                                 )}
                                                 <Timer percentageRemaining={this.state.timerPercentageRemaining} />

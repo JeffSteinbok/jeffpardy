@@ -279,7 +279,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
 
         return (
             <div>
-                {this.state.viewMode === HostPageViewMode.Game && <ScreenSizeWarning minWidth={1250} minHeight={750} />}
+                {this.state.viewMode === HostPageViewMode.Game && <ScreenSizeWarning minWidth={640} minHeight={560} />}
                 {this.state.viewMode == HostPageViewMode.Start && (
                     <HostStartScreen
                         gameCode={this.gameCode}

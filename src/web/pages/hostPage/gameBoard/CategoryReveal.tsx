@@ -11,6 +11,7 @@ export interface ICategoryRevealProps {
     revealShowingName: boolean;
     boardFillRevealed: Set<number>;
     roundLogoSrc: string;
+    onSkip?: () => void;
 }
 
 /** Animates the reveal of game board categories, showing a placeholder board and filmstrip-style category name reveals. */
@@ -21,6 +22,20 @@ export class CategoryReveal extends React.Component<ICategoryRevealProps> {
 
         if (!categories) return null;
 
+        const controls = (
+            <div className="revealActions">
+                <span className="categoryRevealHint">
+                    {revealCategoryIndex < 0
+                        ? "PRESS SPACE TO CONTINUE"
+                        : `Category ${revealCategoryIndex + 1} of ${categories.length} · Space for ${
+                              revealCategoryIndex === categories.length - 1 ? "board" : "next"
+                          }`}
+                </span>
+                <button type="button" onKeyDown={(e) => e.stopPropagation()} onClick={this.props.onSkip}>
+                    Skip reveal
+                </button>
+            </div>
+        );
         // Placeholder board (before filmstrip starts)
         if (revealCategoryIndex === -1) {
             return (
@@ -49,7 +64,7 @@ export class CategoryReveal extends React.Component<ICategoryRevealProps> {
                             );
                         })
                     )}
-                    <div className="categoryRevealHint">PRESS SPACE TO CONTINUE</div>
+                    {controls}
                 </div>
             );
         }
@@ -91,7 +106,7 @@ export class CategoryReveal extends React.Component<ICategoryRevealProps> {
                         );
                     })}
                 </div>
-                <div className="categoryRevealHint">PRESS SPACE TO CONTINUE</div>
+                {controls}
             </div>
         );
     }

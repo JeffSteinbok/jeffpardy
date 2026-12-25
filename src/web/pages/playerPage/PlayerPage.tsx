@@ -132,7 +132,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             finalJeffpardyWager: -1,
             finalJeffpardyAnswer: null,
             finalJeffpardyWagerEnabled: true,
-            finalJeffpardyAnswerEnabled: true,
+            finalJeffpardyAnswerEnabled: false,
             finalJeffpardyScores: null,
             scores: null,
             gameOver: false,
@@ -302,7 +302,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.on("showFinalJeffpardyClue", () => {
-            this.finalJeffpardyClueShownTime = new Date();
+            this.finalJeffpardyClueShownTime ??= new Date();
             Logger.debug("on showFinalJeffpardyClue");
 
             // If not registered yet, bail
@@ -313,6 +313,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             this.setState({
                 playerPageState: PlayerPageState.FinalJeffpardy,
                 finalJeffpardyWagerEnabled: false,
+                finalJeffpardyAnswerEnabled: this.state.finalJeffpardyAnswer == null,
             });
         });
 
@@ -602,10 +603,16 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             buzzerClassName = "inactive";
         }
 
-        // If the user buzzed in then....
-        if (this.state.buzzedInUserReactionTime != 0) {
+        const winner = this.state.buzzedInUser;
+        if (winner) {
+            buzzerButtonText = this.state.isWinner ? "You buzzed in" : "Locked out";
+            showBuzzerReactionTime = this.state.buzzed;
+        } else if (this.state.buzzerEarlyClickLock) {
+            buzzerButtonText = "Too early";
+        } else if (this.state.buzzerLocked) {
+            buzzerButtonText = "Locked out";
+        } else if (this.state.buzzed) {
             buzzerButtonText = "Buzzed";
-            showBuzzerReactionTime = true;
         }
 
         return (
@@ -660,7 +667,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                 )}
                 {this.state.playerPageState != PlayerPageState.FrontPage && (
                     <div id="playerPageMain">
-                        <div className="buzzerCurrentUserView">
+                        <div className="buzzerCurrentUserView" hidden={this.state.gameOver}>
                             {this.state.playerPageState == PlayerPageState.Lobby && (
                                 <div>
                                     <h1>Register</h1>
@@ -690,13 +697,17 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         gameCode={this.state.gameCode}
                                     >
                                         <div className="buzzerHint">
-                                            Wait for the button to turn green before buzzing in.
-                                            <br />
-                                            Click, touch or press SPACE to activate.
+                                            {!this.state.buzzedInUser &&
+                                                !this.state.buzzed &&
+                                                !this.state.buzzerLocked &&
+                                                !this.state.buzzerEarlyClickLock &&
+                                                (this.state.buzzerActive
+                                                    ? "Tap Buzz or press Space."
+                                                    : "Wait for the host to enable buzzing.")}
                                         </div>
 
                                         <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
-                                            <div>{buzzerButtonText}</div>
+                                            <div role="status">{buzzerButtonText}</div>
                                             {showBuzzerReactionTime && (
                                                 <div className="reactionTime">{this.state.reactionTime} ms</div>
                                             )}
@@ -720,27 +731,17 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                             </select>
                                         </div>
 
-                                        {this.state.buzzedInUser != null && (
-                                            <div
-                                                className={
-                                                    "buzzedInUser " +
-                                                    (this.state.buzzedInUser.name == this.state.name
-                                                        ? " buzzedInWinner"
-                                                        : "")
-                                                }
-                                            >
-                                                <div className="buzzedInUserTitle">Buzzed In</div>
-                                                <div className="buzzedInUserName">{this.state.buzzedInUser.name}</div>
-                                                <div className="buzzedInUserTeam">{this.state.buzzedInUser.team}</div>
-                                                <div className="buzzedInUserTeam">
-                                                    {this.state.buzzedInUserReactionTime} ms
-                                                </div>
+                                        {winner && !this.state.isWinner && (
+                                            <div className="buzzWinner" role="status">
+                                                {this.state.isTeamWinner ? "Teammate" : winner.team} · {winner.name}{" "}
+                                                buzzed in
+                                                <div>{this.state.buzzedInUserReactionTime} ms</div>
                                             </div>
                                         )}
                                     </PlayerCategoryVoting>
                                 </div>
                             )}
-                            {this.state.playerPageState == PlayerPageState.FinalJeffpardy && (
+                            {!this.state.gameOver && this.state.playerPageState == PlayerPageState.FinalJeffpardy && (
                                 <div className="finalJeffpardy">
                                     <h1>{this.state.name}</h1>
                                     <h2>Team: {this.state.team}</h2>
@@ -792,14 +793,24 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                                     }}
                                                 />
                                                 <br />
-                                                {this.state.finalJeffpardyAnswerEnabled && (
-                                                    <button type="submit">Submit Response</button>
+                                                {!this.finalJeffpardyClueShownTime && (
+                                                    <p role="status">Wait for the host to show the Final clue.</p>
+                                                )}
+                                                {(!this.finalJeffpardyClueShownTime ||
+                                                    this.state.finalJeffpardyAnswerEnabled) && (
+                                                    <button
+                                                        disabled={!this.state.finalJeffpardyAnswerEnabled}
+                                                        type="submit"
+                                                    >
+                                                        Submit Response
+                                                    </button>
                                                 )}
                                                 {!this.state.finalJeffpardyAnswerEnabled &&
                                                     this.state.finalJeffpardyAnswer != null && (
                                                         <div>Response Submitted</div>
                                                     )}
                                                 {!this.state.finalJeffpardyAnswerEnabled &&
+                                                    this.finalJeffpardyClueShownTime &&
                                                     this.state.finalJeffpardyAnswer == null && (
                                                         <div>Response Not Submitted in Time</div>
                                                     )}
@@ -809,7 +820,6 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 </div>
                             )}
                         </div>
-
                         <div className="buzzerUserListView">
                             <h1>
                                 {this.state.gameOver

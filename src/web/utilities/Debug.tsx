@@ -4,7 +4,7 @@
 import { Logger } from "./Logger";
 import { IGameData, FinalJeffpardyWagerDictionary, FinalJeffpardyAnswerDictionary } from "../pages/hostPage/Types";
 import { LoremIpsum } from "./LoremIpsum";
-import { IClue, ICategory, IPlayer, TeamDictionary } from "../Types";
+import { finalPlayerKey, IClue, ICategory, IPlayer, TeamDictionary } from "../Types";
 
 export enum DebugFlags {
     None = 0,
@@ -153,7 +153,7 @@ export class Debug {
             const team = teams[teamName];
             const maxWager = Math.max(team.score, 1000);
             for (const player of team.players) {
-                wagers[player.connectionId] = Math.floor(Math.random() * maxWager);
+                wagers[finalPlayerKey(player)] = Math.floor(Math.random() * maxWager);
             }
         }
         return wagers;
@@ -165,7 +165,7 @@ export class Debug {
         for (const teamName in teams) {
             const team = teams[teamName];
             for (const player of team.players) {
-                answers[player.connectionId] = {
+                answers[finalPlayerKey(player)] = {
                     answer: LoremIpsum.generate(Math.floor(Math.random() * 3) + 1),
                     responseTime: Math.floor(Math.random() * 25000) + 2000,
                 };

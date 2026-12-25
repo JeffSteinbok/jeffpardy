@@ -117,7 +117,10 @@ it("shows both sets of titles and submits one board ID through v1", async () => 
     const choices = await screen.findAllByRole("radio");
     expect(choices).toHaveLength(2);
     for (const option of options) for (const title of option.titles) expect(screen.getByText(title)).toBeVisible();
+    expect(screen.getByText("Choose one full board to enable Vote.")).toBeVisible();
+    expect(screen.getByText("Vote")).toBeDisabled();
     fireEvent.click(choices[1]);
+    expect(screen.getByText("Vote")).toBeEnabled();
     fireEvent.click(screen.getByText("Vote"));
     expect(await screen.findByRole("status")).toHaveTextContent("Board 2");
     expect(hub.invoke).toHaveBeenCalledWith("CastCategoryBallot", "GAME", 1, "poll", "1");

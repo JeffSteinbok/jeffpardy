@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { Debug, DebugFlags } from "../../../utilities/Debug";
 import * as React from "react";
 import { ScoreboardEntry, ScoreboardEntryBuzzerState } from "./ScoreboardEntry";
 import { Logger } from "../../../utilities/Logger";
@@ -77,7 +78,9 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
         this.state = {
             buzzedInUser: null,
             topBuzzers: [],
-            gameBoardState: GameBoardState.CategoryReveal,
+            gameBoardState: Debug.IsFlagSet(DebugFlags.SkipCategoryReveal)
+                ? GameBoardState.Normal
+                : GameBoardState.CategoryReveal,
             activeClue: null,
             dailyDoubleWager: 0,
             numResponses: 0,
@@ -144,7 +147,9 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
 
     onStartCategoryReveal = () => {
         this.setState({
-            gameBoardState: GameBoardState.CategoryReveal,
+            gameBoardState: Debug.IsFlagSet(DebugFlags.SkipCategoryReveal)
+                ? GameBoardState.Normal
+                : GameBoardState.CategoryReveal,
         });
     };
 
@@ -391,7 +396,7 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                                         : this.showBoard
                                 }
                             >
-                                Cont (sp)
+                                Next <kbd>Space</kbd>
                             </button>
                             <button
                                 disabled={this.state.gameBoardState != GameBoardState.Normal}
@@ -406,7 +411,7 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                                 disabled={this.state.gameBoardState != GameBoardState.ClueGiven}
                                 onClick={this.activateBuzzer}
                             >
-                                Activate (a)
+                                Activate <kbd>A</kbd>
                             </button>
                         </div>
                         <div>Response:</div>
@@ -415,13 +420,13 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                                 disabled={this.state.gameBoardState != GameBoardState.ClueAnswered}
                                 onClick={this.correctResponse}
                             >
-                                Right (z)
+                                Right <kbd>Z</kbd>
                             </button>
                             <button
                                 disabled={this.state.gameBoardState != GameBoardState.ClueAnswered}
                                 onClick={this.incorrectResponse}
                             >
-                                Wrong (x)
+                                Wrong <kbd>X</kbd>
                             </button>
                         </div>
                         <div>Fixup:</div>
@@ -450,11 +455,11 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                             </button>
                             <button
                                 className="hostQrButton"
-                                aria-label="Show host window QR code"
-                                title="Show host window QR code"
+                                aria-label="Private host QR"
+                                title="Private host QR"
                                 onClick={() => this.setState({ isHostWindowQrDialogShown: true })}
                             >
-                                ▦
+                                Private QR
                             </button>
                         </div>
                     </div>
@@ -537,14 +542,8 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                         controllingTeam={this.props.controllingTeam}
                         jeffpardyHostController={this.props.jeffpardyHostController}
                         onControllingUserClear={() => this.setState({ controllingUser: null })}
-                        onScoresChanged={() => {
-                            // Re-render so the winning-team green border tracks
-                            // score edits live, and push the new scores to players.
-                            this.props.jeffpardyHostController.broadcastScores();
-                            this.forceUpdate();
-                        }}
+                        onScoresChanged={() => this.props.jeffpardyHostController.broadcastScores()}
                         onClose={() => {
-                            this.props.jeffpardyHostController.broadcastScores();
                             this.setState({ isTeamFixupDialogShown: false });
                             (document.activeElement as HTMLElement)?.blur();
                         }}

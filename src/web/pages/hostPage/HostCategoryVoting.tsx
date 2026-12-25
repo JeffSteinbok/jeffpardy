@@ -156,6 +156,15 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             <div className="hostCategoryPoll superVote" onKeyDown={(event) => event.stopPropagation()}>
                 {!poll && (
                     <>
+                        <p className="boardChoice">
+                            Play the prepared Super board now
+                            {available && round.categories.length === 6
+                                ? " or give players 20 seconds to choose between it and a fresh board. You break ties."
+                                : ". " +
+                                  (!available
+                                      ? "Voting is unavailable. Check the connection."
+                                      : "Voting needs six categories.")}
+                        </p>
                         <button disabled={blocked} onClick={onStartRound}>
                             Play original round
                         </button>
@@ -172,7 +181,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                             {tie ? "Tie · Host chooses" : showBoth ? "Choose a Super board" : "Winning board"}
                         </h2>
                         {poll.status === "open" && (
-                            <p>{seconds ? `Vote on your phone · ${seconds}s` : "Checking results…"}</p>
+                            <p>{seconds ? `Choose one full board on your phone · ${seconds}s` : "Checking results…"}</p>
                         )}
                         <div className="roundVoteBoards">
                             {poll.options.map((option, index) =>
@@ -251,7 +260,11 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             {poll?.status === "open" && (
                 <>
                     <h2>Vote for the next round</h2>
-                    <p>{seconds ? `Vote on your phone · ${seconds}s` : "Voting has closed. Checking results…"}</p>
+                    <p>
+                        {seconds
+                            ? `Choose one full board on your phone · ${seconds}s`
+                            : "Voting has closed. Checking results…"}
+                    </p>
                     <ul>
                         {poll.options.map((option) => (
                             <li key={option.id}>{option.title}</li>

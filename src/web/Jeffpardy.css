@@ -1437,7 +1437,9 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealTitleContainer {
 }
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealTitle {
-    font-size: 10rem;
+    font-size: min(8vw, 10vh, 10rem);
+    max-width: 95%;
+    overflow-wrap: anywhere;
     color: white;
     text-align: center;
     text-shadow: 2px 2px black;
@@ -1473,6 +1475,11 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealPlaceholderText.hidden
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealNameText {
     position: absolute;
+    bottom: 105px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     opacity: 0;
 }
 
@@ -1482,9 +1489,9 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealNameText.visible {
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealDate {
     font-size: 1rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: white;
     position: absolute;
-    bottom: 10px;
+    bottom: 82px;
     left: 0;
     right: 0;
     text-align: center;
@@ -1855,9 +1862,10 @@ div#jeffpardyBoard div.jeffpardyFinal.settling div.category {
 }
 
 div#jeffpardyBoard div.jeffpardyFinal div.categoryDate {
-    font-size: 0.9rem;
-    opacity: 0.5;
-    margin-top: 4px;
+    font: 1rem/1.25 "Segoe UI", system-ui, sans-serif;
+    color: #c5d7ff;
+    margin: 4px auto 0;
+    text-align: center;
     animation: boardFadeIn 0.6s ease-out;
 }
 
@@ -2749,38 +2757,16 @@ div#playerPage div.buzzerCurrentUserView div.playerName {
     margin-bottom: 20px;
 }
 
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser {
-    margin-top: 20px;
-    padding: 12px 24px;
-    background: rgba(255, 69, 0, 0.85);
+div#playerPage .buzzWinner {
+    overflow-wrap: anywhere;
+    font: 600 1.1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid #c5d7ff;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    width: 100%;
-    box-sizing: border-box;
+    background: #081448;
+    color: white;
 }
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser.buzzedInWinner {
-    background: rgba(0, 128, 0, 0.85);
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserTitle {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.7);
-    margin-bottom: 4px;
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserName {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserTeam {
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.8);
-}
-
 button#buzzer {
     margin-top: 20px;
     height: 180px;
@@ -2876,9 +2862,9 @@ div#playerPage div.buzzerCurrentUserView div.handicapSection select {
 }
 
 div#playerPage div.buzzerCurrentUserView div.buzzerHint {
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.4);
-    font-style: italic;
+    min-height: 2.8em;
+    font: 1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    color: #c5d7ff;
     margin-top: 8px;
     margin-bottom: 8px;
 }
@@ -4001,5 +3987,168 @@ div#playerPage .buzzerCurrentUserView .superVote h1 {
     .roundVoteBoards {
         flex-direction: column;
         align-items: stretch;
+    }
+}
+
+/* Split-screen gameplay */
+div#jeffpardyBoardInnerFrame {
+    min-width: 0;
+}
+div#jeffpardyBoard div.jeffpardyBoardClues {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.65fr) repeat(5, minmax(0, 1fr));
+    min-width: 0;
+}
+div#jeffpardyBoard div.jeffpardyCategory {
+    font-size: clamp(0.95rem, min(2.3vw, 3.3vh), 2rem);
+    padding: 4px;
+    overflow-wrap: anywhere;
+    line-height: 1.05;
+    overflow: auto;
+}
+div#jeffpardyBoard div.jeffpardyClue a,
+div#jeffpardyBoard .placeholderValue {
+    font-size: clamp(1.15rem, min(4.8vw, 6vh), 5rem);
+}
+div#jeffpardyBoard div.categoryRevealHint,
+div#jeffpardyBoard .revealActions {
+    background: #081448ed;
+    border: 1px solid #ffffff80;
+    border-radius: 10px;
+    width: fit-content;
+    max-width: 96%;
+    margin-inline: auto;
+    color: white;
+    font: 600 clamp(1rem, 2.4vh, 1.4rem) / 1.3 "Segoe UI", system-ui, sans-serif;
+    padding: 8px 14px;
+    letter-spacing: normal;
+    text-shadow: none;
+    box-sizing: border-box;
+}
+div#jeffpardyBoard .revealActions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: absolute;
+    inset: auto 0 10px;
+}
+div#jeffpardyBoard .revealActions button,
+div#jeffpardyBoard .nextRuling {
+    font: 600 1.1rem "Segoe UI", system-ui, sans-serif;
+    padding: 8px 14px;
+    background: #1756d6;
+    color: white;
+    border-color: #c5d7ff;
+}
+div#jeffpardyBoard .postTally {
+    width: 100%;
+    text-align: center;
+    margin-top: 12px;
+    padding-bottom: 0;
+}
+div#jeffpardyBoard .postTally .categoryRevealHint {
+    width: max-content;
+    position: static;
+}
+div#jeffpardyBoard div.jeffpardyIntermission .intermissionLogo {
+    object-fit: contain;
+}
+div#jeffpardyBoard div.jeffpardyFinal div.category {
+    color: white;
+    overflow-wrap: anywhere;
+    max-width: 95%;
+    text-shadow: 0 2px 4px #081448;
+}
+div#jeffpardyBoard div.jeffpardyIntermission:has(.boardChoice) {
+    padding: 12px;
+    overflow: auto;
+    justify-content: safe center;
+}
+div#jeffpardyBoard .jeffpardyIntermission:has(.boardChoice) .intermissionTitle {
+    max-height: 18vh;
+}
+div#jeffpardyBoard .boardChoice {
+    font: 1.1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    max-width: 56ch;
+    margin: 12px auto;
+}
+div#scoreboard div#hostControls {
+    padding: 3px 6px;
+    row-gap: 3px;
+    font-size: 0.9rem;
+    min-width: 304px;
+}
+div#scoreboard div#hostControls button {
+    font: 600 0.875rem "Segoe UI", system-ui, sans-serif;
+    min-height: 28px;
+    padding: 2px 7px;
+}
+div#scoreboard div#hostControls button:disabled {
+    background: #303040;
+    color: #d3d7e8;
+}
+#hostControls kbd {
+    background: #081448;
+    border: 1px solid #ffffff80;
+    color: white;
+    border-radius: 4px;
+    padding: 0 4px;
+    font: bold 1rem/1.15 monospace;
+}
+div#playerPage .finalJeffpardy [role="status"] {
+    margin: 4px 0;
+    font-size: 1rem;
+}
+div#playerPage div.buzzerCurrentUserView[hidden] {
+    display: none;
+}
+div#scoreboard div#hostControlsDrawer:not(.collapsed) div#hostControls {
+    min-width: 335px;
+    max-width: 365px;
+}
+div#scoreboard div#hostControls button.hostQrButton {
+    font-size: 0.875rem;
+}
+div#scoreboard div#hostControlsDrawer .drawerToggle {
+    font-size: 0.95rem;
+    color: white;
+}
+div#scoreboard .scoreEntries {
+    min-width: 0;
+    overflow-x: auto;
+}
+div#scoreboard .scoreboardEntry {
+    min-width: 90px;
+}
+@media (max-width: 960px) {
+    div#scoreboard .scoreEntries {
+        gap: 4px;
+        padding-left: 0;
+    }
+    div#scoreboard .scoreboardEntry .teamName {
+        font-size: 1rem;
+    }
+    div#scoreboard .scoreboardEntry .score {
+        font-size: 1.7rem;
+    }
+}
+@media (max-height: 800px) {
+    div#jeffpardyBoard div.jeffpardyFinal {
+        padding-top: 8px;
+        font-size: 1.2rem;
+    }
+    div#jeffpardyBoard div.jeffpardyFinal div.category {
+        font-size: 1.7rem;
+        padding-top: 0;
+    }
+    .finalTallySingleTeam {
+        padding-top: 4px;
+    }
+    .tallyProgress {
+        margin-bottom: 6px;
+    }
+    .tallyTeamCard {
+        padding: 6px 16px;
+        width: 75%;
     }
 }

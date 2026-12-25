@@ -121,7 +121,7 @@ describe("TeamFixupDialog", () => {
         expect(document.body.textContent).toContain("Scores");
     });
 
-    it("updates the team score and notifies onScoresChanged when a score is edited", () => {
+    it("updates the team score and notifies onScoresChanged only after OK", () => {
         const teams = makeTeams();
         const onScoresChanged = vi.fn();
         const { baseElement } = render(
@@ -138,8 +138,11 @@ describe("TeamFixupDialog", () => {
         const scoreInputs = baseElement.querySelectorAll(".teamFixupScore") as NodeListOf<HTMLInputElement>;
         fireEvent.change(scoreInputs[0], { target: { value: "550" } });
 
+        expect(teams.Alpha.score).toBe(100);
+        expect(onScoresChanged).not.toHaveBeenCalled();
+        fireEvent.click(Array.from(baseElement.querySelectorAll("button")).find((b) => b.textContent === "OK"));
         expect(teams["Alpha"].score).toBe(550);
-        expect(onScoresChanged).toHaveBeenCalled();
+        expect(onScoresChanged).toHaveBeenCalledTimes(1);
     });
 
     it("ignores non-numeric score input without changing the score", () => {
@@ -159,7 +162,33 @@ describe("TeamFixupDialog", () => {
         const scoreInputs = baseElement.querySelectorAll(".teamFixupScore") as NodeListOf<HTMLInputElement>;
         fireEvent.change(scoreInputs[0], { target: { value: "abc" } });
 
+        fireEvent.click(Array.from(baseElement.querySelectorAll("button")).find((b) => b.textContent === "OK"));
+        expect(baseElement.querySelector("[role=alert]")).toBeVisible();
         expect(teams["Alpha"].score).toBe(100);
         expect(onScoresChanged).not.toHaveBeenCalled();
+    });
+
+    it("keeps both team control and every intermediate score private until confirmation", () => {
+        const teams = makeTeams(),
+            controller = makeMockController(),
+            changed = vi.fn(),
+            clear = vi.fn();
+        const { getByRole, getByLabelText } = render(
+            <TeamFixupDialog
+                teams={teams}
+                controllingTeam={teams.Alpha}
+                jeffpardyHostController={controller}
+                onControllingUserClear={clear}
+                onScoresChanged={changed}
+                onClose={vi.fn()}
+            />
+        );
+        fireEvent.click(getByLabelText("Select Beta as controlling team"));
+        for (const value of ["1", "10", "100", "1000"])
+            fireEvent.change(getByLabelText("Score for Alpha"), { target: { value } });
+        fireEvent.click(getByRole("button", { name: "Cancel" }));
+        expect(changed).not.toHaveBeenCalled();
+        expect(clear).not.toHaveBeenCalled();
+        expect(teams.Alpha.score).toBe(100);
     });
 });
