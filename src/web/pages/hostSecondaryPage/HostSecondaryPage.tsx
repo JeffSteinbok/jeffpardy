@@ -143,7 +143,10 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                         <h1>Private host window</h1>
                         <strong>Host only · Do not share</strong>
                         {window.location.hash.length === 13 ? (
-                            <p>Waiting for the next round. Categories, clues and correct responses will appear here.</p>
+                            <p>
+                                Keep this window on a private screen beside the game. Clues and answers will appear here
+                                when the round starts.
+                            </p>
                         ) : (
                             <p>Open this window from Host a Game on the setup screen.</p>
                         )}

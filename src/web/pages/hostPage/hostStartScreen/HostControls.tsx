@@ -20,7 +20,9 @@ export function HostControls({ uri }: { uri: string }) {
                     </a>{" "}
                     to see answers.
                 </span>
+                <span id="hostPlacement">Use a private screen beside the game.</span>
                 <button
+                    aria-describedby="hostPlacement"
                     type="button"
                     onClick={() => window.open(uri, "Jeffpardy Host Secondary Window", "width=600,height=600")}
                 >

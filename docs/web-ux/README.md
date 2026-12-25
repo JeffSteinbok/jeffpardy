@@ -12,6 +12,8 @@ All screens use synthetic local fixtures. Visible QR codes point to loopback dem
 
 [Wide setup](../host-and-join/setup.jpg) · [Phone through private controls](../host-and-join/setup-small.jpg)
 
+[Split-width lobby](lobby-720.jpg) · [Phone lobby](lobby-390.jpg) with PR 202 and synthetic teams.
+
 ## Category Details and Game recap
 
 The comparison uses a local integration with [PR 202](https://github.com/JeffSteinbok/jeffpardy/pull/202) at `b197d25`. That PR owns lobby, history and recap. Both branches share identical dialog and theme files.

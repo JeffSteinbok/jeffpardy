@@ -300,6 +300,9 @@ div.hostSetup .setupFooter .primaryAction {
     color: var(--jp-muted);
 }
 
+#hostPlacement {
+    display: block;
+}
 .privateHost canvas {
     border-radius: 6px;
     flex: none;
@@ -321,7 +324,7 @@ div.hostSetup .privateHost a {
 
 div.hostSetup .privateHost button:not(.primaryAction) {
     border: 1px solid #ffffff48;
-    margin-top: 10px;
+    margin-top: 6px;
 }
 
 div.hostSetup .setupHistory button {

@@ -519,7 +519,11 @@ div#playerPage:is(.jpPage, .jpWaiting) .connectionBanner {
     bottom: 0;
     animation: none;
 }
-div#playerPage.jpWaiting .buzzerHint {
+div#playerPage.jpWaiting div.buzzerCurrentUserView div.buzzerHint {
+    color: var(--jp-muted);
+    font: 500 1rem/1.4 var(--jp-font);
+}
+div#playerPage.jpWaiting .buzzerCurrentUserView h2 {
     color: var(--jp-muted);
 }
 .jpMenu.MuiList-root {
@@ -572,6 +576,116 @@ div#playerPage.jpPage .buzzerRegistration button.jpAction:not(#buzzer) {
 div#playerPage.jpPage .buzzerUserListView h1 {
     font: 700 var(--jp-title) / 1.2 var(--jp-font);
 }
-div#playerPage.jpPage .buzzerUserListView .playerList {
+
+/* Lobby and pre-game rosters share PlayerList with the live game. */
+div.hostStartPage .playerListBox {
+    font: var(--jp-body) / 1.4 var(--jp-font);
+}
+div.hostStartPage .playerListBox .boxTitle {
+    font-weight: 700;
+}
+div.hostStartPage .playerListBox i {
+    font-style: normal;
+    color: var(--jp-muted);
+}
+div.hostStartPage .joinGame a:last-child {
+    font: 600 1rem var(--jp-font);
+}
+div#playerPage:is(.jpPage, .jpWaiting) .buzzerUserListView > div {
+    width: 100%;
+    box-sizing: border-box;
+}
+div.hostStartPage .playerListBox ul.playerList,
+div#playerPage:is(.jpPage, .jpWaiting) ul.playerList {
+    margin: 14px 0 0;
     text-align: left;
+    font: var(--jp-body) / 1.4 var(--jp-font);
+}
+div.hostStartPage .playerListBox .playerList > li,
+div#playerPage:is(.jpPage, .jpWaiting) .playerList > li {
+    background: #08144885;
+    border: 1px solid var(--jp-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    color: white;
+}
+div#playerPage:is(.jpPage, .jpWaiting) .playerList > li + li {
+    margin-top: 10px;
+}
+div.hostStartPage .playerListBox .playerList > li ul,
+div#playerPage:is(.jpPage, .jpWaiting) .playerList > li ul {
+    margin-top: 4px;
+}
+div.hostStartPage .playerListBox .playerList > li ul li,
+div#playerPage:is(.jpPage, .jpWaiting) .playerList > li ul li {
+    color: var(--jp-muted);
+    font-size: 1rem;
+    padding: 2px 0;
+}
+div#playerPage.jpResults .playerScoreTable th {
+    font-size: var(--jp-sm);
+    color: var(--jp-muted);
+}
+div#playerPage.jpResults .playerScoreTable td {
+    padding: 12px 6px;
+    font-size: 1.125rem;
+}
+div#playerPage.jpResults .playerScoreTable td.teamNameCol {
+    color: white;
+}
+div#playerPage.jpResults .playerScoreTable td.scoreCol {
+    font-variant-numeric: tabular-nums;
+}
+div#playerPage.jpResults .playerScoreTable .negative {
+    color: #ffbcbc;
+}
+div#playerPage.jpResults .playerScoreTable .winningTeam {
+    background: #1756d640;
+    box-shadow: inset 0 0 0 1px var(--jp-gold);
+}
+div#playerPage.jpResults .finalTeam small {
+    font-size: 1rem;
+    color: var(--jp-muted);
+}
+
+@media (max-width: 780px), (max-height: 760px) {
+    div.hostStartPage .joinGame {
+        width: min(100%, 460px);
+        grid-template-columns: auto minmax(0, 1fr);
+        align-items: center;
+        align-content: center;
+        column-gap: 16px;
+        row-gap: 4px;
+        justify-items: start;
+        text-align: left;
+    }
+    div.hostStartPage .joinGame a:first-child {
+        display: contents;
+        font-size: 1.1rem;
+    }
+    div.hostStartPage .joinGame a:first-child:focus-visible strong {
+        outline: var(--jp-focus);
+    }
+    div.hostStartPage .joinGame canvas {
+        width: clamp(105px, 28vw, 144px) !important;
+        height: auto !important;
+        grid-row: 1/4;
+    }
+    div.hostStartPage .joinGame a:last-child {
+        font-size: 0.9375rem;
+    }
+    div.hostStartPage div.playerListBox {
+        max-height: none;
+        width: min(100%, 760px);
+        margin-block: 8px;
+    }
+    div.hostStartPage .playerListBox ul.playerList {
+        grid-template-columns: repeat(auto-fit, minmax(min(135px, 100%), 1fr));
+        gap: 8px;
+    }
+    div.hostStartPage .playerListBox .playerList > li {
+        padding: 8px;
+    }
 }

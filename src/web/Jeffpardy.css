@@ -488,7 +488,7 @@ div.hostStartPage div.playerListBox {
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
     width: min(100%, max(80%, 440px));
-    height: clamp(150px, 20vh, 240px);
+    max-height: max(210px, 33vh);
     flex-shrink: 0;
     overflow: auto;
     margin: 12px 0;
@@ -503,7 +503,7 @@ div.hostStartPage div.playerListBox div.boxTitle {
 
 div.hostStartPage ul.playerList {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
     gap: 12px;
     overflow-wrap: anywhere;
     list-style: none;
