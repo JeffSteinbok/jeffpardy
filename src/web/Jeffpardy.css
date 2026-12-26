@@ -1784,13 +1784,22 @@ div#hostSecondaryPage > header {
     justify-content: space-between;
     gap: 10px;
     align-items: center;
-    background: var(--jp-base);
     color: var(--jp-gold);
-    position: sticky;
-    top: 0;
-    z-index: 2;
     padding: 10px 4px;
+    margin-bottom: 12px;
     font: 700 clamp(0.83rem, 3.3vw, 1rem) var(--jp-font);
+}
+div#hostSecondaryPage > main {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+div#hostSecondaryPage main .jpCard {
+    margin-inline: auto;
+}
+div#hostSecondaryPage .privateClue h2:first-child,
+div#hostSecondaryPage .roundName {
+    margin-top: 0;
 }
 div#hostSecondaryPage img.title {
     width: min(28%, 112px);
@@ -1813,7 +1822,6 @@ div#hostSecondaryPage .question {
 div#hostSecondaryPage .roundName {
     font-size: 1.35rem;
     font-weight: 700;
-    margin-top: 16px;
 }
 div#hostSecondaryPage ul.categories {
     list-style: none;
