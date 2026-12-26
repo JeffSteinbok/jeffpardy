@@ -161,6 +161,9 @@ namespace Jeffpardy.Hubs
             }
         }
 
+        public Task ClearClue(string gameCode) =>
+            gameCache.ClearClueAsync(gameCode, Context.ConnectionId);
+
         public Task SetDailyDoublePhase(string gameCode, string team, bool answering) =>
             gameCache.SetDailyDoublePhaseAsync(gameCode, Context.ConnectionId, team, answering);
 
@@ -183,7 +186,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.EndGameAsync(gameCode, scores);
             }
             catch (Exception ex)
@@ -198,7 +201,7 @@ namespace Jeffpardy.Hubs
         {
             try {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.StartFinalJeffpardyAsync(gameCode, scores);
             }
             catch (Exception ex)

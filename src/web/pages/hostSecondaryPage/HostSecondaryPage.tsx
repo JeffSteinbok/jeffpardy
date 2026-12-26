@@ -66,29 +66,27 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
             .build();
 
         this.setState({ hubConnection }, () => {
-            this.state.hubConnection
+            const connectHost = () => {
+                if (window.location.hash.length !== 13) return;
+                const gameCode = window.location.hash.substring(1, 7);
+                const hostCode = window.location.hash.substring(7);
+                this.setState({ gameCode, hostCode });
+                return hubConnection.invoke("connectHost", gameCode, hostCode).catch((err) => console.error(err));
+            };
+            const clearClue = () => {
+                this.setState(({ round }) => ({
+                    hostSecondardyPageState: round ? HostSecondardyPageState.StartRound : HostSecondardyPageState.None,
+                    clue: null,
+                    topBuzzers: [],
+                }));
+            };
+            hubConnection.on("clearClue", clearClue);
+            hubConnection.onreconnecting(clearClue);
+            hubConnection.onreconnected(connectHost);
+            hubConnection
                 .start()
-                .then(() => {
-                    console.log("Connection started!");
-
-                    if (window.location.hash.length == 13) {
-                        const gameCode: string = window.location.hash.substring(1, 7);
-                        const hostCode: string = window.location.hash.substring(7);
-
-                        this.setState({
-                            gameCode: gameCode,
-                            hostCode: hostCode,
-                        });
-
-                        this.state.hubConnection
-                            .invoke("connectHost", gameCode, hostCode)
-                            .then(() => {
-                                // Do something to say Connected!
-                            })
-                            .catch((err) => console.error(err));
-                    }
-                })
-                .catch((_err) => console.log("Error while establishing connection :("));
+                .then(connectHost)
+                .catch((err) => console.error(err));
 
             this.state.hubConnection.on("startRound", (round: IGameRound) => {
                 Logger.debug("on startRound");
@@ -99,6 +97,8 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                 this.setState({
                     hostSecondardyPageState: HostSecondardyPageState.StartRound,
                     round: round,
+                    clue: null,
+                    topBuzzers: [],
                 });
             });
 

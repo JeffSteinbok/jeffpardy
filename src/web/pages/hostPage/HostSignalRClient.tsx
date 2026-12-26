@@ -12,6 +12,7 @@ export interface IHostSignalRClient {
     dailyDoublePhase?: (team: string | null, answering: boolean) => void;
     resetBuzzer: () => void;
     activateBuzzer: () => void;
+    clearClue: () => void;
     showClue: (clue: IClue) => void;
     startRound: (round: IGameRound) => Promise<void>;
     hubConnection?: signalR.HubConnection;
@@ -104,6 +105,10 @@ export class HostSignalRClient implements IHostSignalRClient {
         Logger.debug("HostSignalRClient:startRound");
 
         return this.hubConnection.invoke<void>("startRound", this.gameCode, round);
+    };
+
+    public clearClue = () => {
+        this.hubConnection.invoke("clearClue", this.gameCode).catch((err) => console.error(err));
     };
 
     public showClue = (clue: IClue) => {

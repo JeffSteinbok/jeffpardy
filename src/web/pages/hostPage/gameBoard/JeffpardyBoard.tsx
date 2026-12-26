@@ -284,6 +284,8 @@ export class JeffpardyBoard
     public showBoard = (): boolean => {
         this.clearTimer();
 
+        this.props.jeffpardyHostController.hostSignalRClient.clearClue();
+
         // Are all the clues used?
         let boardEmpty: boolean = true;
         for (let i = 0; i < this.props.categories.length; i++) {

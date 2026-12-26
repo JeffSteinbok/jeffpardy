@@ -101,6 +101,13 @@ describe("HostSignalRClient", () => {
         expect(mockInvoke).toHaveBeenCalledWith("showClue", "GAME1", clue);
     });
 
+    it("clears the private clue using only the game code", () => {
+        const client = new HostSignalRClient(mockController, "GAME1", "HOST1");
+        mockInvoke.mockClear();
+        client.clearClue();
+        expect(mockInvoke).toHaveBeenCalledExactlyOnceWith("clearClue", "GAME1");
+    });
+
     it("startRound invokes startRound with gameCode and round", () => {
         const client = new HostSignalRClient(mockController, "GAME1", "HOST1");
         mockInvoke.mockClear();
