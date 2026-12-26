@@ -549,3 +549,56 @@ div.hostSetup .setupHistory button {
 .jpDialog.customCategoryDetails > .MuiDialogContent-root {
     scrollbar-gutter: auto;
 }
+
+.hostSetup .lobbyEntry {
+    display: grid;
+    gap: 4px;
+}
+
+.preparedGames table {
+    color: var(--jp-text);
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+    table-layout: fixed;
+}
+.preparedGames th,
+.preparedGames td {
+    border-bottom: 1px solid var(--jp-border);
+    padding: 10px 4px;
+    overflow-wrap: anywhere;
+}
+.preparedGames thead th {
+    color: var(--jp-gold);
+}
+.preparedGames td:last-child {
+    text-align: right;
+}
+.preparedGames td .MuiButton-root {
+    padding-inline: 8px;
+    margin-block: 2px;
+}
+.preparedGames #saveBoard input:focus-visible {
+    outline: none;
+}
+.preparedGames #saveBoard .Mui-focused fieldset {
+    border: var(--jp-focus);
+}
+
+@media (max-width: 720px) {
+    div.hostStartPage.hostSetup:has(.lobbyEntry button + button) {
+        scroll-padding-bottom: 132px;
+    }
+}
+@media (max-width: 500px) {
+    .preparedGames table {
+        font-size: 0.89rem;
+    }
+    .preparedGames th:last-child {
+        width: 82px;
+    }
+    .preparedGames td .MuiButton-root {
+        font-size: 0.875rem;
+        width: 100%;
+    }
+}

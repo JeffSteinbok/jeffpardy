@@ -21,6 +21,7 @@ import { CreateWithAIDialog } from "./CreateWithAIDialog";
 import { CircularProgress, Snackbar, Alert, DialogContent, Menu, MenuItem } from "@mui/material";
 
 import "./HostSetup.css";
+import { PreparedGames } from "./PreparedGames";
 import { SetupControl } from "./SetupControl";
 import { UiIcon } from "../../../components/UiIcon";
 import { HostControls } from "./HostControls";
@@ -58,6 +59,8 @@ export interface IHostStartScreenState {
     toolsAnchor: HTMLElement | null;
     redrawing: RedrawTarget;
     rerollFailed?: boolean;
+    preparedDialog?: "save" | "load";
+    preparedNotice?: string;
 }
 
 /**
@@ -217,6 +220,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                     <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCustomCategoryTsvDialogOpen: true })}>
                         Use Excel Template
                     </MenuItem>
+                    {this.props.gameData && this.props.jeffpardyHostController.accessCode?.trim() && (
+                        <MenuItem onClick={() => this.setState({ toolsAnchor: null, preparedDialog: "load" })}>
+                            Load saved game
+                        </MenuItem>
+                    )}
                     {this.props.gameData && <MenuItem onClick={this.showAnswerKey}>Printable Answer Key</MenuItem>}
                 </Menu>
             </>
@@ -445,6 +453,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         >
                                             Enter Game Lobby
                                         </button>
+                                        {controller.accessCode?.trim() && (
+                                            <button
+                                                type="button"
+                                                disabled={loading || this.state.enteringLobby}
+                                                onClick={() => this.setState({ preparedDialog: "save" })}
+                                            >
+                                                Save Game
+                                            </button>
+                                        )}
                                     </div>
                                 </div>
                                 {this.state.isCategoryDetailsDialogOpen && !hasAccess && (
@@ -481,6 +498,27 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     />
                                 )}
                             </div>
+                        )}
+                        {this.state.preparedDialog && controller.accessCode?.trim() && this.props.gameData && (
+                            <PreparedGames
+                                key={controller.accessCode}
+                                mode={this.state.preparedDialog}
+                                board={this.props.gameData}
+                                gameCode={this.props.gameCode}
+                                hostCode={this.props.hostCode}
+                                accessCode={controller.accessCode}
+                                onLoad={controller.applyPreparedBoard}
+                                onClose={(message) =>
+                                    this.setState({ preparedDialog: undefined, preparedNotice: message }, () => {
+                                        if (
+                                            !message &&
+                                            this.state.viewMode === HostStartScreenViewMode.Normal &&
+                                            !document.activeElement?.closest(".hostSetup")
+                                        )
+                                            this.toolsTrigger.current?.focus();
+                                    })
+                                }
+                            />
                         )}
                         {this.state.rerollFailed && (
                             <UiDialog open title="Reroll failed" onClose={() => this.setState({ rerollFailed: false })}>
@@ -531,6 +569,12 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                 {this.state.viewMode == HostStartScreenViewMode.AnswerKey && (
                     <AnswerKey gameData={this.props.gameData} onHide={this.hideAnswerKey} />
                 )}
+                <Snackbar
+                    open={!!this.state.preparedNotice}
+                    autoHideDuration={4500}
+                    onClose={() => this.setState({ preparedNotice: undefined })}
+                    message={<span role="status">{this.state.preparedNotice}</span>}
+                />
                 <Snackbar
                     open={this.state.snackbarOpen}
                     autoHideDuration={5000}

@@ -256,3 +256,61 @@ it("keeps unaffected rows visible while redrawing a round and restores dates aft
     expect(document.querySelectorAll("li[aria-busy=true]")).toHaveLength(0);
     expect(reroll).toHaveFocus();
 });
+
+it("keeps saved boards out of guest setup and its tools", () => {
+    const { props, controller } = setup();
+    controller.accessCode = null;
+    render(<HostStartScreen {...props} />);
+    expect(screen.queryByText("Save Game")).toBeNull();
+    fireEvent.click(screen.getByText("Game tools"));
+    expect(screen.queryByText("Load saved game")).toBeNull();
+});
+
+it("clears the picker immediately on room change and cancels stale responses", async () => {
+    const { props, controller } = setup(false);
+    const fetcher = vi.fn(async (url: string) =>
+        url.endsWith("Enabled")
+            ? Response.json({ enabled: false })
+            : Response.json([{ id: "id", title: "Old room", savedAt: "2026-01-01T00:00:00Z" }])
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const view = render(<HostStartScreen {...props} />);
+    fireEvent.click(screen.getByText("Game tools"));
+    fireEvent.click(screen.getByText("Load saved game"));
+    expect(await screen.findByText("Old room")).toBeInTheDocument();
+    fetcher.mockResolvedValueOnce(Response.json([]));
+    controller.accessCode = "second";
+    view.rerender(<HostStartScreen {...props} />);
+    expect(screen.queryByText("Old room")).toBeNull();
+    expect(await screen.findByText(/No games saved/)).toBeVisible();
+});
+
+it("saves prepared values and Daily Doubles without identifiers or live state", async () => {
+    const { props, controller } = setup(false);
+    const game = props.gameData;
+    Object.assign(game, { teams: { private: true }, hostCode: "not-saved" });
+    const clue = game.rounds[0].categories[0].clues[0];
+    Object.assign(clue, { value: 750, isDailyDouble: true, isAsked: true });
+    controller.saveStats = false;
+    const fetcher = vi.fn(async (_url: string, _options?: RequestInit) => Response.json({ enabled: false }));
+    vi.stubGlobal("fetch", fetcher);
+    render(<HostStartScreen {...props} />);
+    fireEvent.click(screen.getByText("Save Game"));
+    const save = screen.getByRole("button", { name: "Save" });
+    expect(save).toBeDisabled();
+    const input = screen.getByRole("textbox", { name: /Game name/ });
+    fireEvent.change(input, { target: { value: "  " } });
+    expect(save).toBeDisabled();
+    fireEvent.change(input, { target: { value: "  Friday  " } });
+    await act(async () => fireEvent.click(save));
+    const [, request] = fetcher.mock.calls.find(([url]) => url === "/api/PreparedGames");
+    const body = String(request.body);
+    expect(body).not.toMatch(/hostCode|gameCode|teams|players|isAsked/);
+    expect(JSON.parse(body).board.rounds[0].categories[0].clues[0]).toMatchObject({ value: 750, isDailyDouble: true });
+    expect(JSON.parse(body).title).toBe("Friday");
+    expect(request.headers).toMatchObject({
+        "X-Access-Code": "synthetic",
+        "X-Host-Code": "FAKE42",
+        "X-Game-Code": "DEMO42",
+    });
+});

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Jeffpardy;
 
-public sealed class RoomHistoryStorage(BlobContainerClient container, bool createContainer = false)
+public sealed partial class RoomHistoryStorage(BlobContainerClient container, bool createContainer = false)
 {
     public bool Enabled => container != null;
 

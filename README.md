@@ -200,10 +200,15 @@ The backend uses the Azure Blob SDK with the same layout in both environments:
 
 | Blob under `room-stats/rooms/main/` | Contents |
 | --- | --- |
+| `prepared/{save-id}.json` | Host-only board snapshot with title metadata, outside played history |
 | `games/{game-id}.json` | Completed game, played clues, buzzes, rulings and player attribution |
 | `roster.json` | Saved players keyed by stable ID |
 | `category-index.json` | Derived last-played dates, completed-game counts and game IDs |
 | `category-games.json` | Derived game dates and category appearances |
+
+In room setup, **Save Game** creates a new copy even when the title matches an earlier save. **Game tools → Load saved game** lists copies newest first. Removing a copy leaves the current board and played history intact. The app currently serves one configured room (`main`). Each prepared-game request requires its nonblank access code and a connected game’s host credentials. No browser-local copies are made.
+
+Prepared games use the existing private stats container. They are enabled by default when stats storage is enabled or a stats connection string is configured. Set `PreparedGames__Enabled` to override this independently of history recording. The per-game **Save stats** setting never controls prepared games.
 
 Room history and roster are read-only in the app. Hosts may intentionally reuse an archive category from manual search. Random draws require sufficient unused categories and return a conflict when the pool is exhausted.
 

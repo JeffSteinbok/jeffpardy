@@ -44,11 +44,9 @@ builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<ISeasonManifestCache>(SeasonManifestCache.Instance);
 builder.Services.AddSingleton<ICategoryLoader>(AzureBlobCategoryLoader.Instance);
-builder.Services.AddSingleton(services =>
+static RoomHistoryStorage RoomStorage(IServiceProvider services)
 {
     var config = services.GetRequiredService<IConfiguration>();
-    if (!statsEnabled)
-        return new RoomHistoryStorage(null);
     var development = services.GetRequiredService<IHostEnvironment>().IsDevelopment();
     var connection = config["StatsStorage:ConnectionString"];
     if (development && string.IsNullOrWhiteSpace(connection)) connection = "UseDevelopmentStorage=true";
@@ -56,9 +54,18 @@ builder.Services.AddSingleton(services =>
         ? new BlobServiceClient(connection)
         : new BlobServiceClient(new Uri("https://jeffpardy.blob.core.windows.net"), new ManagedIdentityCredential(ManagedIdentityId.SystemAssigned));
     return new RoomHistoryStorage(storage.GetBlobContainerClient("room-stats"), createContainer: development);
+}
+builder.Services.AddSingleton(services => statsEnabled ? RoomStorage(services) : new RoomHistoryStorage(null));
+builder.Services.AddSingleton(services =>
+{
+    var config = services.GetRequiredService<IConfiguration>();
+    var enabled = config.GetValue<bool?>("PreparedGames:Enabled") ??
+        (statsEnabled || !string.IsNullOrWhiteSpace(config["StatsStorage:ConnectionString"]));
+    return new PreparedGameStore(enabled ? RoomStorage(services) : new RoomHistoryStorage(null));
 });
 builder.Services.AddSingleton<GameCache>();
 builder.Services.AddScoped<AccessCodeFilter>();
+builder.Services.AddScoped<PreparedGameHostFilter>();
 
 var app = builder.Build();
 

@@ -52,6 +52,9 @@ namespace Jeffpardy
 
         public bool SavesStats(string gameCode) => GetGame(gameCode) is { RoomId: not null, SaveStats: true };
 
+        internal bool IsConnectedHost(string gameCode, string hostCode) =>
+            GetGame(gameCode)?.HasConnectedHost(hostCode) == true;
+
         public bool HasHistory(string gameCode) => GetGame(gameCode)?.RoomId != null;
 
         public bool CanHost(string gameCode, string connectionId)
