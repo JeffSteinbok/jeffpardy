@@ -51,6 +51,5 @@ export interface ICategoryMetadata {
     airDate: string;
     season: number;
     fileName: string;
-    int;
-    index;
+    index: number;
 }

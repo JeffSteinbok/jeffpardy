@@ -1,6 +1,6 @@
 div.hostStartPage.hostSetup {
-    --gap: clamp(12px, 2vh, 24px);
-    --row: clamp(44px, 5.5vh, 54px);
+    --gap: clamp(8px, 1.2vh, 12px);
+    --row: 44px;
     padding: 0 24px 12px;
     background: var(--jp-background);
     font-family: var(--jp-font);
@@ -11,7 +11,7 @@ div.hostSetup::before {
 }
 
 div.hostSetup div.titleContainer {
-    height: clamp(64px, 10vh, 100px);
+    height: clamp(54px, 8vh, 76px);
     margin: 0;
 }
 
@@ -186,7 +186,7 @@ div.hostSetup .categoryListContainer .viewCategory {
     font-weight: 450;
 }
 
-.categoryDate {
+.categoryListContainer .categoryDate {
     flex: none;
     margin-left: auto;
     color: var(--jp-muted);
@@ -216,7 +216,7 @@ div.hostSetup .categoryListContainer .viewCategory {
     width: 53%;
 }
 
-.categoryDate:not(:empty),
+.categoryListContainer .categoryDate:not(:empty),
 .categoryListContainer li[aria-busy="true"] .categoryDate {
     width: 9.3ch;
     height: 1.25em;
@@ -281,6 +281,7 @@ div.hostSetup .setupFooter .primaryAction {
 }
 
 .lobbyEntry {
+    flex: none;
     margin-left: auto;
 }
 .hostSetup .attribution {
@@ -353,7 +354,7 @@ div.hostSetup .setupHistory button {
     div.hostStartPage.hostSetup {
         padding: 0 12px;
         scroll-padding-bottom: 80px;
-        --gap: 12px;
+        --gap: 8px;
         --row: 44px;
     }
 
@@ -365,6 +366,7 @@ div.hostSetup .setupHistory button {
     }
 
     .setupHeader {
+        gap: 4px;
         flex-direction: column;
     }
     .setupHeader .setupTools {
@@ -441,7 +443,7 @@ div.hostSetup .setupHistory button {
         font-size: 0.95rem;
         padding: 0 6px 0 10px;
     }
-    .categoryDate {
+    .categoryListContainer .categoryDate {
         font-size: 0.78rem;
     }
     .lobbyEntry {
@@ -503,4 +505,11 @@ div.hostSetup .setupHistory button {
     div.hostSetup .categoryListContainer h2 button {
         padding: 0 5px;
     }
+}
+
+.jpToolsPaper.MuiPaper-root {
+    background: var(--jp-base);
+    background-image: none;
+    border-radius: 9px;
+    overflow: hidden auto;
 }

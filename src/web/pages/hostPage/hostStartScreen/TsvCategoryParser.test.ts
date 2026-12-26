@@ -146,3 +146,26 @@ describe("parseGameDataFromTsv", () => {
         expect(fj.clues[0].value).toBe(0);
     });
 });
+
+describe("Excel clipboard validation", () => {
+    it("accepts the workbook Round 3 header, CRLF, and blank cells beside merged headings", () => {
+        const excel = buildTwoRoundTsv()
+            .replace("Final Jeffpardy", "Round 3")
+            .split("\n")
+            .map((line) => (line.includes("\t") ? line : line + "\t".repeat(5)))
+            .join("\r\n");
+        const game = parseGameDataFromTsv(excel + "\r\n");
+        expect(game.rounds[1].categories[5].clues[4].question).toBe("R2C6A4");
+        expect(game.finalJeffpardyCategory.title).toBe("FJ Category");
+    });
+    it.each([
+        "",
+        "   ",
+        "Round 1\ninvalid",
+        buildSingleRoundTsv().replace("Cat3", " "),
+        buildTwoRoundTsv().replace("R2C4Q4\t", ""),
+        buildTwoRoundTsv() + "\nextra",
+    ])("rejects an invalid sheet %#", (tsv) => {
+        expect(() => parseGameDataFromTsv(tsv)).toThrow();
+    });
+});

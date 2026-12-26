@@ -368,16 +368,35 @@ div#playerPage.jpResults .winningTeam :is(.teamNameCol, .scoreCol) {
     font-size: var(--jp-sm);
     color: var(--jp-muted);
 }
-#viewCategory ul {
-    margin: 0;
-    padding: 0;
+#viewCategory table {
+    color: white;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    text-align: left;
+    overflow-wrap: anywhere;
 }
-#viewCategory li {
-    display: grid;
-    grid-template-columns: 3rem 2fr 1fr;
-    gap: 8px;
-    padding: 14px;
+#viewCategory th,
+#viewCategory td {
+    padding: 14px 8px;
+    vertical-align: top;
     border-bottom: 1px solid var(--jp-border);
+}
+#viewCategory thead {
+    color: var(--jp-muted);
+    font-size: var(--jp-sm);
+}
+#viewCategory th:first-child {
+    width: 3.5rem;
+}
+#viewCategory th:last-child {
+    width: 32%;
+}
+#excelError {
+    color: white;
+    background: #812947;
+    border-radius: 6px;
+    padding: 10px;
 }
 #viewCategory .value {
     color: var(--jp-gold);
@@ -401,12 +420,16 @@ div#playerPage.jpResults .winningTeam :is(.teamNameCol, .scoreCol) {
         font-size: 0.875rem;
         height: 100%;
     }
-    #viewCategory li {
-        grid-template-columns: 2.25rem 1fr;
-        padding: 12px 4px;
+    #viewCategory th,
+    #viewCategory td {
+        padding: 10px 3px;
+        font-size: 0.9rem;
     }
-    #viewCategory .question {
-        grid-column: 2;
+    #viewCategory th:first-child {
+        width: 2.6rem;
+    }
+    #viewCategory th:last-child {
+        width: 35%;
     }
 }
 
@@ -500,11 +523,7 @@ div#hostSecondaryPage.jpPage .jpCard {
     max-width: 480px;
     text-align: center;
 }
-div#hostSecondaryPage.jpPage .jpCard strong {
-    display: block;
-    color: var(--jp-gold);
-    margin-top: 12px;
-}
+
 .jpPage .joinChoice p + a {
     display: inline-flex;
     align-items: center;
@@ -624,15 +643,22 @@ div#playerPage:is(.jpPage, .jpWaiting) .playerList > li ul li {
     font-size: 1rem;
     padding: 2px 0;
 }
+div#playerPage.jpResults .playerScoreTable {
+    border-collapse: separate;
+    border-spacing: 0 6px;
+}
 div#playerPage.jpResults .playerScoreTable th {
+    padding-inline: clamp(12px, 4vw, 18px);
     font-size: var(--jp-sm);
     color: var(--jp-muted);
 }
 div#playerPage.jpResults .playerScoreTable td {
-    padding: 12px 6px;
+    padding: 16px clamp(12px, 4vw, 18px);
     font-size: 1.125rem;
 }
 div#playerPage.jpResults .playerScoreTable td.teamNameCol {
+    white-space: normal;
+    overflow-wrap: anywhere;
     color: white;
 }
 div#playerPage.jpResults .playerScoreTable td.scoreCol {
@@ -687,5 +713,133 @@ div#playerPage.jpResults .finalTeam small {
     }
     div.hostStartPage .playerListBox .playerList > li {
         padding: 8px;
+    }
+}
+
+/* Keep score rows compact and readable without stretching a short table to the card beside it. */
+div#playerPage #playerPageMain > .buzzerUserListView {
+    align-self: center;
+    padding: 14px;
+    height: fit-content;
+}
+@media (min-width: 784px) {
+    div#playerPage #playerPageMain > .buzzerUserListView {
+        align-self: flex-start;
+    }
+}
+div#playerPage #playerPageMain .buzzerUserListView > div {
+    width: 100%;
+    box-sizing: border-box;
+}
+div#playerPage #playerPageMain .buzzerUserListView > h1 {
+    margin: 0 0 8px;
+    font: 700 1.25rem/1.3 var(--jp-font);
+}
+div#playerPage .playerScoreTable:not(.finalScores) {
+    font: 1.1rem/1.3 var(--jp-font);
+}
+div#playerPage .playerScoreTable:not(.finalScores) td {
+    padding: 7px 5px;
+}
+div#playerPage .playerScoreTable:not(.finalScores) th {
+    color: var(--jp-muted);
+    font-size: 0.9rem;
+    padding: 4px 5px;
+}
+div#playerPage .playerScoreTable .teamNameCol {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+div#playerPage .playerScoreTable .scoreCol {
+    font-variant-numeric: tabular-nums;
+}
+div#playerPage .playerScoreTable .scoreCol.negative {
+    color: #ffc5c5;
+}
+div#playerPage .buzzerRegistration [role="alert"],
+div#playerPage #codeError {
+    color: white;
+    font: 600 1rem/1.4 var(--jp-font);
+}
+div#playerPage .buzzerRegistration input[aria-invalid="true"] {
+    border-color: #ffcf80;
+}
+.jpDialog.gameDialog:has(.teamFixupRow) > .MuiDialogContent-root {
+    scrollbar-gutter: auto;
+    padding: 0 24px 16px;
+}
+@media (max-width: 600px) {
+    .jpDialog.gameDialog:has(.teamFixupRow) > .MuiDialogContent-root {
+        padding-inline: 12px;
+    }
+}
+div#playerPage .buzzerCurrentUserView:has(.superVote) {
+    width: min(100%, 510px);
+    align-self: flex-start;
+}
+div#playerPage .buzzerCurrentUserView:has(.superVote) > div,
+.playerCategoryPoll.superVote {
+    width: 100%;
+    min-width: 0;
+}
+div#playerPage .playerCategoryPoll.superVote {
+    font: 1rem/1.3 var(--jp-font);
+}
+div#playerPage .playerCategoryPoll.superVote .boardOption {
+    font-size: clamp(1rem, min(5vw, 2.4dvh), 1.25rem);
+    max-width: none;
+    min-width: 0;
+    padding: 4px 8px;
+}
+div#playerPage .playerCategoryPoll.superVote .boardOption > * {
+    padding: clamp(2px, 0.52dvh, 6px) 0;
+    line-height: 1.22;
+}
+div#playerPage .playerCategoryPoll.superVote fieldset {
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+div#playerPage .playerCategoryPoll.superVote button {
+    font: 600 1.1rem var(--jp-font);
+    min-height: 44px;
+}
+@media (max-width: 783px) {
+    div#playerPage .buzzerCurrentUserView:has(.superVote) {
+        align-self: center;
+    }
+}
+@media (max-height: 740px) {
+    div#playerPage .playerCategoryPoll.superVote .boardOption > * {
+        padding: 2px 0;
+    }
+}
+@media (max-width: 783px) {
+    div#playerPage:has(.superVote) > img.title {
+        display: none;
+    }
+    div#playerPageMain:has(.superVote) {
+        padding: 4px;
+    }
+    div#playerPage .playerCategoryPoll.superVote form {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        margin: 0;
+    }
+    div#playerPage .playerCategoryPoll.superVote form :is(fieldset, p, button) {
+        margin: 0;
+    }
+    div#playerPage .playerCategoryPoll.superVote form p {
+        min-height: 1.3em;
+    }
+}
+@media (max-height: 700px) and (max-width: 783px) {
+    div#playerPage .playerCategoryPoll.superVote .boardOption > * {
+        padding: 1px 0;
+    }
+    div#playerPage .playerCategoryPoll.superVote p {
+        font-size: 0.94rem;
+        margin: 3px 0;
     }
 }

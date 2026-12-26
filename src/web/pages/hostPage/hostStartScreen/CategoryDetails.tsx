@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { sanitizeHtml } from "../../../utilities/sanitize";
 import { formatAirDate } from "./airDate";
 import * as React from "react";
 import { ICategory, ICategoryMetadata } from "../../../Types";
@@ -10,7 +11,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import Button from "@mui/material/Button";
 import { UiDialog } from "../../../components/UiDialog";
 import { UiIcon } from "../../../components/UiIcon";
-import Snackbar from "@mui/material/Snackbar";
 import Alert from "@mui/material/Alert";
 
 import List from "@mui/material/List";
@@ -38,7 +38,7 @@ export interface ICategoryDetailsState {
     category: ICategory;
     categorySearchResults: ICategoryMetadata[];
     searchInProgress: boolean;
-    snackbarOpen: boolean;
+    loadFailed: boolean;
 }
 
 /** Dialog for viewing and replacing a single game category, with random selection and archive search capabilities. */
@@ -52,7 +52,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
             category: this.props.category,
             categorySearchResults: null,
             searchInProgress: false,
-            snackbarOpen: false,
+            loadFailed: false,
         };
     }
 
@@ -89,6 +89,14 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                     <CircularProgress color="inherit" size={18} aria-label="Loading category results" />
                                 )}
                             </div>
+                            {this.state.loadFailed && (
+                                <Alert severity="warning" onClose={() => this.setState({ loadFailed: false })}>
+                                    Archive unavailable. Your category is unchanged. Try again later.
+                                </Alert>
+                            )}
+                            {this.state.categorySearchResults?.length === 0 && (
+                                <p role="status">No matching categories in this round.</p>
+                            )}
                             {this.state.categorySearchResults && (
                                 <List className="categorySearchResults" dense={true}>
                                     {this.state.categorySearchResults.map((categoryMetaData, index) => {
@@ -135,20 +143,36 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                     <div className="airDate">{formatAirDate(this.state.category.airDate)}</div>
                                 )}
                             </header>
-                            <ul className="clueList">
-                                {this.state.category.clues.map((clue, index) => {
-                                    return (
-                                        <li key={index}>
-                                            <div className="value">{clue.value}</div>
-                                            <div className="clue" dangerouslySetInnerHTML={{ __html: clue.clue }} />
-                                            <div
-                                                className="question"
-                                                dangerouslySetInnerHTML={{ __html: clue.question }}
-                                            />
-                                        </li>
-                                    );
-                                })}
-                            </ul>
+                            <table className="clueList" aria-label="Category clues and responses">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Value</th>
+                                        <th scope="col">Clue</th>
+                                        <th scope="col">Response</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {this.state.category.clues.map((clue, index) => {
+                                        return (
+                                            <tr key={index}>
+                                                <th scope="row" className="value">
+                                                    {this.props.roundDescriptor === RoundDescriptor.FinalJeffpardy
+                                                        ? "Final"
+                                                        : clue.value}
+                                                </th>
+                                                <td
+                                                    className="clue"
+                                                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(clue.clue) }}
+                                                />
+                                                <td
+                                                    className="question"
+                                                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(clue.question) }}
+                                                />
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </DialogContent>
@@ -171,17 +195,6 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                         Save
                     </Button>
                 </DialogActions>
-                <Snackbar
-                    open={this.state.snackbarOpen}
-                    autoHideDuration={4000}
-                    onClose={() => this.setState({ snackbarOpen: false })}
-                    anchorOrigin={{ vertical: "top", horizontal: "center" }}
-                    sx={{ zIndex: 9999 }}
-                >
-                    <Alert onClose={() => this.setState({ snackbarOpen: false })} severity="warning" variant="filled">
-                        Could not load category results. Please try again.
-                    </Alert>
-                </Snackbar>
             </UiDialog>
         );
     }
@@ -194,7 +207,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         if (this.state.searchInProgress) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            this.setState({ searchInProgress: true });
+            this.setState({ searchInProgress: true, loadFailed: false });
 
             const context: IApiExecutionContext = {
                 apiName:
@@ -208,7 +221,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false, snackbarOpen: true });
+                    this.setState({ searchInProgress: false, loadFailed: true });
                 },
             };
 
@@ -221,7 +234,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
             } else {
                 category = Debug.generateFinalCategory();
             }
-            this.setState({ category: category });
+            this.setCategory(category);
         }
     };
 
@@ -229,7 +242,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         if (this.state.searchInProgress) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            this.setState({ searchInProgress: true });
+            this.setState({ searchInProgress: true, loadFailed: false });
 
             const context: IApiExecutionContext = {
                 apiName:
@@ -246,15 +259,14 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false, snackbarOpen: true });
+                    this.setState({ searchInProgress: false, loadFailed: true });
                 },
             };
 
             const wsam: WebServerApiManager = new WebServerApiManager();
             wsam.executeApi(context);
         } else {
-            // TODO
-            this.setState({ snackbarOpen: true });
+            this.setState({ loadFailed: true });
         }
     };
 
@@ -262,14 +274,14 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         if (this.state.searchInProgress || !this.categorySearchTerm?.trim()) return;
 
         if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            this.setState({ searchInProgress: true });
+            this.setState({ searchInProgress: true, loadFailed: false });
 
             const context: IApiExecutionContext = {
                 apiName:
                     "/api/CategoryMetadata/Search/" +
                     this.props.roundDescriptor +
                     "/" +
-                    encodeURIComponent(this.categorySearchTerm),
+                    encodeURIComponent(this.categorySearchTerm.trim()),
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategoryMetadata[]) => {
@@ -277,15 +289,14 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
-                    this.setState({ searchInProgress: false, snackbarOpen: true });
+                    this.setState({ searchInProgress: false, loadFailed: true });
                 },
             };
 
             const wsam: WebServerApiManager = new WebServerApiManager();
             wsam.executeApi(context);
         } else {
-            // TODO
-            this.setState({ snackbarOpen: true });
+            this.setState({ loadFailed: true });
         }
     };
 
@@ -302,6 +313,6 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                 category.clues[i].value = (i + 1) * 100 * roundMultiplier;
             }
         }
-        this.setState({ category: category });
+        this.setState({ category, loadFailed: false, categorySearchResults: null });
     };
 }

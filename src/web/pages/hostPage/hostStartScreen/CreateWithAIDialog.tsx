@@ -52,8 +52,8 @@ export class CreateWithAIDialog extends React.Component<ICreateWithAIDialogProps
                     </p>
                     <p>
                         Copy the prompt below and paste it into your AI assistant. It will walk you through choosing
-                        topics and generate a complete game JSON. Once you have the JSON, click OK to open the editor
-                        and paste it in.
+                        topics and generate a complete game JSON. Once you have the JSON, choose Open editor and paste
+                        it in.
                     </p>
                     <div
                         style={{
@@ -82,7 +82,7 @@ export class CreateWithAIDialog extends React.Component<ICreateWithAIDialogProps
                         Cancel
                     </Button>
                     <Button onClick={this.props.onComplete} color="primary">
-                        Ok
+                        Open editor
                     </Button>
                 </DialogActions>
                 <Snackbar

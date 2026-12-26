@@ -17,7 +17,7 @@ import { JeffpardyHostController } from "../JeffpardyHostController";
 import { CustomCategoryDialog } from "./CustomCategoryDialog";
 import { ExcelTemplateDialog } from "./ExcelTemplateDialog";
 import { CreateWithAIDialog } from "./CreateWithAIDialog";
-import { parseGameDataFromTsv } from "./TsvCategoryParser";
+
 import { CircularProgress, Snackbar, Alert, DialogContent, DialogActions, Button, Menu, MenuItem } from "@mui/material";
 
 import "./HostSetup.css";
@@ -91,10 +91,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         this.setState({ isCustomCategoryDialogOpen: false, isCustomCategoryPasteMode: false, snackbarOpen: true });
     };
 
-    public loadCustomCategoriesFromExcelPaste = (tsv: string) => {
-        this.setState({ isCustomCategoryTsvDialogOpen: false, snackbarOpen: true });
-        const gameData = parseGameDataFromTsv(tsv);
+    public loadCustomCategoriesFromExcelPaste = (gameData: IGameData) => {
         this.props.onModifyGameData(gameData);
+        this.setState({ isCustomCategoryTsvDialogOpen: false, snackbarOpen: true });
     };
 
     public updateSingleCategory = (category: ICategory) => {
@@ -206,6 +205,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                     anchorEl={this.state.toolsAnchor}
                     open={open}
                     onClose={() => this.setState({ toolsAnchor: null })}
+                    PaperProps={{ className: "jpToolsPaper" }}
                     MenuListProps={{ "aria-label": "Game tools", className: "jpMenu" }}
                 >
                     <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCustomCategoryDialogOpen: true })}>
@@ -519,7 +519,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
 
                         {this.state.isCustomCategoryTsvDialogOpen && (
                             <ExcelTemplateDialog
-                                onLoad={(tsv) => this.loadCustomCategoriesFromExcelPaste(tsv)}
+                                onLoad={this.loadCustomCategoriesFromExcelPaste}
                                 onClose={() => this.setState({ isCustomCategoryTsvDialogOpen: false })}
                             />
                         )}

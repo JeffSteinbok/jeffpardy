@@ -1699,69 +1699,81 @@ div#jeffpardyBoard .endGameActions button:focus-visible {
 
 /*----------------------------------------------------------------------------*/
 div#hostSecondaryPage {
-    padding: 10px;
-    color: white;
     display: flex;
     flex-direction: column;
-    height: 100%;
-    box-sizing: border-box;
-    align-content: center;
     align-items: center;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 0 14px 16px;
+    color: white;
+    overflow-wrap: anywhere;
 }
-
 div#hostSecondaryPage > * {
-    position: relative;
-    z-index: 1;
+    box-sizing: border-box;
+    width: min(720px, 100%);
+    flex: none;
 }
-
+div#hostSecondaryPage > header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    background: var(--jp-base);
+    color: var(--jp-gold);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 4px;
+    font: 700 clamp(0.83rem, 3.3vw, 1rem) var(--jp-font);
+}
 div#hostSecondaryPage img.title {
-    max-width: 320px;
-    width: 56%;
-    object-fit: contain;
-    margin: 10px 0;
-    padding: 10px 0;
+    width: min(28%, 112px);
+    margin: 0;
+    padding: 0;
 }
-
-div#hostSecondaryPage div {
-    text-align: center;
+div#hostSecondaryPage .privateClue h2 {
+    font: 600 1rem var(--jp-font);
+    color: var(--jp-muted);
+    margin: 22px 0 6px;
 }
-
-div#hostSecondaryPage div.clue {
-    padding-top: 30px;
-    font-size: 2rem;
+div#hostSecondaryPage .privateClue {
+    text-align: left;
+    font: 500 clamp(1.2rem, 4vw, 2rem) / 1.35 var(--jp-font);
 }
-
-div#hostSecondaryPage div.question {
-    padding-top: 60px;
-    font-size: 2rem;
-    font-weight: bold;
-    color: var(--color-gold);
+div#hostSecondaryPage .question {
+    font-weight: 700;
+    color: var(--jp-gold);
 }
-
-div#hostSecondaryPage div.roundName {
-    padding-top: 20px;
-    font-size: 1.5rem;
-    font-weight: bold;
+div#hostSecondaryPage .roundName {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-top: 16px;
 }
-
 div#hostSecondaryPage ul.categories {
     list-style: none;
-    padding-left: 0px;
-}
-
-div#hostSecondaryPage ul.categories li {
-    padding-top: 5px;
-}
-
-div#hostSecondaryPage ul.categories li div {
+    padding: 0;
     text-align: left;
+    margin: 8px 0;
+    font: 1rem/1.4 var(--jp-font);
+    color: var(--jp-muted);
 }
-
-div#hostSecondaryPage ul.categories li span.categoryTitle {
-    font-size: 1.1rem;
-    font-weight: bold;
+div#hostSecondaryPage ul.categories li {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--jp-border);
 }
-
+.privateCategory {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 3px;
+    font-size: 0.9rem;
+}
+.privateCategory .categoryTitle {
+    color: white;
+    font-size: 1.12rem;
+    font-weight: 700;
+}
 /*----------------------------------------------------------------------------*/
 div#playerPage {
     padding: 10px;
@@ -2088,15 +2100,21 @@ div#playerPage div.buzzerCurrentUserView div.handicapSection select,
     font-size: 1rem;
 }
 div#playerPage div.buzzerCurrentUserView div.handicapSection select {
-    margin-left: 8px;
-    width: auto;
-    padding: 6px 10px;
-    min-height: 44px;
+    margin-left: 6px;
+    width: 5.25rem;
+    padding: 3px 4px;
+    vertical-align: middle;
+    min-height: 36px;
     border: 1px solid var(--jp-muted);
 }
 div#playerPage div.buzzerCurrentUserView div.handicapSection select:focus-visible {
     outline: var(--jp-focus);
     outline-offset: 3px;
+}
+@media (any-pointer: coarse) {
+    div#playerPage div.buzzerCurrentUserView div.handicapSection select {
+        min-height: 44px;
+    }
 }
 #handicapHelp {
     display: block;
@@ -2588,7 +2606,7 @@ div.buzzerUserListView .finalTeam small {
 .gameDialog .teamFixupHeader,
 .gameDialog .teamFixupRow {
     display: grid;
-    grid-template-columns: 54px minmax(0, 1fr) 72px;
+    grid-template-columns: 58px minmax(0, 1fr) clamp(76px, 22vw, 94px);
     align-items: center;
     gap: 8px;
     padding: 4px 0;
@@ -2648,6 +2666,7 @@ div.buzzerUserListView .finalTeam small {
 }
 
 .gameDialog input[type="radio"] {
+    margin: 0;
     color-scheme: light;
     accent-color: var(--jp-primary);
     width: 18px;

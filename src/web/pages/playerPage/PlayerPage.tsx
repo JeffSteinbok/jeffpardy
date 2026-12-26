@@ -64,6 +64,9 @@ export interface IPlayerPageState {
     lockedInPlayerIds: string[];
     gameCodeInputLength: number;
     joiningLobby: boolean;
+    joinError?: string;
+    registrationError?: string;
+    registering?: boolean;
     loadingRoster: boolean;
     toastMessage: string; // Transient notification text; auto-clears after 3s via showToast
     connectionStatus: ConnectionStatus;
@@ -75,6 +78,9 @@ export interface IPlayerPageState {
 export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageState> {
     buzzerActivateTime: Date;
     gameCodeTemp: string = "";
+    private codeInput = React.createRef<HTMLInputElement>();
+    private rosterVersion = 0;
+    private confirmedConnection: string = null;
     handicap: number = 0;
     finalJeffpardyWagerTemp: number = 0;
     finalJeffpardyAnswerTemp: string = "";
@@ -224,7 +230,15 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
         hubConnection.on("updateUsers", (teams: { [key: string]: ITeam }) => {
-            Logger.debug("Update Users: " + JSON.stringify(teams));
+            if (this.state.hubConnection !== hubConnection) return;
+            // The server sends this even for an empty lobby, before completing the invocation.
+            // Unknown codes complete without a roster. A completed RPC alone cannot confirm a join.
+            this.rosterVersion++;
+            this.confirmedConnection = Object.values(teams).some((team) =>
+                team.players.some((player) => player.connectionId === hubConnection.connectionId)
+            )
+                ? hubConnection.connectionId
+                : null;
             this.setState({ teams: teams });
         });
 
@@ -362,7 +376,12 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             if (this.state.hubConnection !== hubConnection) return;
             Logger.debug("Connection closed");
             this.isReconnecting = false;
-            this.setState({ connectionStatus: ConnectionStatus.Disconnected, registeredConnection: null });
+            this.setState({
+                connectionStatus: ConnectionStatus.Disconnected,
+                registeredConnection: null,
+                registering: false,
+                joiningLobby: false,
+            });
         });
     };
 
@@ -394,97 +413,120 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         }
     };
 
+    private returnToCode = (message: string) => {
+        if (window.location.hash)
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        this.setState(
+            {
+                playerPageState: PlayerPageState.FrontPage,
+                gameCode: "",
+                gameCodeInputLength: this.gameCodeTemp.length,
+                name: null,
+                team: null,
+                teams: {},
+                scores: null,
+                gameOver: false,
+                registeredConnection: null,
+                registering: false,
+                joiningLobby: false,
+                joinError: message,
+            },
+            () => this.codeInput.current?.select()
+        );
+    };
+
+    private noGame = () =>
+        this.returnToCode(
+            "No game found for this code. Check the six characters with the host, edit the code and try again."
+        );
+
     reregisterWithGame = () => {
         const hubConnection = this.state.hubConnection;
+        if (this.state.gameOver) return;
         if (this.state.gameCode && this.state.name && this.state.team) {
-            hubConnection
-                .invoke(
-                    "connectPlayer",
-                    this.state.gameCode,
-                    this.state.team,
-                    this.state.name,
-                    this.getPlayerId(this.state.gameCode)
-                )
-                .then(() => this.markRegistered(hubConnection))
-                .catch((err) => console.error("Failed to re-register player:", err));
-        } else if (this.state.gameCode) {
-            this.state.hubConnection
-                .invoke("connectPlayerLobby", this.state.gameCode)
-                .catch((err) => console.error("Failed to re-register in lobby:", err));
+            this.joinPlayer(hubConnection, this.state.team, this.state.name);
+        } else if (this.state.gameCode || window.location.hash.length === 7) {
+            this.gameCodeTemp = this.state.gameCode || window.location.hash.slice(1);
+            this.setGameCode();
         }
     };
 
-    private markRegistered(hubConnection: signalR.HubConnection) {
-        if (this.state.hubConnection === hubConnection) this.setState({ registeredConnection: hubConnection });
+    private joinPlayer(hubConnection: signalR.HubConnection, team: string, name: string, rosterId?: string) {
+        const version = this.rosterVersion;
+        const connectionId = hubConnection.connectionId;
+        const code = this.state.gameCode;
+        const playerId = this.getPlayerId(code);
+        const join = rosterId
+            ? hubConnection.invoke("connectRosterPlayer", code, team, rosterId, playerId)
+            : hubConnection.invoke("connectPlayer", code, team, name, playerId);
+        void join
+            .then(() => {
+                if (this.state.hubConnection !== hubConnection || connectionId !== hubConnection.connectionId) return;
+                if (
+                    this.rosterVersion === version ||
+                    !this.confirmedConnection ||
+                    this.confirmedConnection !== connectionId
+                ) {
+                    this.noGame();
+                    return;
+                }
+                this.setState((state) => ({
+                    registeredConnection: hubConnection,
+                    registering: false,
+                    registrationError: undefined,
+                    playerPageState:
+                        state.playerPageState === PlayerPageState.FinalJeffpardy
+                            ? state.playerPageState
+                            : PlayerPageState.Buzzer,
+                }));
+            })
+            .catch(() => {
+                if (this.state.hubConnection !== hubConnection) return;
+                this.setState({
+                    registering: false,
+                    name: null,
+                    team: null,
+                    registeredConnection: null,
+                    playerPageState: PlayerPageState.Lobby,
+                    registrationError: "Could not confirm your place. Check the connection and try again.",
+                });
+            });
     }
 
     registerPlayer = () => {
         const rosterPlayer = this.roomRoster.find((player) => player.id === this.selectedRosterId);
-        if ((!rosterPlayer && this.nameTemp == "") || this.teamTemp == "") {
-            this.showToast("Please fill in a team name and player name.");
-            return;
-        }
-
-        this.setState(
-            {
-                name: rosterPlayer?.name ?? this.nameTemp,
-                team: this.teamTemp,
-                playerPageState: PlayerPageState.Buzzer,
-            },
-            () => {
-                const playerId = this.getPlayerId(this.state.gameCode);
-                const hubConnection = this.state.hubConnection;
-                const join = rosterPlayer
-                    ? hubConnection.invoke(
-                          "connectRosterPlayer",
-                          this.state.gameCode,
-                          this.teamTemp,
-                          rosterPlayer.id,
-                          playerId
-                      )
-                    : hubConnection.invoke(
-                          "connectPlayer",
-                          this.state.gameCode,
-                          this.teamTemp,
-                          this.nameTemp,
-                          playerId
-                      );
-                void join
-                    .then(() => this.markRegistered(hubConnection))
-                    .catch(() => {
-                        this.showToast("Could not join. Choose a player and try again.");
-                        this.setState({ playerPageState: PlayerPageState.Lobby });
-                    });
-            }
+        const name = rosterPlayer?.name ?? this.nameTemp.trim();
+        const team = this.teamTemp.trim();
+        if (!name || !team || this.state.registering) return;
+        this.setState({ name, team, registering: true, registrationError: undefined }, () =>
+            this.joinPlayer(this.state.hubConnection, team, name, rosterPlayer?.id)
         );
     };
 
     setGameCode = () => {
-        if (this.gameCodeTemp.length != 6) {
-            this.showToast("Please enter a 6 character game code.");
-            return;
-        }
-
-        if (this.state.joiningLobby) return;
-        const gameCode = this.gameCodeTemp;
-        this.setState({ joiningLobby: true });
-        this.state.hubConnection
+        if (this.state.joiningLobby || this.gameCodeTemp.length !== 6) return;
+        const gameCode = this.gameCodeTemp.toUpperCase();
+        const version = this.rosterVersion;
+        const hubConnection = this.state.hubConnection;
+        const connectionId = hubConnection.connectionId;
+        this.setState({ joiningLobby: true, joinError: undefined });
+        hubConnection
             .invoke("connectPlayerLobby", gameCode)
             .then(() => {
-                window.location.hash = gameCode.toUpperCase();
+                if (this.state.hubConnection !== hubConnection || connectionId !== hubConnection.connectionId) return;
+                if (this.rosterVersion === version) {
+                    this.noGame();
+                    return;
+                }
+                window.location.hash = gameCode;
                 this.setState(
-                    {
-                        gameCode: gameCode.toUpperCase(),
-                        joiningLobby: false,
-                        loadingRoster: true,
-                        playerPageState: PlayerPageState.Lobby,
-                    },
-                    () => this.loadRoster(this.state.gameCode)
+                    { gameCode, joiningLobby: false, loadingRoster: true, playerPageState: PlayerPageState.Lobby },
+                    () => this.loadRoster(gameCode)
                 );
             })
             .catch(() => {
-                this.setState({ joiningLobby: false, playerPageState: PlayerPageState.FrontPage });
-                this.showToast("Could not join the lobby. Check the code and try again.");
+                if (this.state.hubConnection === hubConnection)
+                    this.returnToCode("Could not reach the lobby. Check your connection and try again.");
             });
     };
 
@@ -494,6 +536,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             e.preventDefault();
         }
 
+        if (!this.state.registeredConnection) return;
         if (this.state.buzzed) {
             Logger.debug("Buzzer clicked when already buzzed. Time:", new Date().getTime());
         } else if (this.state.buzzerLocked || this.state.buzzerEarlyClickLock) {
@@ -583,6 +626,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     handleKeyDown = (event: KeyboardEvent) => {
+        if (this.state.playerPageState !== PlayerPageState.Buzzer || !this.state.registeredConnection) return;
         switch (event.key) {
             case SpecialKey.SPACE:
                 this.buzzIn();
@@ -650,7 +694,18 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                     <div className="connectionBanner" role="status">
                         {this.state.connectionStatus === ConnectionStatus.Reconnecting
                             ? "Reconnecting..."
-                            : "Disconnected — waiting for network..."}
+                            : "Disconnected. Check your network."}
+                        {this.state.connectionStatus === ConnectionStatus.Disconnected && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    this.setState({ connectionStatus: ConnectionStatus.Reconnecting });
+                                    this.buildAndStartConnection(this.reregisterWithGame);
+                                }}
+                            >
+                                Retry connection
+                            </button>
+                        )}
                     </div>
                 )}
                 <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
@@ -671,23 +726,35 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 type="text"
                                 maxLength={6}
                                 aria-label="Game code"
+                                ref={this.codeInput}
+                                value={this.gameCodeTemp}
+                                aria-describedby={this.state.joinError ? "codeError" : undefined}
                                 autoComplete="off"
                                 autoCapitalize="characters"
                                 spellCheck={false}
                                 readOnly={this.state.joiningLobby}
                                 onChange={(e) => {
                                     this.gameCodeTemp = e.target.value;
-                                    this.setState({ gameCodeInputLength: e.target.value.length });
+                                    this.setState({ gameCodeInputLength: e.target.value.length, joinError: undefined });
                                 }}
                             />
                             <button
                                 className="jpAction"
                                 type="submit"
-                                disabled={this.state.gameCodeInputLength !== 6 || this.state.joiningLobby}
+                                disabled={
+                                    this.state.gameCodeInputLength !== 6 ||
+                                    this.state.joiningLobby ||
+                                    this.state.connectionStatus !== ConnectionStatus.Connected
+                                }
                             >
                                 {this.state.joiningLobby ? "Joining…" : "Continue"}
                             </button>
                         </form>
+                        {this.state.joinError && (
+                            <p id="codeError" role="alert">
+                                {this.state.joinError}
+                            </p>
+                        )}
                         <div className="flexGrowSpacer" />
                     </div>
                 )}
@@ -701,6 +768,11 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         <p role="status">Joining the lobby…</p>
                                     ) : (
                                         <PlayerRegistration
+                                            pending={
+                                                this.state.registering ||
+                                                this.state.connectionStatus !== ConnectionStatus.Connected
+                                            }
+                                            error={this.state.registrationError}
                                             loadingRoster={this.state.loadingRoster}
                                             teams={Object.keys(this.state.teams).sort()}
                                             roster={this.roomRoster}
@@ -728,9 +800,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         gameCode={this.state.gameCode}
                                     >
                                         <div className="buzzerHint">
-                                            Wait for the button to turn green before buzzing in.
-                                            <br />
-                                            Click, touch or press SPACE to activate.
+                                            {!this.state.buzzedInUser &&
+                                                !this.state.buzzed &&
+                                                !this.state.buzzerLocked &&
+                                                !this.state.buzzerEarlyClickLock &&
+                                                (this.state.buzzerActive
+                                                    ? "Tap Buzz or press Space."
+                                                    : "Wait for the host to enable buzzing.")}
                                         </div>
 
                                         <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>

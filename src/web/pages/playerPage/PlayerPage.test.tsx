@@ -8,6 +8,7 @@ import type { IPlayerPageState } from "./PlayerPage";
 const handlers = new Map<string, (...args: unknown[]) => void>();
 const mockInvoke = vi.fn();
 const mockConnection = {
+    connectionId: "test-socket",
     start: vi.fn().mockResolvedValue(undefined),
     stop: vi.fn().mockResolvedValue(undefined),
     invoke: mockInvoke,
@@ -33,6 +34,46 @@ describe("PlayerPage", () => {
         vi.clearAllMocks();
     });
 
+    it("requires an actual lobby roster even after the hub completes the call", async () => {
+        const page = new PlayerPage({});
+        const hubConnection = mockConnection as unknown as signalR.HubConnection;
+        page.state = { ...page.state, hubConnection };
+        page.setState = ((update: Partial<IPlayerPageState>, callback?: () => void) => {
+            page.state = { ...page.state, ...update };
+            callback?.();
+        }) as typeof page.setState;
+        page.registerHubHandlers(hubConnection);
+        page.gameCodeTemp = "ABC123";
+        mockInvoke.mockResolvedValueOnce(undefined);
+        page.setGameCode();
+        await Promise.resolve();
+        expect(page.state.joinError).toContain("No game found");
+        expect(page.state.gameCode).toBe("");
+        expect(page.state.registeredConnection).toBeNull();
+    });
+
+    it("rejects a completed registration when the roster only includes another socket", async () => {
+        const page = new PlayerPage({});
+        const hubConnection = mockConnection as unknown as signalR.HubConnection;
+        page.state = { ...page.state, hubConnection, gameCode: "ABC123" };
+        page.teamTemp = "Blue";
+        page.nameTemp = "Guest";
+        page.getPlayerId = vi.fn().mockReturnValue("slot");
+        page.setState = ((update: Partial<IPlayerPageState>, callback?: () => void) => {
+            page.state = { ...page.state, ...update };
+            callback?.();
+        }) as typeof page.setState;
+        page.registerHubHandlers(hubConnection);
+        mockInvoke.mockImplementationOnce(async () => {
+            handlers.get("updateUsers")?.({ Blue: { players: [{ connectionId: "other" }] } });
+        });
+        page.registerPlayer();
+        await Promise.resolve();
+        expect(page.state.joinError).toContain("No game found");
+        expect(page.state.registeredConnection).toBeNull();
+        expect(page.state.registering).toBe(false);
+    });
+
     it("keeps the server-synchronized Final Jeffpardy screen after registration completes", async () => {
         const page = new PlayerPage({});
         const hubConnection = mockConnection as unknown as signalR.HubConnection;
@@ -52,6 +93,7 @@ describe("PlayerPage", () => {
 
         let synchronizedPageState: IPlayerPageState["playerPageState"] = page.state.playerPageState;
         mockInvoke.mockImplementation(() => {
+            handlers.get("updateUsers")?.({ TeamA: { players: [{ connectionId: "test-socket" }] } });
             handlers.get("startFinalJeffpardy")?.({ TeamA: 1200 });
             synchronizedPageState = page.state.playerPageState;
             return Promise.resolve();
