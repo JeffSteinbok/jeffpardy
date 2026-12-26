@@ -555,28 +555,47 @@ div.hostSetup .setupHistory button {
     gap: 4px;
 }
 
+.preparedGames:has(table) {
+    --saved-inset: clamp(12px, 3vw, 28px);
+}
+.preparedGames:has(table) .jpDialogTitle {
+    padding: 20px var(--saved-inset);
+}
+.preparedGames:has(table) > .MuiDialogContent-root {
+    padding: 0 var(--saved-inset) 24px;
+    scrollbar-gutter: auto;
+}
 .preparedGames table {
     color: var(--jp-text);
     border-collapse: collapse;
     width: 100%;
     text-align: left;
-    table-layout: fixed;
 }
 .preparedGames th,
 .preparedGames td {
     border-bottom: 1px solid var(--jp-border);
-    padding: 10px 4px;
+    padding: 16px 12px;
     overflow-wrap: anywhere;
+    text-align: left;
+}
+.preparedGames th:first-child {
+    padding-left: 0;
+    width: 100%;
 }
 .preparedGames thead th {
     color: var(--jp-gold);
 }
-.preparedGames td:last-child {
-    text-align: right;
+.preparedGames time {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
-.preparedGames td .MuiButton-root {
-    padding-inline: 8px;
-    margin-block: 2px;
+.preparedGames td:last-child {
+    padding-right: 0;
+}
+.savedGameActions {
+    white-space: nowrap;
+    display: flex;
+    gap: 12px;
 }
 .preparedGames #saveBoard input:focus-visible {
     outline: none;
@@ -590,16 +609,35 @@ div.hostSetup .setupHistory button {
         scroll-padding-bottom: 132px;
     }
 }
-@media (max-width: 500px) {
-    .preparedGames table {
-        font-size: 0.89rem;
+@media (max-width: 760px) {
+    .preparedGames table,
+    .preparedGames tbody {
+        display: block;
     }
-    .preparedGames th:last-child {
-        width: 82px;
+    .preparedGames thead {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
     }
-    .preparedGames td .MuiButton-root {
-        font-size: 0.875rem;
-        width: 100%;
+    .preparedGames tbody tr {
+        display: grid;
+        gap: 6px;
+        padding-block: 16px;
+        border-bottom: 1px solid var(--jp-border);
+    }
+    .preparedGames tbody :is(th, td) {
+        padding: 0;
+        border: 0;
+    }
+    .preparedGames time {
+        font-size: 0.9rem;
+        color: var(--jp-muted);
+    }
+    .savedGameActions {
+        margin-top: 6px;
+        flex-wrap: wrap;
     }
 }
 

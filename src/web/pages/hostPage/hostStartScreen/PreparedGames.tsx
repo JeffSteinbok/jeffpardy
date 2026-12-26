@@ -133,7 +133,7 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
         <UiDialog
             open
             title={saving ? "Save Game" : remove ? "Remove saved game?" : "Load saved game"}
-            maxWidth={saving ? "xs" : "sm"}
+            maxWidth={saving ? "xs" : remove ? "sm" : "md"}
             fullWidth
             focusClose={!saving}
             closeDisabled={busy}
@@ -197,24 +197,26 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
                                         <time dateTime={item.savedAt}>{savedDate.format(new Date(item.savedAt))}</time>
                                     </td>
                                     <td>
-                                        <Button
-                                            disabled={busy}
-                                            aria-label={"Load " + item.title}
-                                            onClick={() => void submit(item)}
-                                        >
-                                            Load
-                                        </Button>
-                                        <Button
-                                            disabled={busy}
-                                            aria-label={"Remove " + item.title}
-                                            onClick={() => {
-                                                setRemove(item);
-                                                setNotice("");
-                                                setError("");
-                                            }}
-                                        >
-                                            Remove
-                                        </Button>
+                                        <div className="savedGameActions">
+                                            <Button
+                                                disabled={busy}
+                                                aria-label={"Load " + item.title}
+                                                onClick={() => void submit(item)}
+                                            >
+                                                Load
+                                            </Button>
+                                            <Button
+                                                disabled={busy}
+                                                aria-label={"Remove " + item.title}
+                                                onClick={() => {
+                                                    setRemove(item);
+                                                    setNotice("");
+                                                    setError("");
+                                                }}
+                                            >
+                                                Remove
+                                            </Button>
+                                        </div>
                                     </td>
                                 </tr>
                             ))}
