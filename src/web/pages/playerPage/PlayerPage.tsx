@@ -35,6 +35,7 @@ enum ConnectionStatus {
 }
 
 export interface IPlayerPageState {
+    dailyDouble?: { team: string; answering: boolean };
     gameCode: string;
     teams: TeamDictionary;
     hubConnection: signalR.HubConnection;
@@ -215,6 +216,17 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
+        hubConnection.on("dailyDoublePhase", (team: string | null, answering: boolean) => {
+            if (this.state.hubConnection !== hubConnection) return;
+            this.setState({
+                dailyDouble: team === null ? undefined : { team, answering },
+                buzzerActive: false,
+                buzzed: false,
+                buzzerLocked: false,
+                buzzedInUser: null,
+                buzzerEarlyClickLock: false,
+            });
+        });
         hubConnection.on("updateUsers", (teams: { [key: string]: ITeam }) => {
             Logger.debug("Update Users: " + JSON.stringify(teams));
             this.setState({ teams: teams });
@@ -263,6 +275,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.on("activateBuzzer", (_nick: string, _receivedMessage: string) => {
+            this.setState({ dailyDouble: undefined });
             this.buzzerActivateTime = new Date();
             Logger.debug("Buzzer activated at " + this.buzzerActivateTime.getTime());
             if (!this.state.isTeamWinner) {
@@ -474,6 +487,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     buzzIn = (e?: React.PointerEvent) => {
+        if (this.state.dailyDouble) return;
         // Prevent the browser from treating this as a text selection or context-menu gesture
         if (e) {
             e.preventDefault();
@@ -696,47 +710,69 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         connection={this.state.registeredConnection}
                                         gameCode={this.state.gameCode}
                                     >
-                                        <div className="buzzerHint">
-                                            {!this.state.buzzedInUser &&
-                                                !this.state.buzzed &&
-                                                !this.state.buzzerLocked &&
-                                                !this.state.buzzerEarlyClickLock &&
-                                                (this.state.buzzerActive
-                                                    ? "Tap Buzz or press Space."
-                                                    : "Wait for the host to enable buzzing.")}
-                                        </div>
-
-                                        <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
-                                            <div role="status">{buzzerButtonText}</div>
-                                            {showBuzzerReactionTime && (
-                                                <div className="reactionTime">{this.state.reactionTime} ms</div>
-                                            )}
-                                        </button>
-
-                                        <div className="handicapSection">
-                                            Handicap:
-                                            <select
-                                                id="handicap"
-                                                aria-label="Buzzer handicap"
-                                                defaultValue={this.handicap}
-                                                onChange={(e) => (this.handicap = Number.parseInt(e.target.value, 10))}
-                                            >
-                                                <option value="0">0 ms</option>
-                                                <option value="50">50 ms</option>
-                                                <option value="100">100 ms</option>
-                                                <option value="150">150 ms</option>
-                                                <option value="200">200 ms</option>
-                                                <option value="250">250 ms</option>
-                                                <option value="300">300 ms</option>
-                                            </select>
-                                        </div>
-
-                                        {winner && !this.state.isWinner && (
-                                            <div className="buzzWinner" role="status">
-                                                {this.state.isTeamWinner ? "Teammate" : winner.team} · {winner.name}{" "}
-                                                buzzed in
-                                                <div>{this.state.buzzedInUserReactionTime} ms</div>
+                                        {this.state.dailyDouble ? (
+                                            <div role="status" className="dailyDoubleStatus">
+                                                <strong>Daily Double</strong>
+                                                {this.state.dailyDouble.team === this.state.team
+                                                    ? this.state.dailyDouble.answering
+                                                        ? "Your team answers aloud. No buzzing."
+                                                        : "Tell the host your team’s wager, then wait for the clue."
+                                                    : this.state.dailyDouble.team
+                                                    ? this.state.dailyDouble.answering
+                                                        ? this.state.dailyDouble.team +
+                                                          " is answering. Wait for the next clue."
+                                                        : "Wait for " + this.state.dailyDouble.team + " to wager."
+                                                    : "Wait for the host to choose a team."}
                                             </div>
+                                        ) : (
+                                            <>
+                                                {" "}
+                                                <div className="buzzerHint">
+                                                    {!this.state.buzzedInUser &&
+                                                        !this.state.buzzed &&
+                                                        !this.state.buzzerLocked &&
+                                                        !this.state.buzzerEarlyClickLock &&
+                                                        (this.state.buzzerActive
+                                                            ? "Tap Buzz or press Space."
+                                                            : "Wait for the host to enable buzzing.")}
+                                                </div>
+                                                <button
+                                                    id="buzzer"
+                                                    className={buzzerClassName}
+                                                    onPointerDown={this.buzzIn}
+                                                >
+                                                    <div role="status">{buzzerButtonText}</div>
+                                                    {showBuzzerReactionTime && (
+                                                        <div className="reactionTime">{this.state.reactionTime} ms</div>
+                                                    )}
+                                                </button>
+                                                <div className="handicapSection">
+                                                    Handicap:
+                                                    <select
+                                                        id="handicap"
+                                                        aria-label="Buzzer handicap"
+                                                        defaultValue={this.handicap}
+                                                        onChange={(e) =>
+                                                            (this.handicap = Number.parseInt(e.target.value, 10))
+                                                        }
+                                                    >
+                                                        <option value="0">0 ms</option>
+                                                        <option value="50">50 ms</option>
+                                                        <option value="100">100 ms</option>
+                                                        <option value="150">150 ms</option>
+                                                        <option value="200">200 ms</option>
+                                                        <option value="250">250 ms</option>
+                                                        <option value="300">300 ms</option>
+                                                    </select>
+                                                </div>
+                                                {winner && !this.state.isWinner && (
+                                                    <div className="buzzWinner" role="status">
+                                                        {this.state.isTeamWinner ? "Teammate" : winner.team} ·{" "}
+                                                        {winner.name} buzzed in
+                                                        <div>{this.state.buzzedInUserReactionTime} ms</div>
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </PlayerCategoryVoting>
                                 </div>

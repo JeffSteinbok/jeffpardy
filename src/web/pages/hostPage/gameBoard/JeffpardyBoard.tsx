@@ -92,7 +92,6 @@ export class JeffpardyBoard
     private dailyDoubleRevealTimeout: ReturnType<typeof setTimeout>;
     private finalCategoryTimeout: ReturnType<typeof setTimeout>;
     private finalCategorySettlingTimeout: ReturnType<typeof setTimeout>;
-    private wagerErrorTimeout: ReturnType<typeof setTimeout>;
 
     // Pre-cache all sound effects
     private finalRevealSound: HTMLAudioElement = new Audio("/sounds/finalJeffpardyReveal.mp3");
@@ -168,7 +167,6 @@ export class JeffpardyBoard
         if (this.dailyDoubleRevealTimeout) clearTimeout(this.dailyDoubleRevealTimeout);
         if (this.finalCategoryTimeout) clearTimeout(this.finalCategoryTimeout);
         if (this.finalCategorySettlingTimeout) clearTimeout(this.finalCategorySettlingTimeout);
-        if (this.wagerErrorTimeout) clearTimeout(this.wagerErrorTimeout);
     }
 
     private startBoardFill = () => {
@@ -246,7 +244,13 @@ export class JeffpardyBoard
 
     public showClue = (category: ICategory, clue: IClue) => {
         if (clue.isDailyDouble && this.state.jeopardyBoardView == JeopardyBoardView.Board) {
+            this.dailyDoubleBetTemp = "";
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(
+                this.props.controllingTeam?.name ?? "",
+                false
+            );
             this.setState({
+                wagerError: null,
                 activeClue: clue,
                 activeCategory: category,
                 jeopardyBoardView: JeopardyBoardView.DailyDouble,
@@ -267,6 +271,8 @@ export class JeffpardyBoard
     };
 
     public showQuestion = () => {
+        if (this.state.activeClue?.isDailyDouble)
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(null, false);
         this.stopTimer();
 
         this.setState({
@@ -419,15 +425,15 @@ export class JeffpardyBoard
     };
 
     public validateAndSubmitDailyDoubleBet = (maxBet: number) => {
-        const ddBet = Number.parseInt(this.dailyDoubleBetTemp, 10);
-        if (isNaN(ddBet) || ddBet > maxBet || ddBet < 0) {
-            this.setState({ wagerError: "Please enter a wager between 0 and " + maxBet + "." });
-            this.wagerErrorTimeout = setTimeout(() => {
-                this.setState({ wagerError: null });
-            }, 3000);
-            return;
+        const ddBet = Number(this.dailyDoubleBetTemp);
+        if (!this.dailyDoubleBetTemp?.trim() || !Number.isSafeInteger(ddBet) || ddBet > maxBet || ddBet < 0) {
+            this.setState({ wagerError: "Invalid wager. Enter a whole number from 0 to " + maxBet + "." });
         } else {
             this.setState({ wagerError: null });
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(
+                this.props.controllingTeam?.name ?? "",
+                true
+            );
             this.props.jeffpardyHostController.setDailyDoubleWager(ddBet);
             this.showClue(this.state.activeCategory, this.state.activeClue);
         }
@@ -571,6 +577,15 @@ export class JeffpardyBoard
                                 wagerError={this.state.wagerError}
                                 onWagerInputChange={(value) => {
                                     this.dailyDoubleBetTemp = value;
+                                    const amount = Number(value);
+                                    if (
+                                        this.state.wagerError &&
+                                        value.trim() &&
+                                        Number.isSafeInteger(amount) &&
+                                        amount >= 0 &&
+                                        amount <= dailyDoubleMaxBet
+                                    )
+                                        this.setState({ wagerError: null });
                                 }}
                                 onSubmitWager={(maxBet) => {
                                     this.validateAndSubmitDailyDoubleBet(maxBet);

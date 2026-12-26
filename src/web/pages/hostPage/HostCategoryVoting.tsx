@@ -149,9 +149,11 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
     const ready = poll?.status === "confirmed" && appliedPollId === poll.id;
 
     if (controller.roomAuthorized) {
-        const tie = poll?.status === "closed" && tied.length > 1;
-        const winnerId = poll?.status === "confirmed" ? poll.winnerIds[0] : choices[0];
-        const showBoth = poll?.status === "open" || tie;
+        const needsChoice = poll?.status === "closed" && tied.length > 1;
+        const noVotes = needsChoice && ranked.every((option) => option.votes === 0);
+        const winnerId =
+            poll?.status === "confirmed" ? poll.winnerIds[0] : tied.find((option) => option.id === choices[0])?.id;
+        const showBoth = poll?.status === "open" || needsChoice;
         return (
             <div className="hostCategoryPoll superVote" onKeyDown={(event) => event.stopPropagation()}>
                 {!poll && (
@@ -178,19 +180,35 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                 {poll && (
                     <div className="roundVote">
                         <h2 className="jeffpardy-label">
-                            {tie ? "Tie · Host chooses" : showBoth ? "Choose a Super board" : "Winning board"}
+                            {noVotes
+                                ? "No votes received"
+                                : needsChoice
+                                ? "Tie"
+                                : showBoth
+                                ? "Choose a Super board"
+                                : "Winning board"}
                         </h2>
                         {poll.status === "open" && (
                             <p>{seconds ? `Choose one full board on your phone · ${seconds}s` : "Checking results…"}</p>
+                        )}
+                        {needsChoice && (
+                            <p id="boardChoiceHint" role="status">
+                                {winnerId
+                                    ? "Confirm your choice to continue."
+                                    : noVotes
+                                    ? "Choose a board to continue."
+                                    : "Choose a board to break the tie."}
+                            </p>
                         )}
                         <div className="roundVoteBoards">
                             {poll.options.map((option, index) =>
                                 showBoth || winnerId === option.id ? (
                                     <BoardOption key={option.id} index={index} titles={option.titles}>
-                                        {tie && (
+                                        {needsChoice && (
                                             <input
                                                 type="radio"
                                                 name="superBoard"
+                                                aria-describedby="boardChoiceHint"
                                                 disabled={busy}
                                                 checked={winnerId === option.id}
                                                 onChange={() => setTieChoices([option.id])}
@@ -201,7 +219,11 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                             )}
                         </div>
                         {poll.status === "closed" && (
-                            <button disabled={busy || !winnerId} onClick={() => void run(() => confirm([winnerId]))}>
+                            <button
+                                aria-describedby={needsChoice ? "boardChoiceHint" : undefined}
+                                disabled={busy || !winnerId}
+                                onClick={() => void run(() => confirm([winnerId]))}
+                            >
                                 {busy ? "Loading board…" : "Confirm board"}
                             </button>
                         )}

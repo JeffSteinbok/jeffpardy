@@ -8,6 +8,7 @@ import { IClue, IPlayer, IBuzzerAttempt, TeamDictionary } from "../../Types";
 import { IGameRound } from "./Types";
 
 export interface IHostSignalRClient {
+    dailyDoublePhase?: (team: string | null, answering: boolean) => void;
     resetBuzzer: () => void;
     activateBuzzer: () => void;
     showClue: (clue: IClue) => void;
@@ -83,6 +84,11 @@ export class HostSignalRClient implements IHostSignalRClient {
         this.categoryVotingRejoined.dispatchEvent(new Event("rejoined"));
     }
 
+    public dailyDoublePhase = (team: string | null, answering: boolean) => {
+        void this.hubConnection
+            .invoke("SetDailyDoublePhase", this.gameCode, team, answering)
+            .catch(() => console.warn("Daily Double guidance unavailable."));
+    };
     public resetBuzzer = () => {
         this.hubConnection.invoke("resetBuzzer", this.gameCode).catch((err) => console.error(err));
     };

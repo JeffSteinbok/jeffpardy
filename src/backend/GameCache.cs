@@ -169,6 +169,9 @@ namespace Jeffpardy
             if (final) await game.ShowFinalJeffpardyClueAsync();
         }
 
+        public Task SetDailyDoublePhaseAsync(string gameCode, string connectionId, string team, bool answering) =>
+            GetGame(gameCode)?.SetDailyDoublePhaseAsync(connectionId, team, answering) ?? Task.CompletedTask;
+
         public async Task BroadcastScoresAsync(string gameCode, Dictionary<string, int> scores)
         {
             Game game = this.GetGame(gameCode);

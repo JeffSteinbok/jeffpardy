@@ -30,7 +30,7 @@ describe("RoundIntermission", () => {
         const { container } = render(<RoundIntermission round={1} totalNonFinalRounds={2} onStartNewRound={onStart} />);
 
         expect(container.querySelector(".intermissionLogo")).not.toBeNull();
-        expect(container.querySelector(".categoryRevealHint").textContent).toContain("SPACE");
+        expect(container.querySelector(".categoryRevealHint").textContent).toContain("Space");
         expect(container.querySelector("button")).toBeNull();
     });
 

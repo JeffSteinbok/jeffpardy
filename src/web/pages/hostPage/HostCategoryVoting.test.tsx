@@ -95,12 +95,20 @@ it("locks confirmation to the most popular board", async () => {
 it.each([
     [0, 0],
     [2, 2],
-])("requires a single board for a %i–%i tie", async (a, b) => {
+])("explains the host choice for a %i–%i result", async (a, b) => {
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [a, b], winnerSlots: 1, options });
     const confirm = await screen.findByText("Confirm board");
+    const hint = a === 0 ? "Choose a board to continue." : "Choose a board to break the tie.";
+    expect(screen.getByRole("heading", { name: a === 0 ? "No votes received" : "Tie" })).toBeVisible();
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(confirm).toHaveAccessibleDescription(hint);
     expect(confirm).toBeDisabled();
-    expect(screen.queryByText(/votes?\b/i)).toBeNull();
+    fireEvent.click(confirm);
+    expect(invoke.mock.calls.some(([method]) => method === "ConfirmCategoryPoll")).toBe(false);
+    expect(screen.getAllByRole("radio")[1]).toHaveAccessibleDescription(hint);
     fireEvent.click(screen.getAllByRole("radio")[1]);
+    expect(confirm).toBeEnabled();
+    expect(confirm).toHaveAccessibleDescription("Confirm your choice to continue.");
     fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.click(confirm);
     await waitFor(() => expect(onWinners).toHaveBeenCalledWith(round.categories));

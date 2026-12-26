@@ -65,6 +65,26 @@ describe("PlayerPage", () => {
         expect(page.state.finalJeffpardyMaxWager).toBe(1200);
     });
 
+    it("blocks buzzing through both Daily Double phases and clears guidance on dismissal", () => {
+        const page = new PlayerPage({});
+        const hubConnection = mockConnection as unknown as signalR.HubConnection;
+        page.state = { ...page.state, hubConnection, registeredConnection: hubConnection, buzzerActive: true };
+        page.setState = ((update: Partial<IPlayerPageState>) => {
+            page.state = { ...page.state, ...update };
+        }) as typeof page.setState;
+        page.registerHubHandlers(hubConnection);
+        for (const answering of [false, true]) {
+            handlers.get("dailyDoublePhase")?.("Blue", answering);
+            expect(page.state.dailyDouble).toEqual({ team: "Blue", answering });
+            expect(page.state.buzzerActive).toBe(false);
+            page.buzzIn();
+            expect(page.state.buzzerEarlyClickLock).toBe(false);
+            expect(mockInvoke).not.toHaveBeenCalled();
+        }
+        handlers.get("dailyDoublePhase")?.(null, false);
+        expect(page.state.dailyDouble).toBeUndefined();
+    });
+
     it("automatically submits a zero wager when a late player's team has no score", async () => {
         const page = new PlayerPage({});
         const hubConnection = mockConnection as unknown as signalR.HubConnection;

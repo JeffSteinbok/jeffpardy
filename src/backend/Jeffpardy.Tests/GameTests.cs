@@ -38,6 +38,23 @@ namespace Jeffpardy.Tests
         }
 
         [Fact]
+        public async Task DailyDouble_OnlyHostCanSendTeamAndPhase_AndRejoiningPlayersReceiveIt()
+        {
+            var game = CreateGame();
+            await game.ConnectHostAsync("host");
+            await game.StartRoundAsync(new GameRound());
+            await game.ConnectPlayerAsync("phone", "Blue", "River", "slot");
+            await game.SetDailyDoublePhaseAsync("phone", "Red", true);
+            _mockGroupProxy.Verify(c => c.SendCoreAsync("dailyDoublePhase", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>()), Times.Never);
+            await game.SetDailyDoublePhaseAsync("host", "Blue", true);
+            await game.ConnectPlayerAsync("new", "Blue", "River", "slot");
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("dailyDoublePhase",
+                It.Is<object[]>(args => args.Length == 2 && (string)args[0] == "Blue" && (bool)args[1]),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
         public void Constructor_SetsGameCode()
         {
             var game = CreateGame("TESTCODE", "HOSTCODE");
