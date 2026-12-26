@@ -37,6 +37,7 @@ export interface ICategoryDetailsProps {
 export interface ICategoryDetailsState {
     category: ICategory;
     categorySearchResults: ICategoryMetadata[];
+    selectedResult?: ICategoryMetadata;
     searchInProgress: boolean;
     loadFailed: boolean;
 }
@@ -103,6 +104,8 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                                         return (
                                             <ListItem key={index} disablePadding={true}>
                                                 <ListItemButton
+                                                    selected={this.state.selectedResult === categoryMetaData}
+                                                    aria-pressed={this.state.selectedResult === categoryMetaData}
                                                     disabled={this.state.searchInProgress}
                                                     onClick={(_e) => {
                                                         this.loadCategory(categoryMetaData);
@@ -130,7 +133,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                             )}
                         </div>
                         <div id="viewCategory">
-                            <header>
+                            <header aria-live="polite">
                                 <h2>{this.state.category.title}</h2>
                                 {this.state.category.lastPlayed && (
                                     <p>
@@ -255,7 +258,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategory) => {
-                    this.setCategory(results);
+                    this.setCategory(results, categoryMetadata);
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
@@ -285,7 +288,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                 json: true,
                 headers: this.getAccessCodeHeaders(),
                 success: (results: ICategoryMetadata[]) => {
-                    this.setState({ categorySearchResults: results });
+                    this.setState({ categorySearchResults: results, selectedResult: undefined });
                     this.setState({ searchInProgress: false });
                 },
                 error: () => {
@@ -300,7 +303,7 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         }
     };
 
-    public setCategory = (category: ICategory) => {
+    public setCategory = (category: ICategory, selectedResult?: ICategoryMetadata) => {
         // This sucks that I have to do this here too and in the controller
 
         if (this.props.roundDescriptor != RoundDescriptor.FinalJeffpardy) {
@@ -313,6 +316,6 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                 category.clues[i].value = (i + 1) * 100 * roundMultiplier;
             }
         }
-        this.setState({ category, loadFailed: false, categorySearchResults: null });
+        this.setState({ category, loadFailed: false, selectedResult });
     };
 }

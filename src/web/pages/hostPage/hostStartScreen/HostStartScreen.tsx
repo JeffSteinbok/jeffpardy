@@ -18,9 +18,10 @@ import { CustomCategoryDialog } from "./CustomCategoryDialog";
 import { ExcelTemplateDialog } from "./ExcelTemplateDialog";
 import { CreateWithAIDialog } from "./CreateWithAIDialog";
 
-import { CircularProgress, Snackbar, Alert, DialogContent, DialogActions, Button, Menu, MenuItem } from "@mui/material";
+import { CircularProgress, Snackbar, Alert, DialogContent, Menu, MenuItem } from "@mui/material";
 
 import "./HostSetup.css";
+import { SetupControl } from "./SetupControl";
 import { UiIcon } from "../../../components/UiIcon";
 import { HostControls } from "./HostControls";
 
@@ -56,7 +57,7 @@ export interface IHostStartScreenState {
     statsEnabled: boolean;
     toolsAnchor: HTMLElement | null;
     redrawing: RedrawTarget;
-    boardPrompt?: "confirm" | "failed" | null;
+    rerollFailed?: boolean;
 }
 
 /**
@@ -175,7 +176,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         try {
             await draw();
         } catch {
-            this.setState({ boardPrompt: "failed" });
+            this.setState({ rerollFailed: true });
         } finally {
             this.setState({ redrawing: null }, () => {
                 if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
@@ -184,7 +185,6 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
     }
 
     private redrawBoard = () => {
-        this.setState({ boardPrompt: null });
         void this.redraw("all", () => this.props.jeffpardyHostController.loadGameData());
     };
 
@@ -223,24 +223,31 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         );
     }
 
-    private renderReuseSwitch() {
+    private renderSwitch(
+        setting: "saveStats" | "allowPreviouslyPlayed" | "voteOnSuperBoard",
+        label: string,
+        hint: string
+    ) {
         const controller = this.props.jeffpardyHostController;
         return (
-            <button
-                type="button"
-                className="boardSwitch"
-                role="switch"
-                aria-label="Allow previously played categories"
-                aria-checked={controller.allowPreviouslyPlayed}
+            <SetupControl
+                label={label}
+                hint={hint}
+                checked={controller[setting]}
                 disabled={this.state.enteringLobby}
                 onClick={() => {
-                    controller.allowPreviouslyPlayed = !controller.allowPreviouslyPlayed;
+                    controller[setting] = !controller[setting];
                     this.forceUpdate();
                 }}
-            >
-                Allow previously played categories{" "}
-                <span className="switchState">{controller.allowPreviouslyPlayed ? "On" : "Off"}</span>
-            </button>
+            />
+        );
+    }
+
+    private renderReuseSwitch() {
+        return this.renderSwitch(
+            "allowPreviouslyPlayed",
+            "Allow repeats",
+            "Include categories this room has played before when drawing random categories."
         );
     }
 
@@ -354,8 +361,10 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                             </div>
                         )}
                         {((!this.props.gameData && this.state.isLoadingGameData) || this.state.redrawing) && (
-                            <div className="categoryProgress" role="status">
-                                <CircularProgress size={20} color="inherit" aria-hidden="true" />
+                            <div className={this.state.redrawing ? "rerollStatus" : "categoryProgress"} role="status">
+                                {!this.state.redrawing && (
+                                    <CircularProgress size={20} color="inherit" aria-hidden="true" />
+                                )}
                                 <span className="loadingText">
                                     {!this.state.redrawing
                                         ? "Loading categories…"
@@ -401,64 +410,27 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
 
                                 {hasAccess && (
                                     <div className="statsOption">
-                                        {controller.accessCode?.trim() && (
-                                            <button
-                                                type="button"
-                                                role="switch"
-                                                className="boardSwitch"
-                                                aria-label="Vote on Super Jeffpardy board"
-                                                aria-describedby="voteHint"
-                                                aria-checked={controller.voteOnSuperBoard}
-                                                disabled={this.state.enteringLobby}
-                                                onClick={() => {
-                                                    controller.voteOnSuperBoard = !controller.voteOnSuperBoard;
-                                                    this.forceUpdate();
-                                                }}
-                                            >
-                                                <span>
-                                                    Vote on Super Jeffpardy board
-                                                    <small id="voteHint">Prepared vs. random · 20 seconds</small>
-                                                </span>
-                                                <span className="switchState">
-                                                    {controller.voteOnSuperBoard ? "On" : "Off"}
-                                                </span>
-                                            </button>
-                                        )}
+                                        {controller.accessCode?.trim() &&
+                                            this.renderSwitch(
+                                                "voteOnSuperBoard",
+                                                "Board voting",
+                                                "At the first intermission, players get 20 seconds to choose between the prepared Super Jeffpardy board and a random one. You break ties."
+                                            )}
                                         {this.state.statsEnabled && (
                                             <>
-                                                <button
-                                                    type="button"
-                                                    role="switch"
-                                                    className="boardSwitch saveStats"
-                                                    aria-label="Save game stats"
-                                                    aria-checked={controller.saveStats}
-                                                    disabled={this.state.enteringLobby}
-                                                    aria-describedby={controller.saveStats ? undefined : "statsOff"}
-                                                    onClick={() => {
-                                                        controller.saveStats = !controller.saveStats;
-                                                        this.forceUpdate();
-                                                    }}
-                                                >
-                                                    <span className="statsLabel">
-                                                        Save game stats
-                                                        {!controller.saveStats && (
-                                                            <small id="statsOff">This game won’t be saved.</small>
-                                                        )}
-                                                    </span>
-                                                    <span className="switchState">
-                                                        {controller.saveStats ? "On" : "Off"}
-                                                    </span>
-                                                </button>
+                                                {this.renderSwitch(
+                                                    "saveStats",
+                                                    "Save stats",
+                                                    "Record this game’s scores and results in room history. Turn off to play without recording stats."
+                                                )}
                                                 {this.renderReuseSwitch()}
-                                                <button
-                                                    type="button"
-                                                    className="redrawBoard"
-                                                    ref={this.rerollAllButton}
-                                                    disabled={this.state.enteringLobby}
-                                                    onClick={() => this.setState({ boardPrompt: "confirm" })}
-                                                >
-                                                    <UiIcon name="reroll" /> Reroll all
-                                                </button>
+                                                <SetupControl
+                                                    label="Reroll all"
+                                                    hint="Immediately replace all categories, including Final and your manual picks."
+                                                    buttonRef={this.rerollAllButton}
+                                                    disabled={this.state.enteringLobby || !!this.state.redrawing}
+                                                    onClick={this.redrawBoard}
+                                                />
                                             </>
                                         )}
                                     </div>
@@ -479,6 +451,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     <UiDialog
                                         open
                                         title="Category Details"
+                                        PaperProps={{ className: "customCategoryDetails" }}
                                         onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}
                                     >
                                         <DialogContent>
@@ -509,25 +482,11 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 )}
                             </div>
                         )}
-                        {this.state.boardPrompt && (
-                            <UiDialog
-                                open
-                                title={
-                                    this.state.boardPrompt === "confirm" ? "Reroll all categories?" : "Reroll failed"
-                                }
-                                onClose={() => this.setState({ boardPrompt: null })}
-                            >
+                        {this.state.rerollFailed && (
+                            <UiDialog open title="Reroll failed" onClose={() => this.setState({ rerollFailed: false })}>
                                 <DialogContent>
-                                    {this.state.boardPrompt === "confirm"
-                                        ? "This replaces all categories, including Final and any manual picks."
-                                        : "Could not reroll categories. Your current board is unchanged."}
+                                    Could not reroll categories. Your current board is unchanged.
                                 </DialogContent>
-                                {this.state.boardPrompt === "confirm" && (
-                                    <DialogActions>
-                                        <Button onClick={() => this.setState({ boardPrompt: null })}>Cancel</Button>
-                                        <Button onClick={this.redrawBoard}>Reroll all</Button>
-                                    </DialogActions>
-                                )}
                             </UiDialog>
                         )}
                         {this.state.isCustomCategoryDialogOpen && (

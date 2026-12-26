@@ -344,13 +344,6 @@ div.hostStartPage button.redrawBoard {
     box-shadow: inset 0 0 0 1px #a5b7ed;
 }
 
-#statsOff {
-    display: block;
-    color: #d4ddff;
-    font-size: 0.68rem;
-    line-height: 12px;
-}
-
 div.hostStartPage .primaryAction:focus-visible,
 div.hostStartPage .statsOption button:focus-visible,
 div.hostStartPage .lobbyActions button:focus-visible {

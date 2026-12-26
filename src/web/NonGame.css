@@ -862,3 +862,19 @@ div#playerPage .playerCategoryPoll.superVote button {
         margin-top: 0;
     }
 }
+
+#categoryDetails .MuiOutlinedInput-root input:focus-visible {
+    outline: none;
+}
+#categoryDetails .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+    border: var(--jp-focus);
+}
+
+#categoryDetails .categorySearchResults [aria-pressed="true"] {
+    background: var(--jp-primary);
+    box-shadow: inset 4px 0 var(--jp-gold);
+}
+#categoryDetails .categorySearchResults [aria-pressed="true"]::after {
+    content: "✓";
+    color: var(--jp-gold);
+}

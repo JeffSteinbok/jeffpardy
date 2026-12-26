@@ -267,10 +267,42 @@ div.hostSetup .categoryListContainer .viewCategory {
     }
 }
 
-#voteHint {
-    display: block;
+.rerollStatus {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.setupControl {
+    display: flex;
+    align-items: center;
+}
+
+div.hostSetup .setupControl .setupHelp {
+    width: 36px;
+    padding: 0;
     color: var(--jp-muted);
-    font-size: 0.75rem;
+}
+
+.setupHelp span {
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    width: 17px;
+    line-height: 17px;
+    font-size: 0.78rem;
+}
+
+.setupTip {
+    max-width: min(280px, 80vw);
+    background: #f3f7ff;
+    color: #081448;
+    padding: 10px 14px;
+    font: 500 0.9rem/1.45 var(--jp-font);
+    box-shadow: 0 4px 14px #0006;
+    border-radius: 8px;
+    z-index: 1250;
 }
 
 .statsOption .switchState {
@@ -521,4 +553,8 @@ div.hostSetup .setupHistory button {
     background-image: none;
     border-radius: 9px;
     overflow: hidden auto;
+}
+
+.jpDialog.customCategoryDetails > .MuiDialogContent-root {
+    scrollbar-gutter: auto;
 }
