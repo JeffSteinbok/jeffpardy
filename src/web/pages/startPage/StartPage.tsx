@@ -19,6 +19,15 @@ export class StartPage extends React.Component {
 
     public render() {
         return (
+            <div className="withAttribution">
+                {this.renderPage()}
+                <Attribution />
+            </div>
+        );
+    }
+
+    private renderPage() {
+        return (
             <div id="startPage" className="jpPage">
                 <main className="startPageContent">
                     <h1>
@@ -47,7 +56,6 @@ export class StartPage extends React.Component {
                     </a>
                     <IosDownload />
                 </main>
-                <Attribution />
             </div>
         );
     }

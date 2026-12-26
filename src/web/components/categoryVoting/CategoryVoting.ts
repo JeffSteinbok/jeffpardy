@@ -29,6 +29,7 @@ export interface CategoryPollState {
 
 export function useCategoryPoll(connection: HubConnection | null, gameCode: string, rejoined?: EventTarget) {
     const [state, setState] = useState<CategoryPollState | null>(null);
+    const [checked, setChecked] = useState(false);
     const [deadline, setDeadline] = useState(0);
     const [seconds, setSeconds] = useState(0);
     const request = useRef(0);
@@ -49,6 +50,8 @@ export function useCategoryPoll(connection: HubConnection | null, gameCode: stri
             setSeconds(Math.ceil(remaining / 1000));
         } catch {
             // Older servers do not expose category voting. A reconnect or change notification retries the read.
+        } finally {
+            if (current === request.current) setChecked(true);
         }
     }, [connection, gameCode]);
 
@@ -74,5 +77,5 @@ export function useCategoryPoll(connection: HubConnection | null, gameCode: stri
         };
     }, [state, deadline, refresh]);
 
-    return { available: state != null, poll: state?.poll, seconds, refresh };
+    return { checked: checked || !connection, available: state != null, poll: state?.poll, seconds, refresh };
 }

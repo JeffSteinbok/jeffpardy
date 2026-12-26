@@ -263,7 +263,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             window.location.origin + "/hostSecondary#" + this.props.gameCode + this.props.hostCode;
 
         return (
-            <div>
+            <div className={this.state.viewMode === HostStartScreenViewMode.Normal ? "withAttribution" : undefined}>
                 {this.state.viewMode == HostStartScreenViewMode.Normal && (
                     <div className="hostStartPage hostSetup">
                         <button className="backButton" onClick={() => (window.location.href = "/")}>
@@ -312,9 +312,27 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 <div className="accessCodeDivider">
                                     <span>or create a custom game</span>
                                 </div>
-                                <div className="setupTools">{this.renderGameTools()}</div>
+                                <div className="setupTools customGameActions">
+                                    <button
+                                        type="button"
+                                        onClick={() => this.setState({ isCustomCategoryDialogOpen: true })}
+                                    >
+                                        Edit Game Data JSON
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => this.setState({ isCreateWithAIDialogOpen: true })}
+                                    >
+                                        Create Game With AI
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => this.setState({ isCustomCategoryTsvDialogOpen: true })}
+                                    >
+                                        Use Excel Template
+                                    </button>
+                                </div>
                                 <div className="flexGrowSpacer"></div>
-                                <Attribution />
                             </div>
                         )}
                         {this.props.gameData == null && hasAccess && !loading && (
@@ -383,6 +401,29 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
 
                                 {hasAccess && (
                                     <div className="statsOption">
+                                        {controller.accessCode?.trim() && (
+                                            <button
+                                                type="button"
+                                                role="switch"
+                                                className="boardSwitch"
+                                                aria-label="Vote on Super Jeffpardy board"
+                                                aria-describedby="voteHint"
+                                                aria-checked={controller.voteOnSuperBoard}
+                                                disabled={this.state.enteringLobby}
+                                                onClick={() => {
+                                                    controller.voteOnSuperBoard = !controller.voteOnSuperBoard;
+                                                    this.forceUpdate();
+                                                }}
+                                            >
+                                                <span>
+                                                    Vote on Super Jeffpardy board
+                                                    <small id="voteHint">Prepared vs. random · 20 seconds</small>
+                                                </span>
+                                                <span className="switchState">
+                                                    {controller.voteOnSuperBoard ? "On" : "Off"}
+                                                </span>
+                                            </button>
+                                        )}
                                         {this.state.statsEnabled && (
                                             <>
                                                 <button
@@ -434,7 +475,6 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         </button>
                                     </div>
                                 </div>
-                                <Attribution showArchiveAttribution={hasAccess} />
                                 {this.state.isCategoryDetailsDialogOpen && !hasAccess && (
                                     <UiDialog
                                         open
@@ -525,6 +565,10 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         )}
                     </div>
                 )}
+                {this.state.viewMode === HostStartScreenViewMode.Normal &&
+                    (!hasAccess || loading || this.props.gameData) && (
+                        <Attribution showArchiveAttribution={hasAccess} />
+                    )}
                 {this.state.viewMode == HostStartScreenViewMode.AnswerKey && (
                     <AnswerKey gameData={this.props.gameData} onHide={this.hideAnswerKey} />
                 )}

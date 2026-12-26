@@ -259,7 +259,31 @@ div.hostSetup .categoryListContainer .viewCategory {
     padding-left: 8px;
 }
 
+.customGameActions {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 620px) {
+    .customGameActions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+#voteHint {
+    display: block;
+    color: var(--jp-muted);
+    font-size: 0.75rem;
+}
+
+.statsOption .switchState {
+    flex: none;
+    width: 24px;
+}
+
 .statsOption {
+    gap: 0;
     min-height: 44px;
 }
 
@@ -283,13 +307,6 @@ div.hostSetup .setupFooter .primaryAction {
 .lobbyEntry {
     flex: none;
     margin-left: auto;
-}
-.hostSetup .attribution {
-    margin-top: auto;
-    font-style: normal;
-    font-size: 0.65rem;
-    color: #c3ccf3;
-    line-height: 1.45;
 }
 
 .privateHost {
@@ -412,7 +429,7 @@ div.hostSetup .setupHistory button {
         padding-left: 0;
     }
     .statsOption {
-        min-height: 132px;
+        min-height: 176px;
         flex-wrap: nowrap;
         flex-direction: column;
     }
@@ -467,10 +484,6 @@ div.hostSetup .setupHistory button {
     }
     div.hostSetup div.titleContainer {
         height: 54px;
-    }
-    div.hostSetup .attribution {
-        padding-top: 0;
-        line-height: 1.3;
     }
 }
 

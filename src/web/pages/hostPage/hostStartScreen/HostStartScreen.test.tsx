@@ -105,7 +105,13 @@ it("keeps recording controls hidden when the service is disabled", async () => {
     await act(async () => {
         render(<HostStartScreen {...props} />);
     });
-    expect(screen.queryByRole("switch")).toBeNull();
+    const vote = screen.getByRole("switch", { name: "Vote on Super Jeffpardy board" });
+    expect(vote).not.toBeChecked();
+    fireEvent.click(vote);
+    expect(controller.voteOnSuperBoard).toBe(true);
+    expect(controller.saveStats).toBe(true);
+    expect(controller.allowPreviouslyPlayed).toBe(false);
+    expect(screen.queryByRole("switch", { name: "Save game stats" })).toBeNull();
     await controller.registerRoomGame();
     expect(request.mock.calls.at(-1)[0]).toBe("/api/RoomHistory/Register");
     expect(controller.historyId).toBeNull();
@@ -195,12 +201,10 @@ it("offers creation tools before loading and only shows print for an existing ga
     controller.accessCode = null;
     const view = render(<HostStartScreen {...props} gameData={null} />);
     expect(screen.getByRole("button", { name: "Load Categories" })).toHaveClass("primaryAction");
-    fireEvent.click(screen.getByText("Game tools"));
-    expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
-        "Edit Game Data JSON",
-        "Create Game With AI",
-        "Use Excel Template",
-    ]);
+    expect(screen.queryByText("Game tools")).toBeNull();
+    expect(
+        screen.getAllByRole("button", { name: /Edit Game|Create Game|Use Excel/ }).map((item) => item.textContent)
+    ).toEqual(["Edit Game Data JSON", "Create Game With AI", "Use Excel Template"]);
     view.unmount();
     render(<HostStartScreen {...props} />);
     fireEvent.click(screen.getByText("Game tools"));

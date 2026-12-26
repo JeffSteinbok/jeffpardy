@@ -54,6 +54,8 @@ export class JeffpardyHostController {
 
     historyId: string = null;
     saveStats = true;
+    voteOnSuperBoard = false;
+    superVoteAttempt?: Promise<void>;
     allowPreviouslyPlayed = false;
     roomAuthorized = false;
 

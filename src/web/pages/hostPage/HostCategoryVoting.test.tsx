@@ -1,7 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { HostCategoryVoting } from "./HostCategoryVoting";
 import type { JeffpardyHostController } from "./JeffpardyHostController";
@@ -37,7 +37,7 @@ function host(roomAuthorized: boolean, poll: object | null = null) {
         roomAuthorized,
         gameData: {},
         hasStoredAccessCode: () => false,
-        hostSignalRClient: { hubConnection },
+        hostSignalRClient: { hubConnection, categoryVotingRejoined: new EventTarget() },
     } as unknown as JeffpardyHostController;
     const onStartRound = vi.fn();
     const onWinners = vi.fn();
@@ -51,7 +51,7 @@ function host(roomAuthorized: boolean, poll: object | null = null) {
             onWinners={onWinners}
         />
     );
-    return { invoke: hubConnection.invoke, onStartRound, onWinners };
+    return { controller, invoke: hubConnection.invoke, onStartRound, onWinners };
 }
 
 it("keeps public category voting separate from the authorized board vote", async () => {
@@ -61,17 +61,23 @@ it("keeps public category voting separate from the authorized board vote", async
     expect(invoke).toHaveBeenCalledTimes(1);
 });
 
-it("can play the prepared round without opening a vote", async () => {
-    const { onStartRound, invoke } = host(true);
-    await screen.findByText("Start vote");
-    fireEvent.click(screen.getByText("Play original round"));
+it("falls back to normal Start when no board vote is available", async () => {
+    const { controller, onStartRound, invoke } = host(true);
+    expect(await screen.findByRole("status")).toBeVisible();
+    const start = await screen.findByText("Start");
+    await act(async () => {
+        for (let i = 0; i < 3; ++i)
+            controller.hostSignalRClient.categoryVotingRejoined.dispatchEvent(new Event("rejoined"));
+    });
+    fireEvent.click(start);
     expect(onStartRound).toHaveBeenCalledOnce();
-    expect(invoke).not.toHaveBeenCalledWith("OpenRoundPoll", expect.anything(), 1, expect.anything());
+    expect(screen.getByRole("status")).toHaveTextContent("unavailable");
+    expect(invoke.mock.calls.filter(([method]) => method === "OpenRoundPoll")).toHaveLength(1);
 });
 
 it("sends only the prepared six categories and lets the server draw the alternative", async () => {
     const { invoke } = host(true);
-    fireEvent.click(await screen.findByText("Start vote"));
+    expect(screen.queryByText("Start vote")).toBeNull();
     await waitFor(() =>
         expect(invoke).toHaveBeenCalledWith("OpenRoundPoll", "GAME", 1, {
             prepared: round.categories,
@@ -81,8 +87,15 @@ it("sends only the prepared six categories and lets the server draw the alternat
 });
 
 it("names the Super Jeffpardy board in the open host vote", async () => {
-    host(true, { id: "poll", status: "open", remainingMilliseconds: 20000, winnerSlots: 1, options });
+    const { invoke } = host(true, {
+        id: "poll",
+        status: "open",
+        remainingMilliseconds: 20000,
+        winnerSlots: 1,
+        options,
+    });
     expect(await screen.findByRole("heading", { name: "Choose a Super Jeffpardy board" })).toBeVisible();
+    expect(invoke.mock.calls.map(([method]) => method)).toEqual(["GetCategoryPoll"]);
 });
 
 it("locks confirmation to the most popular board", async () => {

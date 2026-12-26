@@ -33,7 +33,11 @@ const categoryForPoll = ({ archiveId, airDate, title, comment, clues }: ICategor
 
 export function HostCategoryVoting({ controller, gameCode, round, onStartRound, setRoundBlocked, onWinners }: Props) {
     const { hubConnection, categoryVotingRejoined } = controller.hostSignalRClient;
-    const { poll, available, seconds, refresh } = useCategoryPoll(hubConnection, gameCode, categoryVotingRejoined);
+    const { poll, available, checked, seconds, refresh } = useCategoryPoll(
+        hubConnection,
+        gameCode,
+        categoryVotingRejoined
+    );
     const [draft, setDraft] = useState(false);
     const [candidates, setCandidates] = useState<ICategory[]>(round.categories.slice(0, 2));
     const [duration, setDuration] = useState("20");
@@ -45,21 +49,37 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
+    const [finishedOpening, setFinishedOpening] = useState(false);
+    const [canceled, setCanceled] = useState(false);
     useEffect(() => {
-        if (!controller.roomAuthorized || !hubConnection) return;
-        const begin = () => {
-            void hubConnection
-                .invoke("BeginFirstIntermission", gameCode, categoryVotingVersion)
-                .catch(() => setError("Could not prepare the board vote. Reconnect or play the original round."));
+        if (!controller.roomAuthorized || !checked || finishedOpening) return;
+        if (poll || !available || round.categories.length !== 6) {
+            setFinishedOpening(true);
+            return;
+        }
+        // A reconnect, repeated notification or remount must never start another ballot.
+        controller.superVoteAttempt ??= (async () => {
+            await hubConnection.invoke("BeginFirstIntermission", gameCode, categoryVotingVersion);
+            await hubConnection.invoke("OpenRoundPoll", gameCode, categoryVotingVersion, {
+                prepared: round.categories.map(categoryForPoll),
+                finalArchiveId: controller.gameData.finalJeffpardyCategory?.archiveId,
+            });
+        })();
+        let active = true;
+        const reconcile = async () => {
+            if (active) await refresh();
+            if (active) setFinishedOpening(true);
         };
-        begin();
-        categoryVotingRejoined?.addEventListener("rejoined", begin);
-        return () => categoryVotingRejoined?.removeEventListener("rejoined", begin);
-    }, [controller.roomAuthorized, gameCode, hubConnection, categoryVotingRejoined]);
+        void controller.superVoteAttempt.then(reconcile, reconcile);
+        return () => {
+            active = false;
+        };
+    }, [controller, gameCode, hubConnection, round, checked, available, poll, refresh, finishedOpening]);
 
+    const opening = controller.roomAuthorized && !finishedOpening && !poll;
     const retained = round.categories.slice(2);
     const drafting = draft && !poll;
-    const blocked = drafting || busy || Boolean(poll && poll.id !== appliedPollId);
+    const blocked = opening || drafting || busy || Boolean(poll && poll.id !== appliedPollId);
     useLayoutEffect(() => {
         setRoundBlocked(blocked);
         return () => setRoundBlocked(false);
@@ -101,16 +121,6 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             throw new Error("That category is already on the shortlist or next board.");
         if (candidates.length === 8) throw new Error("The shortlist already has eight categories.");
         setCandidates((existing) => [...existing, category]);
-    }
-
-    async function openRoundPoll() {
-        const prepared = round.categories.map(categoryForPoll);
-        await invoke("OpenRoundPoll", {
-            prepared,
-            finalArchiveId: controller.gameData.finalJeffpardyCategory?.archiveId,
-        });
-        setTieChoices([]);
-        await refresh();
     }
 
     async function openPoll() {
@@ -157,25 +167,16 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
         const showBoth = poll?.status === "open" || needsChoice;
         return (
             <div className="hostCategoryPoll superVote" onKeyDown={(event) => event.stopPropagation()}>
-                {!poll && (
+                {opening && <p role="status">Preparing the board vote…</p>}
+                {!opening && !poll && (
                     <>
-                        <p className="boardChoice">
-                            Play the prepared Super board now
-                            {available && round.categories.length === 6
-                                ? " or give players 20 seconds to choose between it and a fresh board. You break ties."
-                                : ". " +
-                                  (!available
-                                      ? "Voting is unavailable. Check the connection."
-                                      : "Voting needs six categories.")}
+                        <p role="status">
+                            {canceled ? "Vote canceled." : "Board voting is unavailable."} The prepared Super board is
+                            ready.
                         </p>
                         <button disabled={blocked} onClick={onStartRound}>
-                            Play original round
+                            Start
                         </button>
-                        {available && round.categories.length === 6 && (
-                            <button disabled={busy} onClick={() => void run(openRoundPoll)}>
-                                {busy ? "Loading boards…" : "Start vote"}
-                            </button>
-                        )}
                     </>
                 )}
                 {poll && (
@@ -245,6 +246,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                                     onClick={() =>
                                         void run(async () => {
                                             await invoke("CancelCategoryPoll", poll.id);
+                                            setCanceled(true);
                                             await refresh();
                                         })
                                     }

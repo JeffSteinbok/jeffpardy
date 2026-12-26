@@ -843,3 +843,24 @@ div#playerPage .playerCategoryPoll.superVote button {
         margin: 3px 0;
     }
 }
+
+@media (max-height: 580px) {
+    div#playerPage.jpPage:has(.gameCodeEntry) img.title {
+        height: 38px;
+        width: auto;
+        padding: 0;
+        margin: 0;
+    }
+    div#playerPage.jpPage .gameCodeEntry {
+        width: min(100%, 480px);
+        margin-top: 12px;
+        padding: 12px;
+    }
+    div#playerPage.jpPage .gameCodeEntry form {
+        margin-top: 12px;
+        gap: 10px;
+    }
+    div#playerPage.jpPage .gameCodeEntry .jpAction {
+        margin-top: 0;
+    }
+}

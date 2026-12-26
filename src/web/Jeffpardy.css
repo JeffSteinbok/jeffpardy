@@ -137,10 +137,24 @@ div.flexGrowSpacer {
     flex-grow: 1;
 }
 
+.withAttribution {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    height: 100dvh;
+    background: var(--jp-base);
+    color: white;
+}
+
+.withAttribution > :is(#startPage, #playerPage, .hostStartPage) {
+    height: 100%;
+    min-width: 0;
+}
+
 div.attribution {
-    padding-top: 10px;
-    font-style: italic;
-    font-size: 0.6em;
+    padding: 10px clamp(16px, 4vw, 40px) calc(6px + env(safe-area-inset-bottom));
+    font: italic 0.6rem / 1.45 var(--jp-font);
+    color: white;
+    text-wrap: pretty;
     text-align: center;
 }
 
