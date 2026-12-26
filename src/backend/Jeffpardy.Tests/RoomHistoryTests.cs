@@ -27,6 +27,70 @@ public class RoomHistoryTests
     }
 
     [AzuriteFact]
+    public async Task RosterHeaderFollowsTheRoomAcrossGamesAndRosterChanges()
+    {
+        const string header = "X-Jeffpardy-Room-Id";
+        var container = new BlobServiceClient("UseDevelopmentStorage=true")
+            .GetBlobContainerClient("room-id-" + Guid.NewGuid().ToString("N"));
+        var storage = new RoomHistoryStorage(container, createContainer: true);
+        var hub = new Mock<IHubContext<GameHub>> { DefaultValue = DefaultValue.Mock };
+        var games = new GameCache(hub.Object, storage);
+        RoomHistoryController Controller() => new(storage, games)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        try
+        {
+            await games.ConnectHostAsync("guest-host", "GUEST1", "SECRET");
+            foreach (var code in new[] { "GUEST1", "ABSENT", "bad" })
+            {
+                var guest = Controller();
+                Assert.IsType<NotFoundResult>(await guest.LobbyRoster(code));
+                Assert.False(guest.Response.Headers.ContainsKey(header));
+            }
+            Assert.False((await container.ExistsAsync()).Value);
+
+            async Task<Guid> EmptyRoster(string code)
+            {
+                var controller = Controller();
+                var ok = Assert.IsType<OkObjectResult>(await controller.LobbyRoster(code));
+                Assert.Empty(Assert.IsType<RoomPlayer[]>(ok.Value));
+                Assert.Equal("no-store", controller.Response.Headers.CacheControl.ToString());
+                return Guid.ParseExact(Assert.Single(controller.Response.Headers[header])!, "D");
+            }
+
+            games.RegisterHistoryGame("ROOM01", "SECRET");
+            games.RegisterHistoryGame("ROOM02", "SECRET", saveStats: false);
+            var ids = await Task.WhenAll(EmptyRoster("ROOM01"), EmptyRoster("ROOM02"));
+            Assert.NotEqual(Guid.Empty, ids[0]);
+            Assert.Equal(ids[0], ids[1]);
+
+            var player = await storage.SavePlayerAsync("main", new RoomPlayer(Guid.NewGuid(), "Sky"));
+            var host = Controller();
+            var result = Assert.IsType<OkObjectResult>(await host.Roster());
+            Assert.Equal(player, Assert.Single(Assert.IsType<RoomPlayer[]>(result.Value)));
+            Assert.Equal(ids[0].ToString("D"), Assert.Single(host.Response.Headers[header]));
+
+            var reopened = new RoomHistoryStorage(container);
+            Assert.Equal(ids[0], (await reopened.GetRosterWithIdAsync("main")).PublicId);
+            var other = await reopened.GetRosterWithIdAsync("other");
+            Assert.NotEqual(Guid.Empty, other.PublicId);
+            Assert.NotEqual(ids[0], other.PublicId);
+
+            await container.GetBlobClient("rooms/main/public-id.json")
+                .UploadAsync(BinaryData.FromObjectAsJson(Guid.Empty), overwrite: true);
+            var failed = Controller();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => failed.LobbyRoster("ROOM01"));
+            Assert.False(failed.Response.Headers.ContainsKey(header));
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
+    [AzuriteFact]
     public async Task SkippingStatsKeepsRosterAndLeavesGameAndCategoryStorageUntouched()
     {
         var container = new BlobServiceClient("UseDevelopmentStorage=true")

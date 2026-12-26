@@ -24,7 +24,9 @@ The existing host access code protects each of these GETs under `/api/RoomHistor
 | Open Games | `Summaries` | One listing with metadata per page, no game downloads or individual HEADs |
 | Open any recap | `Games/{id}` | One selected game |
 | Open Categories or select a roster player | `Categories` | One derived `category-games.json` |
-| Open Roster | `Roster` | One `roster.json` |
+| Open Roster | `Roster` | `roster.json` and `public-id.json` |
+
+Successful `GET /api/RoomHistory/Roster` and `GET /api/RoomHistory/Lobby/{gameCode}/Roster` responses include `X-Jeffpardy-Room-Id` even when the array is empty. This public UUID scopes client preferences and grants no access. The first roster request creates a random UUID in `rooms/{room}/public-id.json`. Preserve it when moving the same room and omit it when cloning a new room.
 
 The import verifier still uses the original bulk `Games` endpoint. Saving or importing still rebuilds the category index from authoritative games. That scan also produces a compact list of game IDs, dates, distinct non-guest player IDs and titles, counting each category ID once per round per game, including Final. The browser groups trimmed titles ignoring case and repeated whitespace. Two appearances in one game count as one game. Recorded calendar dates take precedence over completion timestamps. Live dates follow the host’s local time.
 

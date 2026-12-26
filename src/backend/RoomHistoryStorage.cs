@@ -254,6 +254,22 @@ public sealed partial class RoomHistoryStorage(BlobContainerClient container, bo
         throw new InvalidOperationException("The category index changed repeatedly. Retry the operation.");
     }
 
+    internal async Task<(RoomPlayer[] Players, Guid PublicId)> GetRosterWithIdAsync(string room)
+    {
+        var players = await GetRosterAsync(room);
+        var blob = container.GetBlobClient($"{RoomPrefix(room)}public-id.json");
+        var (id, etag) = await ReadAsync<Guid>(blob);
+        if (!etag.HasValue)
+        {
+            // Concurrent first reads must all return the winning create-only write.
+            id = Guid.NewGuid();
+            if (!await TryWriteAsync(blob, id, null))
+                (id, _) = await ReadAsync<Guid>(blob);
+        }
+        if (id == Guid.Empty) throw new InvalidOperationException("Invalid public room ID.");
+        return (players, id);
+    }
+
     public async Task<RoomPlayer[]> GetRosterAsync(string room)
     {
         await EnsurePrivateAsync();
