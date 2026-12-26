@@ -93,6 +93,25 @@ public class GameRoundVotingTests
         Assert.Equal(1, poll.Poll.WinnerSlots);
     }
 
+    [Fact]
+    public async Task AlternativeRespectsInclusiveDatesAndLeavesPreparedBoardAlone()
+    {
+        await Prepare();
+        game.AuthorizeRoom();
+        game.BeginFirstIntermission("host");
+        var day = new DateOnly(2000, 1, 1);
+        foreach (var entry in manifest.Object.DoubleJeopardyCategoryList)
+            entry.AirDate = day.AddDays(5 - entry.Index).ToDateTime(TimeOnly.MinValue);
+        var range = request with { From = day, To = day.AddDays(4) };
+        await Assert.ThrowsAsync<HubException>(() =>
+            game.OpenRoundPollAsync("host", range, null, manifest.Object, loader.Object));
+        Assert.Null(game.GetCategoryPoll("host").Poll);
+        var state = await game.OpenRoundPollAsync("host", range with { To = day.AddDays(5) },
+            null, manifest.Object, loader.Object);
+        Assert.Equal(request.Prepared.Select(c => c.Title), state.Poll.Options[0].Titles);
+        Assert.Equal(Board("Alternative").Reverse().Select(c => c.Title), state.Poll.Options[1].Titles);
+    }
+
     [RoomHistoryTests.AzuriteFact]
     public async Task RoomHistoryStillExcludesPlayedCategoriesWhenSavingIsOff()
     {
@@ -112,6 +131,10 @@ public class GameRoundVotingTests
             await Assert.ThrowsAsync<HubException>(() =>
                 game.OpenRoundPollAsync("host", request, storage, manifest.Object, loader.Object));
             Assert.Null(game.GetCategoryPoll("host").Poll);
+            var retried = await game.OpenRoundPollAsync("host", request with { AllowPreviouslyPlayed = true },
+                storage, manifest.Object, loader.Object);
+            Assert.Equal(Board("Alternative").Select(c => c.Title), retried.Poll.Options[1].Titles);
+            await game.CancelCategoryPollAsync("host", retried.Poll.Id);
             await game.StartRoundAsync(new GameRound { Id = 1, Categories = request.Prepared }, "host");
             Assert.False(game.SaveStats);
         }

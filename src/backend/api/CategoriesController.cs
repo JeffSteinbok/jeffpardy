@@ -17,7 +17,6 @@ namespace Jeffpardy
 
         private readonly RoomHistoryStorage _history;
 
-        Random rand = new Random();
 
         public CategoriesController(ISeasonManifestCache cache, ICategoryLoader loader, RoomHistoryStorage history = null)
         {
@@ -28,49 +27,31 @@ namespace Jeffpardy
 
         [Route("GameData")]
         [HttpGet]
-        public async Task<GameData> GetGameData([FromQuery] bool allowPreviouslyPlayed = false)
+        public async Task<GameData> GetGameData([FromQuery] bool allowPreviouslyPlayed = false,
+            [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
         {
-            if (_history?.Enabled == true)
-            {
-                var excluded = await GetExclusionsAsync(allowPreviouslyPlayed);
-                var first = Pick(_cache.JeopardyCategoryList, excluded, 6);
-                var second = Pick(_cache.DoubleJeopardyCategoryList, excluded, 6);
-                var final = Pick(_cache.FinalJeopardyCategoryList, excluded, 1);
-                if (first.Count != 6 || second.Count != 6 || final.Count != 1)
-                    return NoUnusedCategories<GameData>();
+            var draw = new ArchiveDraw(from, to);
+            if (draw.Invalid) return InvalidRange<GameData>();
+            var excluded = await GetExclusionsAsync(allowPreviouslyPlayed);
+            var first = draw.Pick(_cache.JeopardyCategoryList, excluded, 6);
+            var second = draw.Pick(_cache.DoubleJeopardyCategoryList, excluded, 6);
+            var final = draw.Pick(_cache.FinalJeopardyCategoryList, excluded, 1);
+            if (first.Count != 6 || second.Count != 6 || final.Count != 1)
+                return NoUnusedCategories<GameData>();
 
-                return new GameData
-                {
-                    Rounds = [
-                        new GameRound { Id = 0, Categories = await LoadCategoriesAsync(first) },
-                        new GameRound { Id = 1, Categories = await LoadCategoriesAsync(second) }
-                    ],
-                    FinalJeffpardyCategory = await _loader.LoadCategoryAsync(final[0])
-                };
-            }
-            var gd = new GameData()
+            return new GameData
             {
-                Rounds = new GameRound[]
-                {
-                    new GameRound
-                    {
-                        Id = 0,
-                        Categories = await this.GetCategoriesAsync(_cache.JeopardyCategoryList)
-                    },
-                    new GameRound
-                    {
-                        Id = 1,
-                        Categories = await this.GetCategoriesAsync(_cache.DoubleJeopardyCategoryList)
-                    }
-                },
-                FinalJeffpardyCategory = await this.FinalCategoryAndClueAsync(_cache.FinalJeopardyCategoryList)
-
+                Rounds = [
+                    new GameRound { Id = 0, Categories = await LoadCategoriesAsync(first) },
+                    new GameRound { Id = 1, Categories = await LoadCategoriesAsync(second) }
+                ],
+                FinalJeffpardyCategory = await _loader.LoadCategoryAsync(final[0])
             };
-            return gd;
         }
 
         [HttpGet("RandomRound/{round:int}")]
-        public async Task<GameRound> GetRandomRound(int round, [FromQuery] bool allowPreviouslyPlayed = false)
+        public async Task<GameRound> GetRandomRound(int round, [FromQuery] bool allowPreviouslyPlayed = false,
+            [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
         {
             if (round is not (0 or 1))
             {
@@ -79,17 +60,17 @@ namespace Jeffpardy
             }
 
             var pool = round == 0 ? _cache.JeopardyCategoryList : _cache.DoubleJeopardyCategoryList;
-            if (_history?.Enabled != true)
-                return new GameRound { Id = round, Categories = await GetCategoriesAsync(pool) };
-
-            var selected = Pick(pool, await GetExclusionsAsync(allowPreviouslyPlayed), 6);
+            var draw = new ArchiveDraw(from, to);
+            if (draw.Invalid) return InvalidRange<GameRound>();
+            var selected = draw.Pick(pool, await GetExclusionsAsync(allowPreviouslyPlayed), 6);
             return selected.Count == 6
                 ? new GameRound { Id = round, Categories = await LoadCategoriesAsync(selected) }
                 : NoUnusedCategories<GameRound>();
         }
 
         [Route("RandomCategory/{roundDescriptor}")]
-        public async Task<Category> GetRandomCategory(RoundDescriptor roundDescriptor, [FromQuery] bool allowPreviouslyPlayed = false)
+        public async Task<Category> GetRandomCategory(RoundDescriptor roundDescriptor, [FromQuery] bool allowPreviouslyPlayed = false,
+            [FromQuery] DateOnly? from = null, [FromQuery] DateOnly? to = null)
         {
             IReadOnlyList<ManifestCategory> categoryList = null;
             switch (roundDescriptor)
@@ -105,17 +86,10 @@ namespace Jeffpardy
                     break;
             }
 
-            if (_history?.Enabled == true)
-            {
-                var selected = Pick(categoryList, await GetExclusionsAsync(allowPreviouslyPlayed), 1);
-                return selected.Count == 0 ? NoUnusedCategories<Category>() : await _loader.LoadCategoryAsync(selected[0]);
-            }
-
-            int categoryIndex = rand.Next(0, categoryList.Count);
-
-            var category = await _loader.LoadCategoryAsync(categoryList[categoryIndex]);
-
-            return category;
+            var draw = new ArchiveDraw(from, to);
+            if (draw.Invalid || categoryList == null) return InvalidRange<Category>();
+            var selected = draw.Pick(categoryList, await GetExclusionsAsync(allowPreviouslyPlayed), 1);
+            return selected.Count == 0 ? NoUnusedCategories<Category>() : await _loader.LoadCategoryAsync(selected[0]);
         }
 
         [Route("{season}/{fileName}")]
@@ -137,41 +111,22 @@ namespace Jeffpardy
         private async Task<HashSet<string>> GetExclusionsAsync(bool allowPreviouslyPlayed)
         {
             // Always protect the current board, even when the host opts into past games.
-            var excluded = Request.Query["exclude"].ToHashSet(StringComparer.Ordinal);
-            if (!allowPreviouslyPlayed)
+            var excluded = HttpContext?.Request.Query["exclude"].ToHashSet(StringComparer.Ordinal) ?? [];
+            if (!allowPreviouslyPlayed && _history?.Enabled == true)
                 excluded.UnionWith((await _history.GetCategoryIndexAsync(HistoryIdentity.MainRoom)).Keys);
             return excluded;
         }
 
-        private static List<ManifestCategory> Pick(
-            IReadOnlyList<ManifestCategory> pool, HashSet<string> excluded, int count)
+        private T InvalidRange<T>() where T : class
         {
-            return pool.OrderBy(_ => Random.Shared.Next())
-                .Where(category => excluded.Add(HistoryIdentity.Archive(category.Season, category.FileName, category.Index)))
-                .Take(count).ToList();
+            Response.StatusCode = 400;
+            return null;
         }
 
         private T NoUnusedCategories<T>() where T : class
         {
             Response.StatusCode = 409;
             return null;
-        }
-
-        private async Task<Category[]> GetCategoriesAsync(IReadOnlyList<ManifestCategory> categoryList)
-        {
-            int categoryCount = categoryList.Count;
-            int categorySegments = categoryCount / 6;
-
-            int startCategoryIndex = rand.Next(0, categorySegments) * 6;
-
-            List<ManifestCategory> manifestCategories = new List<ManifestCategory>();
-
-            for (int i = startCategoryIndex; i < startCategoryIndex + 6; i++)
-            {
-                manifestCategories.Add(categoryList[i]);
-            }
-
-            return await LoadCategoriesAsync(manifestCategories);
         }
 
         private async Task<Category[]> LoadCategoriesAsync(List<ManifestCategory> manifestCategories)
@@ -182,17 +137,5 @@ namespace Jeffpardy
 
             return categoryLoadTasks.Select((clt) => clt.Result).ToArray();
         }
-
-        private async Task<Category> FinalCategoryAndClueAsync(IReadOnlyList<ManifestCategory> categoryList)
-        {
-            int categoryIndex = rand.Next(0, categoryList.Count);
-
-            ManifestCategory finalManifestCategory = categoryList[categoryIndex];
-
-            var finalCategory = await _loader.LoadCategoryAsync(finalManifestCategory);
-
-            return finalCategory;
-        }
-
     }
 }

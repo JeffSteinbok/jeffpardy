@@ -28,7 +28,7 @@ import { WebServerApiManager, IApiExecutionContext } from "../../../utilities/We
 export interface ICategoryDetailsProps {
     roundDescriptor: RoundDescriptor;
     category: ICategory;
-    randomExclusions?: string;
+    drawCategory: () => Promise<ICategory>;
     accessCode: string;
     onSave: (category: ICategory) => void;
     onCancel: () => void;
@@ -39,7 +39,7 @@ export interface ICategoryDetailsState {
     categorySearchResults: ICategoryMetadata[];
     selectedResult?: ICategoryMetadata;
     searchInProgress: boolean;
-    loadFailed: boolean;
+    loadFailed: boolean | string;
 }
 
 /** Dialog for viewing and replacing a single game category, with random selection and archive search capabilities. */
@@ -92,7 +92,10 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
                             </div>
                             {this.state.loadFailed && (
                                 <Alert severity="warning" onClose={() => this.setState({ loadFailed: false })}>
-                                    Archive unavailable. Your category is unchanged. Try again later.
+                                    {typeof this.state.loadFailed === "string"
+                                        ? this.state.loadFailed
+                                        : "Archive unavailable."}{" "}
+                                    Your category is unchanged.
                                 </Alert>
                             )}
                             {this.state.categorySearchResults?.length === 0 && (
@@ -206,38 +209,15 @@ export class CategoryDetails extends React.Component<ICategoryDetailsProps, ICat
         return { "X-Access-Code": this.props.accessCode ?? "" };
     }
 
-    public loadRandomCategory = () => {
+    public loadRandomCategory = async () => {
         if (this.state.searchInProgress) return;
-
-        if (!Debug.IsFlagSet(DebugFlags.LocalCategories)) {
-            this.setState({ searchInProgress: true, loadFailed: false });
-
-            const context: IApiExecutionContext = {
-                apiName:
-                    "/api/Categories/RandomCategory/" +
-                    this.props.roundDescriptor +
-                    (this.props.randomExclusions ?? ""),
-                json: true,
-                headers: this.getAccessCodeHeaders(),
-                success: (results: ICategory) => {
-                    this.setCategory(results);
-                    this.setState({ searchInProgress: false });
-                },
-                error: () => {
-                    this.setState({ searchInProgress: false, loadFailed: true });
-                },
-            };
-
-            const wsam: WebServerApiManager = new WebServerApiManager();
-            wsam.executeApi(context);
-        } else {
-            let category: ICategory;
-            if (this.props.roundDescriptor != RoundDescriptor.FinalJeffpardy) {
-                category = Debug.generateCategory();
-            } else {
-                category = Debug.generateFinalCategory();
-            }
-            this.setCategory(category);
+        this.setState({ searchInProgress: true, loadFailed: false });
+        try {
+            this.setCategory(await this.props.drawCategory());
+        } catch (error) {
+            this.setState({ loadFailed: error instanceof Error ? error.message : true });
+        } finally {
+            this.setState({ searchInProgress: false });
         }
     };
 

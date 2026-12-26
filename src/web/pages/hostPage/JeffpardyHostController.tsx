@@ -57,6 +57,7 @@ export class JeffpardyHostController {
     voteOnSuperBoard = false;
     superVoteAttempt?: Promise<void>;
     allowPreviouslyPlayed = false;
+    airDates = { from: "", to: "" };
     roomAuthorized = false;
 
     constructor(private gameCode: string, private hostCode: string) {
@@ -131,6 +132,8 @@ export class JeffpardyHostController {
     public randomCategoryQuery(keepBoard = true): string {
         const params = new URLSearchParams();
         if (this.allowPreviouslyPlayed) params.set("allowPreviouslyPlayed", "true");
+        if (this.airDates.from) params.set("from", this.airDates.from);
+        if (this.airDates.to) params.set("to", this.airDates.to);
         if (keepBoard) {
             const categories = this.gameData.rounds.flatMap((round) => round.categories);
             categories.push(this.gameData.finalJeffpardyCategory);
@@ -149,6 +152,10 @@ export class JeffpardyHostController {
 
     private async draw<T>(path: string): Promise<T> {
         const response = await fetch("/api/Categories/" + path, { headers: this.getAccessCodeHeaders() });
+        if (response.status === 409) {
+            throw new Error("Not enough eligible categories. Widen or clear the air dates, or allow repeats.");
+        }
+        if (response.status === 400) throw new Error("Check the From and To air dates.");
         if (!response.ok) throw new Error("Could not load categories.");
         return response.json();
     }
@@ -168,12 +175,16 @@ export class JeffpardyHostController {
             : round.id === 1
             ? RoundDescriptor.SuperJeffpardy
             : RoundDescriptor.Jeffpardy;
-        const replacement = Debug.IsFlagSet(DebugFlags.LocalCategories)
-            ? round
-                ? Debug.generateCategory()
-                : Debug.generateFinalCategory()
-            : await this.draw<ICategory>("RandomCategory/" + descriptor + this.randomCategoryQuery());
-        this.replaceSingleCategory(category, replacement);
+        this.replaceSingleCategory(category, await this.drawCategory(descriptor));
+    }
+
+    public async drawCategory(descriptor: RoundDescriptor) {
+        if (Debug.IsFlagSet(DebugFlags.LocalCategories)) {
+            return descriptor === RoundDescriptor.FinalJeffpardy
+                ? Debug.generateFinalCategory()
+                : Debug.generateCategory();
+        }
+        return this.draw<ICategory>("RandomCategory/" + descriptor + this.randomCategoryQuery());
     }
 
     public replaceSingleCategory(oldCategory: ICategory, newCategory: ICategory) {

@@ -62,6 +62,9 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             await hubConnection.invoke("BeginFirstIntermission", gameCode, categoryVotingVersion);
             await hubConnection.invoke("OpenRoundPoll", gameCode, categoryVotingVersion, {
                 prepared: round.categories.map(categoryForPoll),
+                from: controller.airDates.from || undefined,
+                to: controller.airDates.to || undefined,
+                allowPreviouslyPlayed: controller.allowPreviouslyPlayed,
                 finalArchiveId: controller.gameData.finalJeffpardyCategory?.archiveId,
             });
         })();
@@ -70,7 +73,11 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
             if (active) await refresh();
             if (active) setFinishedOpening(true);
         };
-        void controller.superVoteAttempt.then(reconcile, reconcile);
+        void controller.superVoteAttempt.then(reconcile, (reason) => {
+            const detail = reason instanceof Error ? reason.message.split("HubException: ")[1] : "";
+            if (active && detail) setError(detail);
+            return reconcile();
+        });
         return () => {
             active = false;
         };
