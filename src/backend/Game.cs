@@ -76,6 +76,20 @@ namespace Jeffpardy
             GameOver,
         }
 
+        private string dailyDoubleTeam;
+        private bool dailyDoubleAnswering;
+
+        internal async Task SetDailyDoublePhaseAsync(string connectionId, string team, bool answering)
+        {
+            lock (_lock)
+            {
+                if (!hostConnections.Contains(connectionId) || currentPhase != GamePhase.Round) return;
+                dailyDoubleTeam = team;
+                dailyDoubleAnswering = answering;
+            }
+            await gameHubContext.Clients.Group(this.GameCode).SendAsync("dailyDoublePhase", team, answering);
+        }
+
         GamePhase currentPhase = GamePhase.Lobby;
 
         /// <summary>
@@ -288,8 +302,11 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.connectionToPlayerId[connectionId] = playerId;
-                if (RoomId != null && completedGame == null)
-                    historyPlayers.TryAdd(playerId, new RoomPlayer(Guid.Empty, name));
+                // A guest can rejoin the same slot under a new display name.
+                // Saved roster identities are assigned separately by SetRosterPlayer.
+                if (RoomId != null && completedGame == null &&
+                    (!historyPlayers.TryGetValue(playerId, out var identity) || identity.Id == Guid.Empty))
+                    historyPlayers[playerId] = new RoomPlayer(Guid.Empty, name);
 
                 if (this.players.TryGetValue(playerId, out Player existing))
                 {
@@ -334,9 +351,13 @@ namespace Jeffpardy
         private async Task SendPhaseSyncAsync(string connectionId)
         {
             GamePhase phase;
+            string dailyTeam;
+            bool answering;
             Dictionary<string, int> scores;
             lock (_lock)
             {
+                dailyTeam = dailyDoubleTeam;
+                answering = dailyDoubleAnswering;
                 phase = this.currentPhase;
                 scores = new Dictionary<string, int>(this.latestScores);
             }
@@ -344,6 +365,9 @@ namespace Jeffpardy
             var client = gameHubContext.Clients.Client(connectionId);
             switch (phase)
             {
+                case GamePhase.Round when dailyTeam != null:
+                    await client.SendAsync("dailyDoublePhase", dailyTeam, answering);
+                    break;
                 case GamePhase.FinalJeffpardyWager:
                     await client.SendAsync("startFinalJeffpardy", scores);
                     break;
@@ -605,6 +629,7 @@ namespace Jeffpardy
                     this.gameStarted = true;
                 }
 
+                dailyDoubleTeam = null;
                 this.currentPhase = GamePhase.Round;
                 this.latestRound = round;
                 activeHistoryClue = null;

@@ -1,9 +1,11 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { showNotice } from "../../components/showNotice";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import { JeffpardyHostController } from "./JeffpardyHostController";
 import { JeffpardyBoard } from "./gameBoard/JeffpardyBoard";
 import { Scoreboard } from "./scoreboard/Scoreboard";
@@ -279,7 +281,7 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
 
         return (
             <div>
-                {this.state.viewMode === HostPageViewMode.Game && <ScreenSizeWarning minWidth={1250} minHeight={750} />}
+                {this.state.viewMode === HostPageViewMode.Game && <ScreenSizeWarning minWidth={640} minHeight={560} />}
                 {this.state.viewMode == HostPageViewMode.Start && (
                     <HostStartScreen
                         gameCode={this.gameCode}
@@ -293,13 +295,14 @@ export class HostPage extends React.Component<IHostPageProps, IHostPageState> {
                         onEnterLobby={() =>
                             this.jeffpardyHostController.registerRoomGame().then(
                                 () => this.setState({ viewMode: HostPageViewMode.Lobby }),
-                                () => alert("Could not prepare room history. Please try entering the lobby again.")
+                                () => showNotice("Could not prepare room history. Please try entering the lobby again.")
                             )
                         }
                     />
                 )}
                 {this.state.viewMode == HostPageViewMode.Lobby && (
                     <HostLobby
+                        controller={this.jeffpardyHostController}
                         teams={this.state.teams}
                         gameCode={this.gameCode}
                         onStartGame={this.startIntro}

@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { showNotice } from "../../components/showNotice";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
 import { JeffpardyHostController } from "./JeffpardyHostController";
@@ -8,6 +9,7 @@ import { IClue, IPlayer, IBuzzerAttempt, TeamDictionary } from "../../Types";
 import { IGameRound } from "./Types";
 
 export interface IHostSignalRClient {
+    dailyDoublePhase?: (team: string | null, answering: boolean) => void;
     resetBuzzer: () => void;
     activateBuzzer: () => void;
     showClue: (clue: IClue) => void;
@@ -83,6 +85,11 @@ export class HostSignalRClient implements IHostSignalRClient {
         this.categoryVotingRejoined.dispatchEvent(new Event("rejoined"));
     }
 
+    public dailyDoublePhase = (team: string | null, answering: boolean) => {
+        void this.hubConnection
+            .invoke("SetDailyDoublePhase", this.gameCode, team, answering)
+            .catch(() => console.warn("Daily Double guidance unavailable."));
+    };
     public resetBuzzer = () => {
         this.hubConnection.invoke("resetBuzzer", this.gameCode).catch((err) => console.error(err));
     };
@@ -119,7 +126,7 @@ export class HostSignalRClient implements IHostSignalRClient {
 
     public recordAnswer = (playerId: string, team: string, correct: boolean) => {
         void this.hubConnection.invoke("recordAnswer", this.gameCode, playerId, team, correct).catch(() => {
-            alert("Could not save the ruling. You can correct it in Room history after the game.");
+            showNotice("Could not save the ruling. You can correct it in Room history after the game.");
         });
     };
 

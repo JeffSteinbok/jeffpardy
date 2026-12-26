@@ -1,8 +1,9 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { UiDialog } from "../../../components/UiDialog";
 import * as React from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button } from "@mui/material";
+import { DialogContent, DialogActions, Button } from "@mui/material";
 
 export interface IEndRoundDialogProps {
     onConfirm: () => void;
@@ -13,28 +14,29 @@ export interface IEndRoundDialogProps {
 export class EndRoundDialog extends React.Component<IEndRoundDialogProps> {
     public render() {
         return (
-            <Dialog
+            <UiDialog
+                title="End Round"
+                focusClose={false}
                 open={true}
                 onClose={this.props.onClose}
                 onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) {
                         e.preventDefault();
                         this.props.onConfirm();
                     }
                 }}
                 PaperProps={{ className: "gameDialog" }}
             >
-                <DialogTitle>End Round</DialogTitle>
                 <DialogContent>Are you sure you want to end the current round?</DialogContent>
                 <DialogActions>
-                    <Button onClick={this.props.onClose} style={{ backgroundColor: "#555", color: "white" }}>
+                    <Button onClick={this.props.onClose} className="jpCancel">
                         Cancel
                     </Button>
                     <Button onClick={this.props.onConfirm} color="primary" autoFocus>
                         End Round
                     </Button>
                 </DialogActions>
-            </Dialog>
+            </UiDialog>
         );
     }
 }

@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { showNotice } from "../components/showNotice";
 import axios, { AxiosResponse, AxiosError } from "axios";
 
 /*
@@ -88,6 +89,6 @@ export class WebServerApiManager {
             str += "\r\nNo error information was returned." + responseText;
         }
 
-        alert(str);
+        showNotice(str);
     }
 }

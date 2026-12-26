@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { showNotice } from "../../../components/showNotice";
 import * as React from "react";
 import { Logger } from "../../../utilities/Logger";
 import { JeffpardyHostController } from "../JeffpardyHostController";
@@ -92,7 +93,6 @@ export class JeffpardyBoard
     private dailyDoubleRevealTimeout: ReturnType<typeof setTimeout>;
     private finalCategoryTimeout: ReturnType<typeof setTimeout>;
     private finalCategorySettlingTimeout: ReturnType<typeof setTimeout>;
-    private wagerErrorTimeout: ReturnType<typeof setTimeout>;
 
     // Pre-cache all sound effects
     private finalRevealSound: HTMLAudioElement = new Audio("/sounds/finalJeffpardyReveal.mp3");
@@ -168,7 +168,6 @@ export class JeffpardyBoard
         if (this.dailyDoubleRevealTimeout) clearTimeout(this.dailyDoubleRevealTimeout);
         if (this.finalCategoryTimeout) clearTimeout(this.finalCategoryTimeout);
         if (this.finalCategorySettlingTimeout) clearTimeout(this.finalCategorySettlingTimeout);
-        if (this.wagerErrorTimeout) clearTimeout(this.wagerErrorTimeout);
     }
 
     private startBoardFill = () => {
@@ -184,7 +183,9 @@ export class JeffpardyBoard
             [indices[i], indices[j]] = [indices[j], indices[i]];
         }
 
-        this.boardFillSound.play();
+        void this.boardFillSound.play().catch(() => {
+            /* Skip may pause playback before it starts. */
+        });
         let count = 0;
         const revealNext = () => {
             this.setState((prev) => {
@@ -200,6 +201,18 @@ export class JeffpardyBoard
         this.boardFillTimeout = setTimeout(revealNext, interval);
     };
 
+    private finishReveal = () => {
+        if (this.boardFillTimeout) clearTimeout(this.boardFillTimeout);
+        if (this.revealNameTimeout) clearTimeout(this.revealNameTimeout);
+        this.boardFillSound.pause();
+        this.boardFillSound.currentTime = 0;
+        this.setState({
+            jeopardyBoardView: JeopardyBoardView.Board,
+            revealCategoryIndex: -1,
+            revealShowingName: false,
+        });
+        this.props.jeffpardyHostController.onCategoryRevealComplete();
+    };
     public advanceCategoryReveal = () => {
         if (this.revealNameTimeout) {
             clearTimeout(this.revealNameTimeout);
@@ -216,13 +229,7 @@ export class JeffpardyBoard
         } else {
             const nextIndex = this.state.revealCategoryIndex + 1;
             if (this.props.categories && nextIndex >= this.props.categories.length) {
-                // Done revealing — show the real board, notify scoreboard
-                this.setState({
-                    jeopardyBoardView: JeopardyBoardView.Board,
-                    revealCategoryIndex: -1,
-                    revealShowingName: false,
-                });
-                this.props.jeffpardyHostController.onCategoryRevealComplete();
+                this.finishReveal();
             } else {
                 this.setState({ revealCategoryIndex: nextIndex, revealShowingName: false });
                 this.scheduleNameReveal();
@@ -238,7 +245,13 @@ export class JeffpardyBoard
 
     public showClue = (category: ICategory, clue: IClue) => {
         if (clue.isDailyDouble && this.state.jeopardyBoardView == JeopardyBoardView.Board) {
+            this.dailyDoubleBetTemp = "";
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(
+                this.props.controllingTeam?.name ?? "",
+                false
+            );
             this.setState({
+                wagerError: null,
                 activeClue: clue,
                 activeCategory: category,
                 jeopardyBoardView: JeopardyBoardView.DailyDouble,
@@ -259,6 +272,8 @@ export class JeffpardyBoard
     };
 
     public showQuestion = () => {
+        if (this.state.activeClue?.isDailyDouble)
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(null, false);
         this.stopTimer();
 
         this.setState({
@@ -304,7 +319,7 @@ export class JeffpardyBoard
                     this.votedRoundReady = false;
                     this.advanceRound(true);
                 })
-                .catch(() => alert("Could not start the voted round. Reconnect and try again."))
+                .catch(() => showNotice("Could not start the voted round. Reconnect and try again."))
                 .finally(() => {
                     this.startingVotedRound = false;
                 });
@@ -395,7 +410,7 @@ export class JeffpardyBoard
             this.props.jeffpardyHostController.scoreboard.onShowFinalJeffpardyClue();
             this.setState({ jeopardyBoardView: JeopardyBoardView.FinalClue });
         } catch {
-            alert("Could not reveal the Final clue. Reconnect and try again.");
+            showNotice("Could not reveal the Final clue. Reconnect and try again.");
         } finally {
             this.revealingFinalClue = false;
         }
@@ -411,15 +426,15 @@ export class JeffpardyBoard
     };
 
     public validateAndSubmitDailyDoubleBet = (maxBet: number) => {
-        const ddBet = Number.parseInt(this.dailyDoubleBetTemp, 10);
-        if (isNaN(ddBet) || ddBet > maxBet || ddBet < 0) {
-            this.setState({ wagerError: "Please enter a wager between 0 and " + maxBet + "." });
-            this.wagerErrorTimeout = setTimeout(() => {
-                this.setState({ wagerError: null });
-            }, 3000);
-            return;
+        const ddBet = Number(this.dailyDoubleBetTemp);
+        if (!this.dailyDoubleBetTemp?.trim() || !Number.isSafeInteger(ddBet) || ddBet > maxBet || ddBet < 0) {
+            this.setState({ wagerError: "Invalid wager. Enter a whole number from 0 to " + maxBet + "." });
         } else {
             this.setState({ wagerError: null });
+            this.props.jeffpardyHostController.hostSignalRClient?.dailyDoublePhase?.(
+                this.props.controllingTeam?.name ?? "",
+                true
+            );
             this.props.jeffpardyHostController.setDailyDoubleWager(ddBet);
             this.showClue(this.state.activeCategory, this.state.activeClue);
         }
@@ -535,6 +550,7 @@ export class JeffpardyBoard
                             )}
                         {this.state.jeopardyBoardView == JeopardyBoardView.CategoryReveal && (
                             <CategoryReveal
+                                onSkip={this.finishReveal}
                                 categories={this.props.categories}
                                 round={this.props.round}
                                 revealCategoryIndex={this.state.revealCategoryIndex}
@@ -562,6 +578,15 @@ export class JeffpardyBoard
                                 wagerError={this.state.wagerError}
                                 onWagerInputChange={(value) => {
                                     this.dailyDoubleBetTemp = value;
+                                    const amount = Number(value);
+                                    if (
+                                        this.state.wagerError &&
+                                        value.trim() &&
+                                        Number.isSafeInteger(amount) &&
+                                        amount >= 0 &&
+                                        amount <= dailyDoubleMaxBet
+                                    )
+                                        this.setState({ wagerError: null });
                                 }}
                                 onSubmitWager={(maxBet) => {
                                     this.validateAndSubmitDailyDoubleBet(maxBet);
@@ -630,7 +655,7 @@ export class JeffpardyBoard
                                             />
 
                                             <div className="categoryRevealHint jeffpardy-label">
-                                                Hit Space to Show Clue
+                                                Press Space to show the clue
                                             </div>
                                         </div>
                                     )}
@@ -647,7 +672,7 @@ export class JeffpardyBoard
                                                     </audio>
                                                 ) : (
                                                     <div className="categoryRevealHint jeffpardy-label">
-                                                        Hit Space to Start Timer
+                                                        Press Space to start the timer
                                                     </div>
                                                 )}
                                                 <Timer percentageRemaining={this.state.timerPercentageRemaining} />

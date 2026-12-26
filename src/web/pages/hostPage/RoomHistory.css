@@ -1,148 +1,203 @@
-.room-history-modal.MuiDialog-root {
-    /* The host's viewport warning must sit behind the modal. */
-    z-index: 10001;
-    height: 100dvh;
+div.hostStartPage.hostLobby {
+    background: var(--jp-background);
+    color: var(--jp-text);
+    font: var(--jp-body) / 1.45 var(--jp-font);
 }
-
-.room-history.MuiPaper-root {
-    --history-border: rgba(255, 255, 255, 0.2);
-    --history-muted: #cad5ef;
-    color-scheme: dark;
-    color: white;
-    background: linear-gradient(160deg, var(--color-board-inner-frame), var(--color-scoreboard-bg) 75%);
-    border: 1px solid rgba(255, 255, 255, 0.3);
+.room-history {
+    --color-gold: var(--jp-gold);
+    --history-muted: var(--jp-muted);
+}
+.room-history .MuiTabs-root,
+.history-back,
+.history-body {
     box-sizing: border-box;
-    box-shadow: 0 0 0 6px var(--color-board-frame), 0 10px 36px rgba(0, 0, 0, 0.65);
-    font-size: 1rem;
-    line-height: 1.4;
-    height: 100%;
-    max-height: 100%;
-    overflow: hidden;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    font-family: Arial, Helvetica, sans-serif;
-    overflow-wrap: anywhere;
-}
-
-.room-history .room-history-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 1.65rem;
-    line-height: 1.2;
-    font-family: inherit;
+    width: min(100%, 1056px);
+    margin-inline: auto;
     flex: none;
-    padding-block: 10px;
 }
-
-.room-history .room-history-title .jeffpardy-label {
-    color: var(--color-gold);
-    letter-spacing: 0.04em;
+.history-back,
+.room-history .MuiTabs-root {
+    padding: 0 24px 8px;
 }
-
+.room-history .MuiTab-root {
+    font: 600 1rem var(--jp-font);
+    text-transform: none;
+    color: var(--jp-muted);
+}
 .room-history .MuiTabs-indicator {
-    background: var(--color-gold);
+    background: white;
     height: 3px;
 }
-
 .room-history .MuiTab-root.Mui-selected,
-.room-history .MuiTab-root:hover,
-.room-history-games button span,
-.room-history summary:hover {
-    color: var(--color-gold);
+.room-history .MuiTab-root:hover {
+    color: white;
+    background: var(--jp-surface);
 }
-
-.room-history .MuiTabs-root {
-    flex: none;
-    padding-inline: 16px;
-}
-
-.room-history .MuiTab-root {
-    color: var(--history-muted);
-    font-family: inherit;
-    font-weight: bold;
-    letter-spacing: normal;
-    text-transform: none;
-    font-size: 1rem;
-}
-
 .room-history h3 {
-    margin: 24px 0 10px;
-    font: bold 1.15rem Arial, Helvetica, sans-serif;
-    text-shadow: 1px 2px black;
+    margin: 20px 0 10px;
+    font-size: 1.22rem;
 }
-
-.room-history-controls {
+.history-body {
+    max-width: 1008px;
+}
+.history-body > h3:first-child {
+    margin-top: 0;
+}
+.room-history-controls,
+.room-history-controls label {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
-    align-items: end;
-    gap: 8px 12px;
-    padding: 12px;
-    border-radius: 8px;
-    background: var(--color-board-inner-frame);
-}
-
-.room-history-field {
-    display: grid;
-    flex: 1 1 165px;
-    min-width: 0;
-    gap: 4px;
+    gap: 10px;
     font-weight: 600;
 }
-
 .room-history select,
 .room-history input,
-.room-history button:not(.MuiTab-root) {
+.room-history button:not(.MuiTab-root, .jpClose),
+div.hostStartPage.hostLobby button,
+div.hostStartPage button.history-launch {
     box-sizing: border-box;
     max-width: 100%;
     min-height: 44px;
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: 6px;
-    padding: 6px 10px;
-    background: rgba(0, 0, 0, 0.3);
-    color: inherit;
-    font: inherit;
-    font-size: 1rem;
+    border: 1px solid #ffffff80;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: var(--jp-surface);
+    color: white;
+    font: 600 1rem var(--jp-font);
+    cursor: pointer;
 }
-
-.room-history select option {
-    background-color: var(--color-board-frame);
+div.hostStartPage.hostLobby button.primaryAction,
+div#jeffpardyBoard .endGameActions button.history-launch,
+.room-history [role="alert"] button {
+    background: var(--jp-primary);
+    border-color: #ffffff99;
+    min-height: 48px;
+    font-size: 1.125rem;
+}
+div#jeffpardyBoard .endGameActions button.history-launch svg {
     color: white;
 }
-
-.room-history input[type="date"] {
-    min-width: 0;
-    width: 100%;
+div.hostStartPage.hostLobby button:hover,
+div.hostStartPage button.history-launch:hover,
+.room-history button:not(.MuiTab-root, .jpClose):hover,
+div#jeffpardyBoard .endGameActions button.history-launch:hover {
+    background: #1347b4;
+    border-color: white;
+    box-shadow: none;
 }
-
-.room-history-roster button {
-    flex-shrink: 0;
-}
-
-.room-history button:not(.MuiTab-root) {
-    color: white;
-    font-weight: 600;
-}
-
-.room-history button:disabled {
-    color: var(--history-muted);
-    opacity: 0.65;
-}
-
 .room-history :focus-visible,
-.room-history .Mui-focusVisible {
-    outline: 2px solid var(--color-gold);
+.room-history .Mui-focusVisible,
+div.hostStartPage.hostLobby :focus-visible,
+div.hostStartPage button.history-launch:focus-visible {
+    outline: var(--jp-focus);
     outline-offset: 2px;
 }
-
-.room-history .MuiTab-root.Mui-focusVisible {
+.room-history .MuiTab-root.Mui-focusVisible,
+.room-history .MuiDialogContent-root:focus-visible {
     outline-offset: -3px;
 }
-
-.room-history [role="alert"] {
-    color: #ffb8b3;
+div.hostStartPage.hostLobby .lobbyContent {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow: auto;
+    min-height: 0;
 }
-
+div.hostStartPage.hostLobby button.history-launch {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+}
+div.hostStartPage.hostLobby .joinGame a {
+    color: white;
+}
+div.hostStartPage.hostLobby .joinGame {
+    margin: 10px 0;
+    color: var(--jp-muted);
+}
+div.hostStartPage.hostLobby div.playerListBox {
+    background: var(--jp-surface);
+    box-shadow: none;
+    border: 1px solid var(--jp-border);
+}
+div.hostStartPage.hostLobby .titleContainer {
+    height: clamp(52px, 9vh, 80px);
+}
+div.hostStartPage.hostLobby img.title {
+    max-height: 100%;
+}
+div.hostStartPage.hostLobby .gameCode {
+    font-family: inherit;
+    text-shadow: none;
+}
+.room-history .MuiDialogContent-root {
+    border-color: var(--jp-border);
+    padding: 20px 24px;
+    min-height: 0;
+    overflow: auto;
+}
+.room-history-games,
+.history-player-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.room-history-games li {
+    border-bottom: 1px solid var(--jp-border);
+}
+.room-history .room-history-games button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 16px;
+    flex-wrap: wrap;
+    width: 100%;
+    text-align: left;
+    padding: 14px 32px 14px 4px;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+.room-history-games button::after {
+    content: "";
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border: solid white;
+    border-width: 2px 2px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+}
+.history-frequency {
+    color: var(--jp-muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+}
+.room-history .postgameAwards article {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    border-bottom: 1px solid var(--jp-border);
+    box-shadow: none;
+    padding: 12px 0;
+}
+.room-history .postgameAwards svg {
+    color: white;
+}
+.room-history .postgameAwards h3 small {
+    border: none;
+    padding: 0;
+}
+.room-history .postgameAwards h3,
+.room-history .postgameAwards span {
+    font-family: inherit;
+    text-shadow: none;
+    margin: 0;
+}
 .room-history table {
     color: inherit;
     font-family: inherit;
@@ -156,7 +211,7 @@
 
 .room-history table th,
 .room-history table td {
-    border-bottom: 1px solid var(--history-border);
+    border-bottom: 1px solid var(--jp-border);
     padding: 10px 8px;
     text-align: center;
     overflow-wrap: anywhere;
@@ -168,8 +223,8 @@
 }
 
 .room-history thead {
-    background: var(--color-board-inner-frame);
-    color: var(--history-muted);
+    background: var(--jp-surface);
+    color: var(--jp-muted);
     font-size: 0.85rem;
 }
 
@@ -177,94 +232,9 @@
     background: rgba(255, 255, 255, 0.035);
 }
 
-.room-history details {
-    background: rgba(0, 0, 0, 0.18);
-    border: 1px solid var(--history-border);
-    border-radius: 6px;
-    margin: 8px 0;
-    padding-inline: 10px;
-}
-
-.room-history summary {
-    box-sizing: border-box;
-    min-height: 44px;
-    padding-block: 11px;
-    color: white;
-    cursor: pointer;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.room-history-roster,
-.room-history-categories {
-    list-style: none;
-    padding: 0;
-}
-
-.room-history-roster li {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid var(--history-border);
-    overflow-wrap: anywhere;
-}
-
-.room-history-categories li {
-    padding-block: 12px;
-    border-bottom: 1px solid var(--history-border);
-}
-.room-history-categories li div {
-    font-size: 0.94rem;
-    color: var(--history-muted);
-}
-
-.room-history .MuiDialogContent-root {
-    border-color: var(--history-border);
-    padding-block: 18px;
-    min-height: 0;
-    overflow: auto;
-    scrollbar-gutter: stable both-edges;
-    overscroll-behavior: contain;
-}
-
-.room-history .MuiDialogContent-root:focus-visible {
-    outline-offset: -3px;
-}
-
-.room-history .room-history-field > * {
-    min-width: 0;
-    width: 100%;
-}
-
-.room-history-games,
-.history-player-list {
-    margin: 0;
-    list-style: none;
-    padding: 0;
-}
-
-.room-history-games li button {
-    width: 100%;
-    margin-bottom: 8px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 8px;
-    text-align: left;
-    padding: 14px;
-}
-
-.room-history button:enabled:not(.MuiTab-root):hover {
-    background: rgba(0, 0, 0, 0.45);
-    box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
-    border-color: var(--color-gold);
-}
-
 .history-player-list li {
     padding: 10px 0;
-    border-top: 1px solid var(--history-border);
+    border-top: 1px solid var(--jp-border);
 }
 
 .history-player-list dl {
@@ -276,7 +246,7 @@
 }
 
 .history-player-list dt {
-    color: var(--history-muted);
+    color: var(--jp-muted);
     font-size: 0.8rem;
 }
 
@@ -286,67 +256,30 @@
     text-align: center;
 }
 
-@media (max-width: 600px) {
-    .room-history .MuiDialogTitle-root,
-    .room-history .MuiDialogContent-root {
-        padding-inline: 12px;
-    }
-
-    .room-history .MuiTabs-root {
-        padding-inline: 4px;
-    }
-
-    .room-history .MuiTab-root {
-        flex: 1;
-        min-width: 0;
-        padding-inline: 4px;
-    }
-
-    .room-history .room-history-field {
-        flex-basis: 100%;
-    }
-    .room-history .room-history-title {
-        font-size: 1.35rem;
-    }
-    .room-history .MuiDialogContent-root {
-        padding-block: 12px;
-    }
-}
-.history-body {
-    max-width: 1080px;
-    margin: auto;
-}
-.history-body section > h3:first-child {
-    margin-top: 20px;
+.history-round > h3 {
     color: var(--color-gold);
+    font-size: 1.4rem;
+}
+.history-round h4 {
+    margin: 24px 0 0;
+    font-size: 1.1rem;
+    letter-spacing: 0.04em;
+    color: var(--jp-muted);
 }
 .history-clue {
     display: grid;
-    grid-template-columns: 3rem 1fr;
-    padding: 14px 6px;
-    border-top: 1px solid var(--history-border);
+    grid-template-columns: 3rem minmax(0, 2fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--jp-border);
 }
-.history-clue > strong,
-.history-attempt strong {
+.history-clue > strong {
     color: var(--color-gold);
+    font-variant-numeric: tabular-nums;
 }
 .history-attempt {
-    color: var(--history-muted);
-}
-.history-clue b {
-    display: block;
-    margin-bottom: 6px;
-}
-.room-history-games li > div {
-    display: flex;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px;
-    border-bottom: 1px solid var(--history-border);
-    margin-bottom: 8px;
-}
-.room-history-games li > div span {
-    color: var(--history-muted);
+    color: var(--jp-muted);
+    font-size: 0.92rem;
 }
 .history-loading {
     display: flex;
@@ -355,12 +288,39 @@
     gap: 12px;
     padding: 40px 0;
 }
-@media (max-width: 500px) {
-    .room-history-title button:first-child + span {
-        position: absolute;
-        clip-path: inset(50%);
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
+@media (max-width: 600px) {
+    .room-history .MuiTabs-root,
+    .history-back {
+        padding-inline: 8px;
     }
+    .room-history .MuiTab-root {
+        min-width: 0;
+        padding-inline: 4px;
+        flex: 1;
+    }
+    .history-clue {
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        padding: 12px 4px;
+        gap: 4px;
+    }
+    .history-clue > div:last-child {
+        grid-column: 2;
+    }
+    .history-frequency {
+        flex-basis: 100%;
+    }
+}
+
+@media (max-width: 760px) {
+    div.hostStartPage.hostLobby div.titleContainer {
+        margin-top: 60px;
+    }
+}
+.history-round:first-child h3 {
+    margin-top: 0;
+}
+
+div.hostStartPage.hostLobby > button.primaryAction {
+    margin-block: 6px;
+    flex-shrink: 0;
 }

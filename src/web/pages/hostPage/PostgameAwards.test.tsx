@@ -104,7 +104,41 @@ function expectReadOnly() {
     expect(document.querySelector("form")).toBeNull();
 }
 
-it("opens only the selected Game Over recap and preserves attempts, order and awards when filtering", async () => {
+it.each(["View Stats", "Room history and roster"])("renders safe clue formatting through %s", async (entry) => {
+    const game = {
+        ...selected,
+        clues: [
+            { ...clue("a", true), categoryId: "nec", category: "NEC TORTOR", points: 200, clue: "<i>Read Atlas.</i>" },
+            { ...clue("b", true), categoryId: "donec", category: "DONEC", points: 400, clue: "Watch <i>Orbit</i>." },
+            { ...clue("c", true), clue: "2 < 3 & 5 > 4" },
+            {
+                ...clue("d", true),
+                clue: '<script>alert(1)</script><img src=x onerror="alert(1)"><i onclick="alert(1)">Safe</i>',
+            },
+        ],
+    };
+    vi.stubGlobal("fetch", async (path: string) => {
+        if (path.endsWith("/Enabled")) return Response.json({ enabled: true });
+        if (path.endsWith("/Summaries"))
+            return Response.json([{ id: game.id, completedAt: game.completedAt, hasRecap: true }]);
+        return Response.json(game);
+    });
+    render(<RoomHistory controller={controller} gameId={entry === "View Stats" ? game.id : undefined} />);
+    fireEvent.click(await screen.findByText(entry));
+    if (entry !== "View Stats") fireEvent.click(await screen.findByRole("button", { name: /View recap/ }));
+
+    const rows = await screen.findAllByRole("article");
+    expect(within(rows[0]).getByText("200")).toBeVisible();
+    expect(within(rows[1]).getByText("400")).toBeVisible();
+    expect(rows[1]).toHaveTextContent("Watch Orbit.");
+    expect(within(rows[0]).getByText("Read Atlas.").tagName).toBe("I");
+    expect(within(rows[1]).getByText("Orbit").tagName).toBe("I");
+    expect(rows[2]).toHaveTextContent("2 < 3 & 5 > 4");
+    expect(within(rows[3]).getByText("Safe")).not.toHaveAttribute("onclick");
+    expect(rows[3].querySelector("script, img, [onerror]")).toBeNull();
+});
+
+it("opens only the selected Game Over recap and preserves attempts, order and awards without filters", async () => {
     const fetchMock = vi.fn(async () => Response.json(selected));
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomHistory controller={controller} gameId="selected" />);
@@ -121,26 +155,20 @@ it("opens only the selected Game Over recap and preserves attempts, order and aw
     expect(screen.queryByText(/Back to games|2026|\d+ clues/)).toBeNull();
     for (const label of ["Jeffpardy", "Super Jeffpardy", "Final Jeffpardy"]) {
         expect(screen.getByRole("heading", { name: label })).toBeVisible();
-        expect(screen.getByRole("group", { name: label })).toBeInTheDocument();
     }
-    const summaries = document.querySelectorAll("summary");
-    expect(summaries).toHaveLength(3);
-    summaries.forEach((summary) => fireEvent.click(summary));
+    expect(document.querySelector("summary, select")).toBeNull();
     expect(Array.from(document.querySelectorAll(".history-clue > strong"), (e) => e.textContent)).toEqual([
         "300",
         "100",
         "200",
         "600",
-        "Final",
+        "",
     ]);
-    expect(screen.getByText("No ruling recorded")).toBeVisible();
-    expect(screen.getByText(/Sam · 160 ms/)).toBeVisible();
+    expect(screen.queryByText("No ruling recorded")).toBeNull();
+    expect(screen.getByText(/Sam · Guest 2 · 160 ms/)).toBeVisible();
     expect(screen.getByText(/Rae · 240 ms/)).toHaveTextContent("Won buzz");
     expectReadOnly();
-    fireEvent.change(screen.getByLabelText("Player"), { target: { value: "guest:c" } });
     expect(within(screen.getByRole("region", { name: "Game awards" })).getByText("66.7% · 2/3 correct")).toBeVisible();
-    fireEvent.change(screen.getByLabelText("Category"), { target: { value: "2/one" } });
-    expect(screen.getByText("No clues match these filters.")).toBeVisible();
 });
 
 it("browses listing metadata, recaps, categories and roster independently without writes", async () => {
@@ -153,17 +181,25 @@ it("browses listing metadata, recaps, categories and roster independently withou
             Enabled: { enabled: true },
             Summaries: [
                 { id: "selected", completedAt: "2026-07-19", recordedPlayDate: "2026-06-10", hasRecap: true },
-                { id: "import", completedAt: "2026-06-11", hasRecap: false },
+                { id: "import", completedAt: "2026-06-11", recordedPlayDate: "2026-06-11", hasRecap: false },
             ],
             "Games/selected": selected,
-            Roster: [players.a],
+            Roster: [players.a, { id: "different", name: "Rae" }],
+            "Games/import": {
+                ...selected,
+                id: "import",
+                players: {},
+                clues: [{ ...selected.clues[0], buzzes: [], rulings: [] }],
+            },
             Categories: [
                 {
+                    id: "selected",
+                    playerIds: ["roster"],
                     completedAt: "2026-07-19",
                     recordedPlayDate: "2024-01-01",
                     titles: [" Space   Travel ", "space travel", "Art"],
                 },
-                { completedAt: "2026-02-10", titles: ["Space Travel"] },
+                { id: "import", playerIds: [], completedAt: "2026-02-10", titles: ["Space Travel"] },
             ],
         };
         return Response.json(data[key]);
@@ -171,34 +207,64 @@ it("browses listing metadata, recaps, categories and roster independently withou
     render(<RoomHistory controller={controller} />);
     fireEvent.click(await screen.findByText("Room history and roster"));
     expect(screen.getByRole("status")).toHaveTextContent("Loading games");
-    await screen.findByText("View recap ›");
+    expect(await screen.findAllByRole("button", { name: /View recap/ })).toHaveLength(2);
     expect(calls).toEqual(["Enabled", "Summaries"]);
-    expect(screen.getByText("History only").closest("button")).toBeNull();
+
     expect(screen.queryByText(/clues/i)).toBeNull();
     fireEvent.change(screen.getByLabelText("Filter by date"), { target: { value: "2026-07-19" } });
     expect(screen.getByText("No completed games on this date.")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Filter by date"), { target: { value: "2026-06-10" } });
-    fireEvent.click(screen.getByText("View recap ›"));
+    fireEvent.click(screen.getByRole("button", { name: /View recap/ }));
     const back = screen.getByRole("button", { name: /Back to games/ });
     expect(back).toHaveFocus();
     expect(screen.queryByRole("tab")).toBeNull();
     await screen.findByText("150 ms");
     expectReadOnly();
     fireEvent.click(back);
-    expect(screen.getByText("View recap ›").closest("button")).toHaveFocus();
+    expect(screen.getByRole("button", { name: /View recap/ })).toHaveFocus();
     expect(screen.getByLabelText("Filter by date")).toHaveValue("2026-06-10");
     fireEvent.click(screen.getByRole("tab", { name: "Categories" }));
     await screen.findByText(/3 appearances · 2 games · Last played/);
     expect(screen.getByText("Space Travel")).toBeVisible();
     fireEvent.change(screen.getByLabelText("Year played"), { target: { value: "2024" } });
     expect(screen.getByText(/2 appearances · 1 game · Last played/)).toHaveTextContent("2024");
+    fireEvent.click(screen.getByText("Space Travel"));
+    expect(screen.getAllByRole("button", { name: /View recap/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: /View recap/ }));
+    await screen.findByText("150 ms");
+    fireEvent.click(screen.getByText(/Back to matching games/));
+    expect(screen.getByRole("button", { name: /View recap/ })).toHaveFocus();
+    fireEvent.click(screen.getByText(/Back to categories/));
+    expect(screen.getByLabelText("Year played")).toHaveValue("2024");
+    expect(screen.getByText("Space Travel").closest("button")).toHaveFocus();
+    fireEvent.change(screen.getByLabelText("Year played"), { target: { value: "" } });
+    fireEvent.click(screen.getByText("Space Travel"));
+    fireEvent.click(screen.getAllByRole("button", { name: /View recap/ })[0]);
+    await screen.findByText("Example");
+    expect(screen.queryByText("Player results")).toBeNull();
+    expect(screen.queryByText("No qualifying players")).toBeNull();
+    fireEvent.click(screen.getByText(/Back to matching games/));
+    fireEvent.click(screen.getByText(/Back to categories/));
     fireEvent.click(screen.getByRole("tab", { name: "Roster" }));
-    await screen.findByText("Rae");
+    fireEvent.click(await screen.findByText(/Rae · Player 2/));
+    expect(screen.getByText(/No recorded games/)).toBeVisible();
+    fireEvent.click(screen.getByText(/Back to roster/));
+    fireEvent.click(screen.getByText(/Rae · Player 1/));
+    fireEvent.click(screen.getByRole("button", { name: /View recap/ }));
+    await screen.findByText("150 ms");
     expectReadOnly();
-    expect(calls).toEqual(["Enabled", "Summaries", "Games/selected", "Categories", "Roster"]);
+    expect(calls).toEqual([
+        "Enabled",
+        "Summaries",
+        "Games/selected",
+        "Categories",
+        "Games/import",
+        "Roster",
+        "Games/selected",
+    ]);
 });
 
-it("requires explicit lookup before classifying an undated legacy game", async () => {
+it("opens a legacy game in one click without a preliminary lookup", async () => {
     const fetchMock = vi.fn(async (path: string) =>
         Response.json(
             path.endsWith("Enabled")
@@ -211,12 +277,10 @@ it("requires explicit lookup before classifying an undated legacy game", async (
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomHistory controller={controller} />);
     fireEvent.click(await screen.findByText("Room history and roster"));
-    const lookup = await screen.findByText("Look up game");
+    const legacy = await screen.findByText(/Undated game/);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText(/View recap/)).toBeNull();
-    fireEvent.click(lookup);
-    await screen.findByText("History only");
-    expect(screen.queryByText(/View recap/)).toBeNull();
+    fireEvent.click(legacy);
+    await screen.findByText("No recorded results for this game.");
     expect(fetchMock).toHaveBeenCalledTimes(3);
 });
 

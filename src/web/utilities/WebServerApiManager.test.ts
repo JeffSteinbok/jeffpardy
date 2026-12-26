@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import * as notices from "../components/showNotice";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import axios from "axios";
 import { WebServerApiManager, IApiExecutionContext } from "./WebServerApiManager";
@@ -164,8 +165,8 @@ describe("WebServerApiManager", () => {
     });
 
     describe("defaultErrorHandler", () => {
-        it("calls alert with status and response text", () => {
-            const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+        it("shows a notice with status and response text", () => {
+            const alertSpy = vi.spyOn(notices, "showNotice").mockImplementation(() => {});
 
             const manager = new WebServerApiManager();
             manager.defaultErrorHandler("404", "Not Found");
@@ -174,8 +175,8 @@ describe("WebServerApiManager", () => {
             expect(alertSpy).toHaveBeenCalledWith(expect.stringContaining("ResponseText: Not Found"));
         });
 
-        it("calls alert with no-info message when both params are empty", () => {
-            const alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {});
+        it("shows a notice with no-info message when both params are empty", () => {
+            const alertSpy = vi.spyOn(notices, "showNotice").mockImplementation(() => {});
 
             const manager = new WebServerApiManager();
             manager.defaultErrorHandler("", "");

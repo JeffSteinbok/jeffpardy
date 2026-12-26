@@ -7,7 +7,9 @@ import { IGameData, IGameRound, RoundDescriptor } from "../Types";
 import { Logger } from "../../../utilities/Logger";
 import { AnswerKey } from "./AnswerKey";
 import { RoomHistory } from "../RoomHistory";
-import { CategoryGrid } from "./CategoryGrid";
+import { formatAirDate } from "./airDate";
+import { UiDialog } from "../../../components/UiDialog";
+import { CategoryGrid, RedrawTarget } from "./CategoryGrid";
 import { CategoryDetails } from "./CategoryDetails";
 import { Attribution } from "../../../components/attribution/Attribution";
 import { TeamDictionary } from "../../../Types";
@@ -15,11 +17,12 @@ import { JeffpardyHostController } from "../JeffpardyHostController";
 import { CustomCategoryDialog } from "./CustomCategoryDialog";
 import { ExcelTemplateDialog } from "./ExcelTemplateDialog";
 import { CreateWithAIDialog } from "./CreateWithAIDialog";
-import { parseGameDataFromTsv } from "./TsvCategoryParser";
-import { CircularProgress, Snackbar, Alert, Dialog, DialogTitle, DialogActions, Button } from "@mui/material";
 
-import { TestFlightUrl } from "../../../utilities/IosApp";
-import * as QRCode from "qrcode.react";
+import { CircularProgress, Snackbar, Alert, DialogContent, DialogActions, Button, Menu, MenuItem } from "@mui/material";
+
+import "./HostSetup.css";
+import { UiIcon } from "../../../components/UiIcon";
+import { HostControls } from "./HostControls";
 
 export enum HostStartScreenViewMode {
     Normal,
@@ -51,7 +54,9 @@ export interface IHostStartScreenState {
     isLoadingGameData: boolean;
     enteringLobby: boolean;
     statsEnabled: boolean;
-    redrawing: boolean;
+    toolsAnchor: HTMLElement | null;
+    redrawing: RedrawTarget;
+    boardPrompt?: "confirm" | "failed" | null;
 }
 
 /**
@@ -75,7 +80,8 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
             accessCodeError: false,
             enteringLobby: false,
             statsEnabled: false,
-            redrawing: false,
+            redrawing: null,
+            toolsAnchor: null,
             isLoadingGameData: this.props.jeffpardyHostController.hasStoredAccessCode(),
         };
     }
@@ -85,18 +91,17 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         this.setState({ isCustomCategoryDialogOpen: false, isCustomCategoryPasteMode: false, snackbarOpen: true });
     };
 
-    public loadCustomCategoriesFromExcelPaste = (tsv: string) => {
-        this.setState({ isCustomCategoryTsvDialogOpen: false, snackbarOpen: true });
-        const gameData = parseGameDataFromTsv(tsv);
+    public loadCustomCategoriesFromExcelPaste = (gameData: IGameData) => {
         this.props.onModifyGameData(gameData);
+        this.setState({ isCustomCategoryTsvDialogOpen: false, snackbarOpen: true });
     };
 
     public updateSingleCategory = (category: ICategory) => {
-        void this.redraw(() => this.props.jeffpardyHostController.updateSingleCategory(category));
+        void this.redraw(category, () => this.props.jeffpardyHostController.updateSingleCategory(category));
     };
 
     public updateRound = (round: IGameRound) => {
-        void this.redraw(() => this.props.jeffpardyHostController.updateRound(round));
+        void this.redraw(round, () => this.props.jeffpardyHostController.updateRound(round));
     };
 
     public showCategoryDetails = (round: IGameRound, category: ICategory) => {
@@ -116,14 +121,19 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
 
     public showAnswerKey = () => {
         this.setState({
+            toolsAnchor: null,
             viewMode: HostStartScreenViewMode.AnswerKey,
         });
     };
 
+    private toolsTrigger = React.createRef<HTMLButtonElement>();
     public hideAnswerKey = () => {
-        this.setState({
-            viewMode: HostStartScreenViewMode.Normal,
-        });
+        this.setState(
+            {
+                viewMode: HostStartScreenViewMode.Normal,
+            },
+            () => this.toolsTrigger.current?.focus()
+        );
     };
 
     private showStatsOption = () => this.setState({ statsEnabled: true });
@@ -157,25 +167,61 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         }
     };
 
-    private async redraw(draw: () => Promise<void>) {
+    private rerollAllButton = React.createRef<HTMLButtonElement>();
+    private async redraw(target: RedrawTarget, draw: () => Promise<void>) {
         if (this.state.redrawing || this.state.enteringLobby) return;
-        const focused = document.activeElement;
-        this.setState({ redrawing: true });
+        const focused = target === "all" ? this.rerollAllButton.current : document.activeElement;
+        this.setState({ redrawing: target });
         try {
             await draw();
         } catch {
-            window.alert("Could not redraw categories. Your current board is unchanged.");
+            this.setState({ boardPrompt: "failed" });
         } finally {
-            this.setState({ redrawing: false }, () => {
+            this.setState({ redrawing: null }, () => {
                 if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
             });
         }
     }
 
     private redrawBoard = () => {
-        if (!window.confirm("Redraw all categories, including Final? This will replace any manual picks.")) return;
-        void this.redraw(() => this.props.jeffpardyHostController.loadGameData());
+        this.setState({ boardPrompt: null });
+        void this.redraw("all", () => this.props.jeffpardyHostController.loadGameData());
     };
+
+    private renderGameTools() {
+        const open = Boolean(this.state.toolsAnchor);
+        return (
+            <>
+                <button
+                    type="button"
+                    ref={this.toolsTrigger}
+                    aria-haspopup="menu"
+                    aria-expanded={open}
+                    onClick={(event) => this.setState({ toolsAnchor: event.currentTarget })}
+                >
+                    <UiIcon name="tools" /> Game tools <UiIcon name="down" />
+                </button>
+                <Menu
+                    anchorEl={this.state.toolsAnchor}
+                    open={open}
+                    onClose={() => this.setState({ toolsAnchor: null })}
+                    PaperProps={{ className: "jpToolsPaper" }}
+                    MenuListProps={{ "aria-label": "Game tools", className: "jpMenu" }}
+                >
+                    <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCustomCategoryDialogOpen: true })}>
+                        Edit Game Data JSON
+                    </MenuItem>
+                    <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCreateWithAIDialogOpen: true })}>
+                        Create Game With AI
+                    </MenuItem>
+                    <MenuItem onClick={() => this.setState({ toolsAnchor: null, isCustomCategoryTsvDialogOpen: true })}>
+                        Use Excel Template
+                    </MenuItem>
+                    {this.props.gameData && <MenuItem onClick={this.showAnswerKey}>Printable Answer Key</MenuItem>}
+                </Menu>
+            </>
+        );
+    }
 
     private renderReuseSwitch() {
         const controller = this.props.jeffpardyHostController;
@@ -219,15 +265,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         return (
             <div>
                 {this.state.viewMode == HostStartScreenViewMode.Normal && (
-                    <div className="hostStartPage">
+                    <div className="hostStartPage hostSetup">
                         <button className="backButton" onClick={() => (window.location.href = "/")}>
-                            ← Back
+                            <UiIcon name="back" /> Back
                         </button>
                         <div className="titleContainer">
                             <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
                         </div>
 
-                        {this.props.gameData == null && !this.props.jeffpardyHostController.hasStoredAccessCode() && (
+                        {this.props.gameData == null && !hasAccess && (
                             <div className="accessCodeContainer">
                                 <div className="accessCodePrompt">
                                     <h2>Enter Access Code</h2>
@@ -235,6 +281,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         <input
                                             type="password"
                                             className="accessCodeInput"
+                                            aria-label="Access code"
                                             placeholder="Access code"
                                             value={this.state.accessCodeInput}
                                             onChange={(e) =>
@@ -249,7 +296,7 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                             autoFocus
                                         />
                                         <button
-                                            className="accessCodeSubmit"
+                                            className="accessCodeSubmit primaryAction"
                                             disabled={this.state.isLoadingGameData}
                                             onClick={this.submitAccessCode}
                                         >
@@ -257,66 +304,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                         </button>
                                     </div>
                                     {this.state.accessCodeError && (
-                                        <div className="accessCodeError">Invalid access code. Please try again.</div>
+                                        <div role="alert" className="accessCodeError">
+                                            Invalid access code. Please try again.
+                                        </div>
                                     )}
                                 </div>
                                 <div className="accessCodeDivider">
                                     <span>or create a custom game</span>
                                 </div>
-                                <div className="accessCodeCustomButtons">
-                                    <button
-                                        onClick={() => {
-                                            this.setState({ isCustomCategoryDialogOpen: true });
-                                        }}
-                                    >
-                                        Edit Game Data JSON
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            this.setState({ isCreateWithAIDialogOpen: true });
-                                        }}
-                                    >
-                                        Create Game With AI
-                                    </button>
-                                    <button
-                                        onClick={() => {
-                                            this.setState({ isCustomCategoryTsvDialogOpen: true });
-                                        }}
-                                    >
-                                        Use Excel Template
-                                    </button>
-                                </div>
-                                {this.state.isCustomCategoryDialogOpen && (
-                                    <CustomCategoryDialog
-                                        gameData={null}
-                                        pasteMode={this.state.isCustomCategoryPasteMode}
-                                        onLoad={(json) => this.loadCustomCategories(json)}
-                                        onClose={() =>
-                                            this.setState({
-                                                isCustomCategoryDialogOpen: false,
-                                                isCustomCategoryPasteMode: false,
-                                            })
-                                        }
-                                    />
-                                )}
-                                {this.state.isCreateWithAIDialogOpen && (
-                                    <CreateWithAIDialog
-                                        onComplete={() => {
-                                            this.setState({
-                                                isCreateWithAIDialogOpen: false,
-                                                isCustomCategoryDialogOpen: true,
-                                                isCustomCategoryPasteMode: true,
-                                            });
-                                        }}
-                                        onClose={() => this.setState({ isCreateWithAIDialogOpen: false })}
-                                    />
-                                )}
-                                {this.state.isCustomCategoryTsvDialogOpen && (
-                                    <ExcelTemplateDialog
-                                        onLoad={(tsv) => this.loadCustomCategoriesFromExcelPaste(tsv)}
-                                        onClose={() => this.setState({ isCustomCategoryTsvDialogOpen: false })}
-                                    />
-                                )}
+                                <div className="setupTools">{this.renderGameTools()}</div>
                                 <div className="flexGrowSpacer"></div>
                                 <Attribution />
                             </div>
@@ -342,14 +338,44 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                         {((!this.props.gameData && this.state.isLoadingGameData) || this.state.redrawing) && (
                             <div className="categoryProgress" role="status">
                                 <CircularProgress size={20} color="inherit" aria-hidden="true" />
-                                Loading categories…
+                                <span className="loadingText">
+                                    {!this.state.redrawing
+                                        ? "Loading categories…"
+                                        : this.state.redrawing === "all"
+                                        ? "Rerolling all…"
+                                        : "categories" in this.state.redrawing
+                                        ? "Rerolling round…"
+                                        : "Rerolling category…"}
+                                </span>
                             </div>
                         )}
                         {(loading || this.props.gameData != null) && (
-                            <div className="gameDataLoaded" aria-busy={loading} inert={this.state.redrawing}>
+                            <div
+                                className="gameDataLoaded"
+                                aria-busy={loading}
+                                inert={loading || !!this.state.redrawing}
+                            >
+                                <header className="setupHeader">
+                                    <div>
+                                        <h1>Game setup</h1>
+                                        <div className="setupHint">
+                                            <UiIcon name="search" />
+                                            Select a title for details
+                                        </div>
+                                    </div>
+                                    <div className="setupTools">
+                                        {hasAccess && (
+                                            <div className="setupHistory">
+                                                <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
+                                            </div>
+                                        )}
+                                        {this.renderGameTools()}
+                                    </div>
+                                </header>
                                 <CategoryGrid
                                     gameData={this.props.gameData}
                                     canReroll={hasAccess}
+                                    redrawing={this.state.redrawing}
                                     onRerollRound={this.updateRound}
                                     onReroll={this.updateSingleCategory}
                                     onDetails={this.showCategoryDetails}
@@ -386,140 +412,42 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                 <button
                                                     type="button"
                                                     className="redrawBoard"
+                                                    ref={this.rerollAllButton}
                                                     disabled={this.state.enteringLobby}
-                                                    onClick={this.redrawBoard}
+                                                    onClick={() => this.setState({ boardPrompt: "confirm" })}
                                                 >
-                                                    Redraw all categories
+                                                    <UiIcon name="reroll" /> Reroll all
                                                 </button>
                                             </>
                                         )}
                                     </div>
                                 )}
-                                <div className="customize">
-                                    <div className="buttons">
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ isCustomCategoryDialogOpen: true });
-                                            }}
-                                        >
-                                            Edit Game Data JSON
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ isCreateWithAIDialogOpen: true });
-                                            }}
-                                        >
-                                            Create Game With AI
-                                        </button>
-                                        <button
-                                            onClick={() => {
-                                                this.setState({ isCustomCategoryTsvDialogOpen: true });
-                                            }}
-                                        >
-                                            Use Excel Template
-                                        </button>
-                                        <button onClick={this.showAnswerKey}>Printable Answer Key</button>
-                                    </div>
-                                </div>
-
-                                <div className="lobbyButtons">
-                                    <div className="lobbyButtonGroup">
-                                        <button
-                                            onClick={() => {
-                                                window.open(
-                                                    hostSecondaryWindowUri,
-                                                    "Jeffpardy Host Secondary Window",
-                                                    "width=600,height=600"
-                                                );
-                                            }}
-                                        >
-                                            Launch Host Window
-                                        </button>
-                                        <span className="lobbyButtonSubtext">Shows answers to the host only</span>
-                                        <span className="lobbyButtonSubtext">Do not share this window</span>
-                                        <div className="hostSecondaryQrRow">
-                                            <div className="hostSecondaryQrCode">
-                                                <QRCode.QRCodeCanvas
-                                                    value={hostSecondaryWindowUri}
-                                                    size={80}
-                                                    includeMargin={false}
-                                                />
-                                            </div>
-                                            <div className="hostSecondaryAppCallout">
-                                                <strong>Private host QR · Do not share</strong>
-                                                <span>Scan in the iOS app to see answers.</span>
-                                                <a href={TestFlightUrl} target="_blank" rel="noreferrer">
-                                                    Download Jeffpardy for iOS
-                                                </a>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div className="lobbyActions">
+                                <div className="setupFooter">
+                                    {this.props.gameData && <HostControls uri={hostSecondaryWindowUri} />}
+                                    <div className="lobbyEntry">
                                         <button
                                             className="primaryAction"
-                                            disabled={this.state.enteringLobby}
+                                            disabled={loading || this.state.enteringLobby}
                                             onClick={this.startGame}
                                         >
                                             Enter Game Lobby
                                         </button>
-                                        {/* Keep this mounted during loading so history and categories load concurrently. */}
-                                        {hasAccess && (
-                                            <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
-                                        )}
                                     </div>
                                 </div>
-
-                                <div className="flexGrowSpacer"></div>
-                                <Attribution
-                                    showArchiveAttribution={this.props.jeffpardyHostController.hasStoredAccessCode()}
-                                />
-                                {this.state.isCustomCategoryDialogOpen && (
-                                    <CustomCategoryDialog
-                                        gameData={this.props.gameData}
-                                        pasteMode={this.state.isCustomCategoryPasteMode}
-                                        onLoad={(json) => this.loadCustomCategories(json)}
-                                        onClose={() =>
-                                            this.setState({
-                                                isCustomCategoryDialogOpen: false,
-                                                isCustomCategoryPasteMode: false,
-                                            })
-                                        }
-                                    />
-                                )}
-
-                                {this.state.isCreateWithAIDialogOpen && (
-                                    <CreateWithAIDialog
-                                        onComplete={() => {
-                                            this.setState({
-                                                isCreateWithAIDialogOpen: false,
-                                                isCustomCategoryDialogOpen: true,
-                                                isCustomCategoryPasteMode: true,
-                                            });
-                                        }}
-                                        onClose={() => this.setState({ isCreateWithAIDialogOpen: false })}
-                                    />
-                                )}
-
-                                {this.state.isCustomCategoryTsvDialogOpen && (
-                                    <ExcelTemplateDialog
-                                        onLoad={(tsv) => this.loadCustomCategoriesFromExcelPaste(tsv)}
-                                        onClose={() => this.setState({ isCustomCategoryTsvDialogOpen: false })}
-                                    />
-                                )}
-
+                                <Attribution showArchiveAttribution={hasAccess} />
                                 {this.state.isCategoryDetailsDialogOpen && !hasAccess && (
-                                    <Dialog open onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}>
-                                        <DialogTitle sx={{ overflowWrap: "anywhere" }}>
-                                            {this.state.selectedCategory.title}
-                                        </DialogTitle>
-                                        <DialogActions>
-                                            <Button
-                                                onClick={() => this.setState({ isCategoryDetailsDialogOpen: false })}
-                                            >
-                                                Close
-                                            </Button>
-                                        </DialogActions>
-                                    </Dialog>
+                                    <UiDialog
+                                        open
+                                        title="Category Details"
+                                        onClose={() => this.setState({ isCategoryDetailsDialogOpen: false })}
+                                    >
+                                        <DialogContent>
+                                            <h2>{this.state.selectedCategory.title}</h2>
+                                            {this.state.selectedCategory.airDate && (
+                                                <p>Air date {formatAirDate(this.state.selectedCategory.airDate)}</p>
+                                            )}
+                                        </DialogContent>
+                                    </UiDialog>
                                 )}
                                 {this.state.isCategoryDetailsDialogOpen && hasAccess && (
                                     <CategoryDetails
@@ -540,6 +468,60 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     />
                                 )}
                             </div>
+                        )}
+                        {this.state.boardPrompt && (
+                            <UiDialog
+                                open
+                                title={
+                                    this.state.boardPrompt === "confirm" ? "Reroll all categories?" : "Reroll failed"
+                                }
+                                onClose={() => this.setState({ boardPrompt: null })}
+                            >
+                                <DialogContent>
+                                    {this.state.boardPrompt === "confirm"
+                                        ? "This replaces all categories, including Final and any manual picks."
+                                        : "Could not reroll categories. Your current board is unchanged."}
+                                </DialogContent>
+                                {this.state.boardPrompt === "confirm" && (
+                                    <DialogActions>
+                                        <Button onClick={() => this.setState({ boardPrompt: null })}>Cancel</Button>
+                                        <Button onClick={this.redrawBoard}>Reroll all</Button>
+                                    </DialogActions>
+                                )}
+                            </UiDialog>
+                        )}
+                        {this.state.isCustomCategoryDialogOpen && (
+                            <CustomCategoryDialog
+                                gameData={this.props.gameData}
+                                pasteMode={this.state.isCustomCategoryPasteMode}
+                                onLoad={(json) => this.loadCustomCategories(json)}
+                                onClose={() =>
+                                    this.setState({
+                                        isCustomCategoryDialogOpen: false,
+                                        isCustomCategoryPasteMode: false,
+                                    })
+                                }
+                            />
+                        )}
+
+                        {this.state.isCreateWithAIDialogOpen && (
+                            <CreateWithAIDialog
+                                onComplete={() => {
+                                    this.setState({
+                                        isCreateWithAIDialogOpen: false,
+                                        isCustomCategoryDialogOpen: true,
+                                        isCustomCategoryPasteMode: true,
+                                    });
+                                }}
+                                onClose={() => this.setState({ isCreateWithAIDialogOpen: false })}
+                            />
+                        )}
+
+                        {this.state.isCustomCategoryTsvDialogOpen && (
+                            <ExcelTemplateDialog
+                                onLoad={this.loadCustomCategoriesFromExcelPaste}
+                                onClose={() => this.setState({ isCustomCategoryTsvDialogOpen: false })}
+                            />
                         )}
                     </div>
                 )}

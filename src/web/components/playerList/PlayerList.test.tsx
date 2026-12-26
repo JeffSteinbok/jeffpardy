@@ -104,7 +104,7 @@ describe("PlayerList", () => {
             const winners = container.querySelectorAll(".playerScoreTable tbody tr.winningTeam");
             expect(winners.length).toBe(1);
             expect(winners[0]).toHaveTextContent("Bob");
-            expect(winners[0].querySelector('[aria-label="Winner"]')).toHaveTextContent("🏆");
+            expect(winners[0].querySelector('[aria-label="Winner"] svg')).toBeInTheDocument();
             expect(winners[0].querySelector(".teamNameCol")!.textContent).toContain("Beta");
         });
 

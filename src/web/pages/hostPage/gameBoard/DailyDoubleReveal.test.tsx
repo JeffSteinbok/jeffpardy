@@ -95,7 +95,9 @@ describe("DailyDoubleReveal", () => {
             />
         );
 
-        const errorEl = container.querySelector(".wagerError");
+        const errorEl = container.querySelector("#wagerRange[role=status]");
+        expect(container.querySelector("input")).toHaveAttribute("aria-invalid", "true");
+        expect(container.querySelector("input")).toHaveAttribute("aria-describedby", "wagerRange");
         expect(errorEl).not.toBeNull();
         expect(errorEl.textContent).toContain("1000");
     });

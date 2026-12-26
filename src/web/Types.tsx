@@ -8,6 +8,11 @@ export interface IPlayer {
     playerId?: string;
 }
 
+// SignalR replaces the connection on mobile resume. Final submissions belong to the durable player slot.
+export function finalPlayerKey(player: IPlayer) {
+    return player.playerId ? "player:" + player.playerId : player.connectionId;
+}
+
 export interface ITeam {
     name: string;
 
@@ -51,6 +56,5 @@ export interface ICategoryMetadata {
     airDate: string;
     season: number;
     fileName: string;
-    int;
-    index;
+    index: number;
 }

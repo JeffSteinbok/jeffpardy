@@ -1,8 +1,9 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { UiDialog } from "../../../components/UiDialog";
 import * as React from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Alert } from "@mui/material";
+import { DialogContent, DialogActions, Button, Alert } from "@mui/material";
 import { IGameData } from "../Types";
 import { JsonEditor } from "../../../components/JsonEditor";
 
@@ -213,22 +214,18 @@ export class CustomCategoryDialog extends React.Component<ICustomCategoryDialogP
 
     public render() {
         return (
-            <Dialog
+            <UiDialog
+                title={this.props.pasteMode ? "Paste Game Data JSON or Load from File" : "Modify Game Data JSON"}
+                fullScreen
                 open={true}
                 keepMounted
-                fullWidth
-                maxWidth="lg"
                 onClose={this.props.onClose}
-                PaperProps={{ className: "gameDialog", style: { height: "85vh" } }}
             >
-                <DialogTitle>
-                    {this.props.pasteMode ? "Paste Game Data JSON or Load from File" : "Modify Game Data JSON"}
-                </DialogTitle>
                 <DialogContent
                     style={{
                         display: "flex",
                         flexDirection: "column",
-                        overflow: "hidden",
+                        overflow: "auto",
                         paddingBottom: 0,
                         flex: 1,
                     }}
@@ -298,14 +295,14 @@ export class CustomCategoryDialog extends React.Component<ICustomCategoryDialogP
                     />
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={this.props.onClose} style={{ backgroundColor: "#555", color: "white" }}>
+                    <Button onClick={this.props.onClose} className="jpCancel">
                         Cancel
                     </Button>
                     <Button onClick={() => this.handleOk()} color="primary">
                         Ok
                     </Button>
                 </DialogActions>
-            </Dialog>
+            </UiDialog>
         );
     }
 

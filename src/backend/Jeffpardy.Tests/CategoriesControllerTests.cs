@@ -80,6 +80,17 @@ namespace Jeffpardy.Tests
                 Assert.Equal(6, (await controller.GetRandomRound(0, true)).Categories.Length);
                 Assert.Equal(Id(pool[12]), (await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy, true)).ArchiveId);
 
+                // Changing the date alone cannot make the played archive slot eligible.
+                pool[12].AirDate = pool[12].AirDate.AddDays(1);
+                Assert.Null(await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy));
+
+                // A different slot with the original title and a different air date is still eligible.
+                pool[13].Title = pool[12].Title;
+                pool[13].AirDate = pool[12].AirDate.AddYears(1);
+                _mockCache.Setup(c => c.FinalJeopardyCategoryList).Returns([pool[12], pool[13]]);
+                Assert.Equal(Id(pool[13]), (await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy)).ArchiveId);
+
+                _mockCache.Setup(c => c.FinalJeopardyCategoryList).Returns([pool[12]]);
                 controller.Request.QueryString = QueryString.Create("exclude", Id(pool[12]));
                 Assert.Null(await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy, true));
                 Assert.Null(await controller.GetGameData(true));

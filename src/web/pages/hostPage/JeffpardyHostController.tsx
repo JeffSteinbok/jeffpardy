@@ -7,7 +7,7 @@ import { IScoreboard } from "./scoreboard/Scoreboard";
 import { WebServerApiManager, IApiExecutionContext } from "../../utilities/WebServerApiManager";
 import { IHostPage, HostPageViewMode } from "./HostPage";
 import { IHostSignalRClient, HostSignalRClient } from "./HostSignalRClient";
-import { IPlayer, IBuzzerAttempt, TeamDictionary, ITeam } from "../../Types";
+import { finalPlayerKey, IPlayer, IBuzzerAttempt, TeamDictionary, ITeam } from "../../Types";
 import { Debug, DebugFlags } from "../../utilities/Debug";
 import {
     RoundDescriptor,
@@ -343,7 +343,7 @@ export class JeffpardyHostController {
         // TODO:  Something to stop a wager from being entered twice, or after the clue is shown
         // Or, take this all out of the controller
         Logger.debug("JeffpardyHostController:submitWager", user, wager);
-        this.finalJeffpardyWagers[user.connectionId] = wager;
+        this.finalJeffpardyWagers[finalPlayerKey(user)] = wager;
         this.hostPage.onUpdateFinalJeffpardy(this.finalJeffpardyWagers, this.finalJeffpardyAnswers);
     }
 
@@ -351,7 +351,7 @@ export class JeffpardyHostController {
         // TODO:  Something to stop an answer from being entered twice, or after the tally has started.
         // Or, take this all out of the controller
         Logger.debug("JeffpardyHostController:submitAnswer", user, answer);
-        this.finalJeffpardyAnswers[user.connectionId] = { answer: answer, responseTime: responseTime };
+        this.finalJeffpardyAnswers[finalPlayerKey(user)] = { answer: answer, responseTime: responseTime };
         this.hostPage.onUpdateFinalJeffpardy(this.finalJeffpardyWagers, this.finalJeffpardyAnswers);
     }
 

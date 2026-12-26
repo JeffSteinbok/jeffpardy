@@ -18,8 +18,12 @@ describe("HostWindowQrDialog", () => {
 
     it("renders the private host window URI as a QR code", () => {
         const uri = "https://localhost/hostSecondary#AAAAAABBBBBB";
-        const { getByTestId } = render(<HostWindowQrDialog hostSecondaryWindowUri={uri} onClose={vi.fn()} />);
+        const { getByTestId, queryByTestId, getByText } = render(
+            <HostWindowQrDialog hostSecondaryWindowUri={uri} onClose={vi.fn()} />
+        );
 
+        expect(queryByTestId("host-window-qr")).toBeNull();
+        fireEvent.click(getByText("Reveal private QR"));
         expect(getByTestId("host-window-qr")).toHaveAttribute("data-value", uri);
     });
 

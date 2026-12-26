@@ -4,8 +4,11 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import { Attribution } from "../../components/attribution/Attribution";
 import { IosDownload } from "../../components/IosDownload";
+import { UiIcon } from "../../components/UiIcon";
+
 /**
  * Root page for the application, begins the rendering.
  */
@@ -16,27 +19,34 @@ export class StartPage extends React.Component {
 
     public render() {
         return (
-            <div id="startPage">
-                <div className="startPageContent">
-                    <div className="titleContainer">
+            <div id="startPage" className="jpPage">
+                <main className="startPageContent">
+                    <h1>
                         <img src="/images/JeffpardyTitle.png" className="startPageLogo" alt="Jeffpardy" />
-                    </div>
-                    <div className="startPageActions">
-                        <div className="startPageButtons">
-                            <a href="/host" className="startPageButton jeffpardy-label">
-                                <span className="buttonLabel">Host a Game</span>
-                            </a>
-                            <a href="/player" className="startPageButton jeffpardy-label">
-                                <span className="buttonLabel">Join a Game</span>
-                            </a>
-                        </div>
-                        <a href="/HowToPlay" className="howToPlayLink jeffpardy-label">
-                            New here? How to Play &rarr;
+                    </h1>
+                    <div className="startPageButtons">
+                        <a href="/host" className="jpCard startPageButton" aria-label="Host a Game">
+                            <UiIcon name="host" />
+                            <span>
+                                <strong>Host a Game</strong>
+                                <small>Set up the board and run the game.</small>
+                            </span>
+                            <UiIcon name="next" />
                         </a>
-                        <IosDownload />
+                        <a href="/player" className="jpCard startPageButton" aria-label="Join a Game">
+                            <UiIcon name="players" />
+                            <span>
+                                <strong>Join a Game</strong>
+                                <small>Enter your code and get a buzzer.</small>
+                            </span>
+                            <UiIcon name="next" />
+                        </a>
                     </div>
-                </div>
-                <div className="flexGrowSpacer" />
+                    <a href="/HowToPlay" className="howToPlayLink">
+                        How to Play <UiIcon name="next" />
+                    </a>
+                    <IosDownload />
+                </main>
                 <Attribution />
             </div>
         );

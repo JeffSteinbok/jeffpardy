@@ -1,0 +1,20 @@
+/* Shared values only. Gameplay keeps its own theme. */
+:root {
+    --jp-base: #081448;
+    --jp-surface: #142d91;
+    --jp-primary: #1756d6;
+    --jp-hover: #2063df;
+    --jp-pressed: #1046b4;
+    --jp-text: #fff;
+    --jp-muted: #c5d7ff;
+    --jp-gold: #ffd34d;
+    --jp-border: #ffffff40;
+    --jp-font: "Segoe UI", system-ui, sans-serif;
+    --jp-sm: 0.875rem;
+    --jp-body: 1rem;
+    --jp-title: 1.5rem;
+    --jp-gap: 16px;
+    --jp-radius: 12px;
+    --jp-focus: 3px solid white;
+    --jp-background: radial-gradient(ellipse at top, var(--jp-surface), var(--jp-base) 90%);
+}

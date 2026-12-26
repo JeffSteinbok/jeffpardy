@@ -9,14 +9,34 @@ import { IGameData } from "../Types";
  * typically pasted from an Excel template.
  */
 export function parseGameDataFromTsv(tsv: string): IGameData {
-    const lines: string[] = tsv.split("\n");
+    if (!tsv.trim()) throw new Error("Paste the filled Excel template before loading.");
+    const lines = tsv.replace(/\r\n?/g, "\n").trimEnd().split("\n");
+    const final = lines.length === 30 ? 26 : 13;
+    if (lines.length !== final + 4)
+        throw new Error("Copy all 30 rows (17 for one round), including blank separator rows.");
+    for (let start = 0; start < final; start += 13) {
+        if (lines[start].trim() !== "Round " + (1 + start / 13) || lines[start + 12].trim()) {
+            throw new Error("Keep the round headings and blank rows from the template.");
+        }
+        for (let row = start + 1; row <= start + 11; row++) {
+            const cells = lines[row].split("\t");
+            if (cells.length !== 6 || cells.some((cell) => !cell.trim()))
+                throw new Error(`Row ${row + 1} needs six filled cells separated by tabs.`);
+        }
+    }
+    if (
+        !/^(Round 3|Final Jeffpardy)$/i.test(lines[final].trim()) ||
+        lines.slice(final + 1).some((row) => !row.trim() || row.trimEnd().includes("\t"))
+    ) {
+        throw new Error(
+            "Finish with Round 3, then the Final category, clue and response on separate rows in column A."
+        );
+    }
 
     const gameData: IGameData = {
         rounds: [],
         finalJeffpardyCategory: null,
     };
-
-    let finalJeffpardyLineStart: number = 13;
 
     gameData.rounds.push({
         id: 0,
@@ -24,25 +44,24 @@ export function parseGameDataFromTsv(tsv: string): IGameData {
         categories: parseRoundFromTsv(lines, 0),
     });
 
-    if (lines[13].startsWith("Round 2")) {
+    if (final === 26) {
         gameData.rounds.push({
             id: 1,
             name: "Super Jeffpardy",
             categories: parseRoundFromTsv(lines, 13),
         });
-        finalJeffpardyLineStart = 26;
     }
 
     gameData.finalJeffpardyCategory = {
-        title: lines[finalJeffpardyLineStart + 1],
+        title: lines[final + 1].trim(),
         comment: "",
         airDate: "1900-01-21T00:11:00",
         hasDailyDouble: false,
         isAsked: false,
         clues: [
             {
-                clue: lines[finalJeffpardyLineStart + 2],
-                question: lines[finalJeffpardyLineStart + 3],
+                clue: lines[final + 2].trim(),
+                question: lines[final + 3].trim(),
                 isDailyDouble: false,
                 isAsked: false,
                 value: 0,

@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { TeamDictionary } from "../../Types";
+import { UiIcon } from "../UiIcon";
 import { Logger } from "../../utilities/Logger";
 
 export interface IPlayerListProps {
@@ -100,7 +101,7 @@ export class PlayerList extends React.Component<IPlayerListProps> {
                                         <div className="finalTeam">
                                             {index === 0 && (
                                                 <span className="winnerTrophy" role="img" aria-label="Winner">
-                                                    🏆
+                                                    <UiIcon name="trophy" />
                                                 </span>
                                             )}
                                             <div>

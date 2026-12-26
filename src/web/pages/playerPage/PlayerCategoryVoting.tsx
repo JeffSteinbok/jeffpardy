@@ -83,7 +83,7 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
             onKeyDown={(event) => event.stopPropagation()}
         >
             <h1 className={boards ? "jeffpardy-label" : undefined}>
-                {boards ? "Choose a Super board" : "Choose a category"}
+                {boards ? "Choose a Super Jeffpardy board" : "Choose a category"}
             </h1>
             {open && <p>Voting closes in {seconds}s</p>}
             {!open && <p>Voting has closed.</p>}
@@ -118,6 +118,15 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                             );
                         })}
                     </fieldset>
+                    <p aria-live="polite">
+                        {!connected
+                            ? "Reconnect to vote."
+                            : !selection
+                            ? boards
+                                ? "Choose one full board to enable Vote."
+                                : "Choose one category to enable Vote."
+                            : ""}
+                    </p>
                     <button type="submit" disabled={selection == null || pending || !connected}>
                         {pending ? "Sending…" : "Vote"}
                     </button>

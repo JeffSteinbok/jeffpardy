@@ -80,6 +80,11 @@ it("sends only the prepared six categories and lets the server draw the alternat
     );
 });
 
+it("names the Super Jeffpardy board in the open host vote", async () => {
+    host(true, { id: "poll", status: "open", remainingMilliseconds: 20000, winnerSlots: 1, options });
+    expect(await screen.findByRole("heading", { name: "Choose a Super Jeffpardy board" })).toBeVisible();
+});
+
 it("locks confirmation to the most popular board", async () => {
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [1, 3], winnerSlots: 1, options });
     expect(await screen.findByText("Winning board")).toBeVisible();
@@ -95,12 +100,20 @@ it("locks confirmation to the most popular board", async () => {
 it.each([
     [0, 0],
     [2, 2],
-])("requires a single board for a %i–%i tie", async (a, b) => {
+])("explains the host choice for a %i–%i result", async (a, b) => {
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [a, b], winnerSlots: 1, options });
     const confirm = await screen.findByText("Confirm board");
+    const hint = a === 0 ? "Choose a board to continue." : "Choose a board to break the tie.";
+    expect(screen.getByRole("heading", { name: a === 0 ? "No votes received" : "Tie" })).toBeVisible();
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(confirm).toHaveAccessibleDescription(hint);
     expect(confirm).toBeDisabled();
-    expect(screen.queryByText(/votes?\b/i)).toBeNull();
+    fireEvent.click(confirm);
+    expect(invoke.mock.calls.some(([method]) => method === "ConfirmCategoryPoll")).toBe(false);
+    expect(screen.getAllByRole("radio")[1]).toHaveAccessibleDescription(hint);
     fireEvent.click(screen.getAllByRole("radio")[1]);
+    expect(confirm).toBeEnabled();
+    expect(confirm).toHaveAccessibleDescription("Confirm your choice to continue.");
     fireEvent.click(screen.getAllByRole("radio")[0]);
     fireEvent.click(confirm);
     await waitFor(() => expect(onWinners).toHaveBeenCalledWith(round.categories));
@@ -115,9 +128,13 @@ it("shows both sets of titles and submits one board ID through v1", async () => 
         </PlayerCategoryVoting>
     );
     const choices = await screen.findAllByRole("radio");
+    expect(screen.getByRole("heading", { name: "Choose a Super Jeffpardy board" })).toBeVisible();
     expect(choices).toHaveLength(2);
     for (const option of options) for (const title of option.titles) expect(screen.getByText(title)).toBeVisible();
+    expect(screen.getByText("Choose one full board to enable Vote.")).toBeVisible();
+    expect(screen.getByText("Vote")).toBeDisabled();
     fireEvent.click(choices[1]);
+    expect(screen.getByText("Vote")).toBeEnabled();
     fireEvent.click(screen.getByText("Vote"));
     expect(await screen.findByRole("status")).toHaveTextContent("Board 2");
     expect(hub.invoke).toHaveBeenCalledWith("CastCategoryBallot", "GAME", 1, "poll", "1");
