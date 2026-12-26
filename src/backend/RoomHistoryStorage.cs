@@ -86,7 +86,7 @@ public sealed partial class RoomHistoryStorage(BlobContainerClient container, bo
     private async IAsyncEnumerable<(BlobItem Item, Guid Id)> ListGamesAsync(string room)
     {
         var prefix = $"{RoomPrefix(room)}games/";
-        await foreach (var item in container.GetBlobsAsync(BlobTraits.Metadata, prefix: prefix))
+        await foreach (var item in container.GetBlobsAsync(BlobTraits.Metadata, BlobStates.None, prefix, cancellationToken: default))
             if (item.Name.EndsWith(".json", StringComparison.Ordinal) &&
                 Guid.TryParseExact(item.Name[prefix.Length..^5], "N", out var id))
                 yield return (item, id);
@@ -208,7 +208,7 @@ public sealed partial class RoomHistoryStorage(BlobContainerClient container, bo
     {
         if (!await ExistsPrivateAsync()) return [];
         var games = new List<CompletedGame>();
-        await foreach (var item in container.GetBlobsAsync(prefix: $"{RoomPrefix(room)}games/"))
+        await foreach (var item in container.GetBlobsAsync(BlobTraits.None, BlobStates.None, $"{RoomPrefix(room)}games/", cancellationToken: default))
         {
             var (game, _) = await ReadAsync<CompletedGame>(container.GetBlobClient(item.Name));
             if (game != null)
