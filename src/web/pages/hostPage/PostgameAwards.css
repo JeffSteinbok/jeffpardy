@@ -1,7 +1,7 @@
 .postgameAwards > div {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-    gap: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: 1rem 3rem;
 }
 
 .postgameAwards article {
@@ -49,15 +49,16 @@
 }
 
 .postgameAwards li {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 12px;
+    gap: 2px 12px;
+    overflow-wrap: anywhere;
     font-size: 1.18rem;
 }
 
 .postgameAwards li + li {
-    margin-top: 6px;
+    margin-top: 12px;
 }
 
 .postgameAwards span {
@@ -88,6 +89,7 @@
         padding: 14px;
     }
     .postgameAwards span {
+        flex-basis: 100%;
         font-size: 0.96rem;
     }
     .postgameAwards li {
