@@ -106,10 +106,10 @@ it("keeps recording controls hidden when the service is disabled", async () => {
         render(<HostStartScreen {...props} />);
     });
     const vote = screen.getByRole("switch", { name: "Board voting" });
-    const help = screen.getByRole("button", { name: "About Board voting" });
-    fireEvent.click(help);
+    expect(screen.queryByRole("button", { name: /About Board voting/ })).toBeNull();
+    act(() => vote.focus());
     expect(screen.getByRole("tooltip")).toHaveTextContent("20 seconds");
-    fireEvent.keyDown(help, { key: "Escape" });
+    fireEvent.keyDown(vote, { key: "Escape" });
     expect(screen.queryByRole("tooltip")).toBeNull();
     expect(vote).not.toBeChecked();
     fireEvent.click(vote);

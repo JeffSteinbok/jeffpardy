@@ -24,6 +24,10 @@ export function SetupControl({ label, hint, checked, onClick, disabled, buttonRe
         document.addEventListener("keydown", close);
         return () => document.removeEventListener("keydown", close);
     }, [open]);
+    const hold = useRef<number>(null);
+    const held = useRef(false);
+    const cancelHold = () => window.clearTimeout(hold.current);
+    useEffect(() => cancelHold, []);
     const id = useId();
     const anchor = useRef<HTMLDivElement>(null);
     const reroll = checked === undefined;
@@ -54,22 +58,30 @@ export function SetupControl({ label, hint, checked, onClick, disabled, buttonRe
                     aria-checked={checked}
                     aria-label={label}
                     aria-describedby={id}
-                    onClick={() => {
+                    onPointerDown={(event) => {
+                        held.current = false;
+                        if (event.pointerType !== "touch") return;
+                        hold.current = window.setTimeout(() => {
+                            held.current = true;
+                            setOpen(true);
+                        }, 450);
+                    }}
+                    onPointerCancel={cancelHold}
+                    onPointerUp={cancelHold}
+                    onContextMenu={(event) => {
+                        if (held.current) event.preventDefault();
+                    }}
+                    onClick={(event) => {
+                        if (held.current && event.detail !== 0) {
+                            held.current = false;
+                            return;
+                        }
                         setOpen(false);
                         onClick();
                     }}
                 >
                     {reroll && <UiIcon name="reroll" />} {label}
                     {!reroll && <span className="switchState">{checked ? "On" : "Off"}</span>}
-                </button>
-                <button
-                    type="button"
-                    className="setupHelp"
-                    aria-label={`About ${label}`}
-                    aria-describedby={id}
-                    onClick={() => setOpen(true)}
-                >
-                    <span aria-hidden="true">?</span>
                 </button>
                 <span id={id} hidden>
                     {hint}

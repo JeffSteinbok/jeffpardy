@@ -280,18 +280,9 @@ div.hostSetup .categoryListContainer .viewCategory {
     align-items: center;
 }
 
-div.hostSetup .setupControl .setupHelp {
-    width: 36px;
-    padding: 0;
-    color: var(--jp-muted);
-}
-
-.setupHelp span {
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    width: 17px;
-    line-height: 17px;
-    font-size: 0.78rem;
+.setupControl button {
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .setupTip {
