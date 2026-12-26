@@ -2,7 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 import { describe, it, expect, vi } from "vitest";
-import { render, within } from "@testing-library/react";
+import { fireEvent, render, within } from "@testing-library/react";
 import * as React from "react";
 
 // Mock createRoot to prevent the module-level mount side effect in StartPage.tsx
@@ -24,6 +24,16 @@ import { StartPage } from "./StartPage";
 vi.restoreAllMocks();
 
 describe("StartPage", () => {
+    it("keeps the logo footprint and skips the entrance on keyboard focus", () => {
+        const { container } = render(<StartPage />);
+        const logo = container.querySelector(".startPageLogo");
+        expect(logo).toHaveAttribute("width", "1216");
+        expect(logo).toHaveAttribute("height", "323");
+        expect(container.querySelector(".homeIntro")).toBeInTheDocument();
+        fireEvent.focus(within(container).getByRole("link", { name: "Host a Game" }));
+        expect(container.querySelector(".homeIntro")).toBeNull();
+    });
+
     it("renders the title logo", () => {
         const { container } = render(<StartPage />);
         const logo = container.querySelector("img.startPageLogo") as HTMLImageElement;
