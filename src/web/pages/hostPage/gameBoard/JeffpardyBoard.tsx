@@ -536,6 +536,11 @@ export class JeffpardyBoard
 
         const dailyDoubleMaxBet =
             this.state.activeClue != null && this.state.activeClue.isDailyDouble ? this.getDailyDoubleMaxBet() : 0;
+        const controller = this.props.jeffpardyHostController;
+        const superRound = controller.gameData.rounds[1];
+        const offerVote = controller.roomAuthorized
+            ? controller.voteOnSuperBoard
+            : superRound?.categories.length >= 2 && superRound?.categories.length <= 6;
         const showingFinalClue = this.state.jeopardyBoardView == JeopardyBoardView.FinalClue;
         const showingFinalTally = this.state.jeopardyBoardView == JeopardyBoardView.FinalTally;
 
@@ -599,14 +604,11 @@ export class JeffpardyBoard
                                 totalNonFinalRounds={this.props.jeffpardyHostController.gameData.rounds.length}
                                 onStartNewRound={this.startNewRound}
                                 categoryVoting={
-                                    this.props.round === 0 &&
-                                    this.props.jeffpardyHostController.gameData.rounds[1]?.categories.length >= 2 &&
-                                    this.props.jeffpardyHostController.gameData.rounds[1]?.categories.length <= 6 &&
-                                    this.props.gameCode ? (
+                                    this.props.round === 0 && superRound && offerVote && this.props.gameCode ? (
                                         <HostCategoryVoting
                                             controller={this.props.jeffpardyHostController}
                                             gameCode={this.props.gameCode}
-                                            round={this.props.jeffpardyHostController.gameData.rounds[1]}
+                                            round={superRound}
                                             onStartRound={this.startNewRound}
                                             setRoundBlocked={this.setCategoryVotingRoundBlocked}
                                             onWinners={this.applyCategoryPollWinners}

@@ -54,6 +54,8 @@ export class JeffpardyHostController {
 
     historyId: string = null;
     saveStats = true;
+    voteOnSuperBoard = false;
+    superVoteAttempt?: Promise<void>;
     allowPreviouslyPlayed = false;
     roomAuthorized = false;
 
@@ -282,9 +284,13 @@ export class JeffpardyHostController {
             });
         }
 
-        this.gameData = gameData;
+        this.applyPreparedBoard(gameData);
+    };
 
-        this.hostPage.onGameDataLoaded(this.gameData);
+    // Saved games already contain the assigned values and Daily Doubles.
+    public applyPreparedBoard = (gameData: IGameData) => {
+        this.gameData = gameData;
+        this.hostPage.onGameDataLoaded(gameData);
     };
 
     public setCustomGameData(gameData: IGameData) {

@@ -138,66 +138,67 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                     <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
                     <strong>Host only · Do not share</strong>
                 </header>
+                <main>
+                    {this.state.hostSecondardyPageState == HostSecondardyPageState.None && (
+                        <section className="jpCard">
+                            <h1>Private host window</h1>
 
-                {this.state.hostSecondardyPageState == HostSecondardyPageState.None && (
-                    <section className="jpCard">
-                        <h1>Private host window</h1>
-
-                        {window.location.hash.length === 13 ? (
-                            <p>
-                                Keep this window on a private screen beside the game. Clues and answers will appear here
-                                when the round starts.
-                            </p>
-                        ) : (
-                            <p>Open this window from Host a Game on the setup screen.</p>
-                        )}
-                    </section>
-                )}
-                {this.state.hostSecondardyPageState == HostSecondardyPageState.StartRound && (
-                    <div>
-                        <div className="roundName">{this.state.round.name} Round</div>
-                        <ul className="categories">
-                            {this.state.round.categories.map((category, index) => {
-                                return (
-                                    <li key={index}>
-                                        <div className="privateCategory">
-                                            <span className="categoryTitle">{category.title}</span>
-                                            <span>{formatAirDate(category.airDate)}</span>
-                                        </div>
-                                        <div>{category.comment}</div>
-                                    </li>
-                                );
-                            })}
-                        </ul>
-                    </div>
-                )}
-                {this.state.hostSecondardyPageState == HostSecondardyPageState.ShowClue && (
-                    <div className="privateClue">
-                        <h2>Clue</h2>
-                        <div
-                            className="clue"
-                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.clue) }}
-                        />
-                        <h2>Correct response</h2>
-                        <div
-                            className="question"
-                            dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.question) }}
-                        />
-                    </div>
-                )}
-                {this.state.topBuzzers.length > 0 && (
-                    <div className="buzzerResults">
-                        {this.state.topBuzzers.map((attempt, i) => (
-                            <div key={i} className={"buzzerResult" + (i === 0 ? " buzzerWinner" : "")}>
-                                <span className="buzzerRank">{i + 1}</span>
-                                <span className="buzzerName">
-                                    {attempt.player.name} ({attempt.player.team})
-                                </span>
-                                <span className="buzzerTime">{attempt.time}ms</span>
-                            </div>
-                        ))}
-                    </div>
-                )}
+                            {window.location.hash.length === 13 ? (
+                                <p>
+                                    Keep this window on a private screen beside the game. Clues and answers will appear
+                                    here when the round starts.
+                                </p>
+                            ) : (
+                                <p>Open this window from Host a Game on the setup screen.</p>
+                            )}
+                        </section>
+                    )}
+                    {this.state.hostSecondardyPageState == HostSecondardyPageState.StartRound && (
+                        <div>
+                            <div className="roundName">{this.state.round.name} Round</div>
+                            <ul className="categories">
+                                {this.state.round.categories.map((category, index) => {
+                                    return (
+                                        <li key={index}>
+                                            <div className="privateCategory">
+                                                <span className="categoryTitle">{category.title}</span>
+                                                <span>{formatAirDate(category.airDate)}</span>
+                                            </div>
+                                            <div>{category.comment}</div>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    )}
+                    {this.state.hostSecondardyPageState == HostSecondardyPageState.ShowClue && (
+                        <div className="privateClue">
+                            <h2>Clue</h2>
+                            <div
+                                className="clue"
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.clue) }}
+                            />
+                            <h2>Correct response</h2>
+                            <div
+                                className="question"
+                                dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.question) }}
+                            />
+                        </div>
+                    )}
+                    {this.state.topBuzzers.length > 0 && (
+                        <div className="buzzerResults">
+                            {this.state.topBuzzers.map((attempt, i) => (
+                                <div key={i} className={"buzzerResult" + (i === 0 ? " buzzerWinner" : "")}>
+                                    <span className="buzzerRank">{i + 1}</span>
+                                    <span className="buzzerName">
+                                        {attempt.player.name} ({attempt.player.team})
+                                    </span>
+                                    <span className="buzzerTime">{attempt.time}ms</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </main>
             </div>
         );
     }

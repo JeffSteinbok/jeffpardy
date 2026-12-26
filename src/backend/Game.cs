@@ -120,6 +120,12 @@ namespace Jeffpardy
             }
         }
 
+        internal bool HasConnectedHost(string hostCode)
+        {
+            lock (_lock) return hostConnections.Count > 0 && !string.IsNullOrEmpty(hostCode) &&
+                string.Equals(HostCode, hostCode, StringComparison.OrdinalIgnoreCase);
+        }
+
         public bool IsHost(string connectionId)
         {
             lock (_lock) return hostConnections.Contains(connectionId);

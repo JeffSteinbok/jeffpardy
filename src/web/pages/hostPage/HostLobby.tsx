@@ -54,6 +54,15 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
     }
 
     public render() {
+        return (
+            <div className="withAttribution">
+                {this.renderPage()}
+                <Attribution showArchiveAttribution={this.props.showArchiveAttribution} />
+            </div>
+        );
+    }
+
+    private renderPage() {
         Logger.debug("Lobby:render", this.props.teams);
         const playerUri: string = playerInvitation(this.props.gameCode);
 
@@ -95,7 +104,6 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
                     Start Game
                 </button>
                 <div className="flexGrowSpacer"></div>
-                <Attribution showArchiveAttribution={this.props.showArchiveAttribution} />
             </div>
         );
     }

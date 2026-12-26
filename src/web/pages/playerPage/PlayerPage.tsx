@@ -661,6 +661,15 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     }
 
     public render() {
+        return (
+            <div className="withAttribution">
+                {this.renderPage()}
+                <Attribution />
+            </div>
+        );
+    }
+
+    private renderPage() {
         let buzzerButtonText: string = this.state.buzzerActive ? "Buzz" : "Wait";
         let buzzerClassName: string;
         let showBuzzerReactionTime: boolean = false;
@@ -996,8 +1005,6 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                         </div>
                     </div>
                 )}
-
-                <Attribution />
             </div>
         );
     }

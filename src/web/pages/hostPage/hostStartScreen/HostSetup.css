@@ -6,10 +6,6 @@ div.hostStartPage.hostSetup {
     font-family: var(--jp-font);
 }
 
-div.hostSetup::before {
-    display: none;
-}
-
 div.hostSetup div.titleContainer {
     height: clamp(54px, 8vh, 76px);
     margin: 0;
@@ -259,7 +255,54 @@ div.hostSetup .categoryListContainer .viewCategory {
     padding-left: 8px;
 }
 
+.customGameActions {
+    justify-content: center;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 620px) {
+    .customGameActions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+.rerollStatus {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.setupControl {
+    display: flex;
+    align-items: center;
+}
+
+.setupControl button {
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.setupTip {
+    max-width: min(280px, 80vw);
+    background: #f3f7ff;
+    color: #081448;
+    padding: 10px 14px;
+    font: 500 0.9rem/1.45 var(--jp-font);
+    box-shadow: 0 4px 14px #0006;
+    border-radius: 8px;
+    z-index: 1250;
+}
+
+.statsOption .switchState {
+    flex: none;
+    width: 24px;
+}
+
 .statsOption {
+    gap: 0;
     min-height: 44px;
 }
 
@@ -283,13 +326,6 @@ div.hostSetup .setupFooter .primaryAction {
 .lobbyEntry {
     flex: none;
     margin-left: auto;
-}
-.hostSetup .attribution {
-    margin-top: auto;
-    font-style: normal;
-    font-size: 0.65rem;
-    color: #c3ccf3;
-    line-height: 1.45;
 }
 
 .privateHost {
@@ -412,7 +448,7 @@ div.hostSetup .setupHistory button {
         padding-left: 0;
     }
     .statsOption {
-        min-height: 132px;
+        min-height: 176px;
         flex-wrap: nowrap;
         flex-direction: column;
     }
@@ -468,10 +504,6 @@ div.hostSetup .setupHistory button {
     div.hostSetup div.titleContainer {
         height: 54px;
     }
-    div.hostSetup .attribution {
-        padding-top: 0;
-        line-height: 1.3;
-    }
 }
 
 @media (max-width: 375px) {
@@ -512,4 +544,61 @@ div.hostSetup .setupHistory button {
     background-image: none;
     border-radius: 9px;
     overflow: hidden auto;
+}
+
+.jpDialog.customCategoryDetails > .MuiDialogContent-root {
+    scrollbar-gutter: auto;
+}
+
+.hostSetup .lobbyEntry {
+    display: grid;
+    gap: 4px;
+}
+
+.preparedGames table {
+    color: var(--jp-text);
+    border-collapse: collapse;
+    width: 100%;
+    text-align: left;
+    table-layout: fixed;
+}
+.preparedGames th,
+.preparedGames td {
+    border-bottom: 1px solid var(--jp-border);
+    padding: 10px 4px;
+    overflow-wrap: anywhere;
+}
+.preparedGames thead th {
+    color: var(--jp-gold);
+}
+.preparedGames td:last-child {
+    text-align: right;
+}
+.preparedGames td .MuiButton-root {
+    padding-inline: 8px;
+    margin-block: 2px;
+}
+.preparedGames #saveBoard input:focus-visible {
+    outline: none;
+}
+.preparedGames #saveBoard .Mui-focused fieldset {
+    border: var(--jp-focus);
+}
+
+@media (max-width: 720px) {
+    div.hostStartPage.hostSetup:has(.lobbyEntry button + button) {
+        scroll-padding-bottom: 132px;
+    }
+}
+@media (max-width: 500px) {
+    .preparedGames table {
+        font-size: 0.89rem;
+    }
+    .preparedGames th:last-child {
+        width: 82px;
+    }
+    .preparedGames td .MuiButton-root {
+        font-size: 0.875rem;
+        width: 100%;
+    }
 }
