@@ -1,0 +1,31 @@
+@page "/ios/privacy"
+@{
+    Layout = "_IosLayout";
+    ViewData["Title"] = "Privacy · Jeffpardy for iOS";
+}
+
+<section class="jpCard">
+    <h1>Privacy in Jeffpardy for iOS</h1>
+    <p>Before joining, ask the host whether <strong>Save stats</strong> is on. Even when you play as a guest, your name and results can appear in room history. Choose a nickname you’re comfortable sharing.</p>
+</section>
+<section class="jpCard">
+    <h2>During a game</h2>
+    <p>The app sends the game code, a player identifier, your chosen name or saved player, and your team to the Jeffpardy server to connect you and let you rejoin. Other people in the game can see names, teams and buzz results.</p>
+    <p>The server uses buzz times, category votes, wagers and final answers to run the game. Your answers and wagers can be revealed during play. Server error logs can include game codes and connection identifiers.</p>
+</section>
+<section class="jpCard">
+    <h2>Saved players and room history</h2>
+    <p>People with the game code can see the room’s list of saved players in the lobby. Choosing a saved player links recorded results across games. A guest plays under a separate name without that roster link.</p>
+    <p>When a room saves a finished game, Jeffpardy stores player names and identifiers, teams, clues, times, buzzes and answer rulings in Microsoft Azure storage. Authorized hosts can review those records. Leaving the game doesn’t erase them.</p>
+    <p>The host can turn off <strong>Save stats</strong> before play starts to keep that game out of room history. The room’s roster remains available.</p>
+</section>
+<section class="jpCard">
+    <h2>What the app remembers</h2>
+    <p>On this device, the app keeps generated player identifiers for reconnecting. For the last room you joined, it can remember the room identifier, team and guest name or saved player identifier in app preferences. Check the selection if you share a device.</p>
+</section>
+<section class="jpCard">
+    <h2>Camera and nearby games</h2>
+    <p>The app reads QR codes on your device and sends the decoded game or host credentials to connect. It doesn’t send camera images to Jeffpardy. Keep the private host code secret.</p>
+    <p>Nearby discovery uses local networking and a device name. A host’s second screen advertises the game code and device name so nearby players can find it.</p>
+    <p>You can turn off Camera or Local Network access in Settings under Privacy &amp; Security. Players can still enter a game code manually. See <a href="/ios/support">iOS support</a> for help joining.</p>
+</section>
