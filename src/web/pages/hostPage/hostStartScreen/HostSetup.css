@@ -602,3 +602,118 @@ div.hostSetup .setupHistory button {
         width: 100%;
     }
 }
+
+.hostSetup .airDatesButton span {
+    max-width: 14em;
+    line-height: 1.3;
+}
+
+div.airDatesPaper {
+    background: var(--jp-base);
+    border: 1px solid var(--jp-border);
+    color: var(--jp-text);
+    border-radius: var(--jp-radius);
+}
+
+.airDatesPanel {
+    width: min(460px, calc(100vw - 36px));
+    box-sizing: border-box;
+    padding: 16px;
+    font: 500 var(--jp-sm) var(--jp-font);
+    color-scheme: dark;
+}
+
+.airDatesPanel :is(.datePresets, .dateFields, footer) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.airDatesPanel label {
+    flex: 1 1 130px;
+    margin-top: 12px;
+    min-width: 0;
+}
+
+.airDatesPanel :is(button, input) {
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--jp-border);
+    border-radius: 8px;
+    background: #ffffff09;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.airDatesPanel input {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.airDatesPanel button:first-child {
+    margin-right: auto;
+}
+
+.airDatesPanel button:is([aria-pressed="true"], [type="submit"]) {
+    background: var(--jp-primary);
+    border-color: #9bb8ff;
+}
+
+.airDatesPanel button:enabled:hover {
+    background: var(--jp-hover);
+}
+
+.airDatesPanel button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.airDatesPanel p {
+    color: var(--jp-muted);
+    line-height: 1.45;
+}
+
+.airDatesPanel p[role="alert"] {
+    color: var(--jp-gold);
+}
+
+@media (max-width: 900px) {
+    .setupHeader .setupTools {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 720px) {
+    .setupHeader .setupTools {
+        justify-content: center;
+    }
+
+    div.hostSetup .setupTools .airDatesButton {
+        order: -1;
+        width: 100%;
+    }
+
+    .hostSetup .airDatesButton span {
+        max-width: none;
+    }
+}
+
+@media (max-width: 465px) {
+    .airDatesPanel .datePresets {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .airDatesPanel .datePresets button:first-child {
+        grid-column: 1 / -1;
+        margin-right: 0;
+    }
+
+    .airDatesPanel button {
+        padding: 0 5px;
+    }
+}

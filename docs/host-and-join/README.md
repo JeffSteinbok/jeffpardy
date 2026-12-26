@@ -14,6 +14,12 @@ The iPhone and iPad browser profiles reached the choice. Play in browser kept DE
 
 ## Host setup
 
+Select [Air dates · Any time](air-dates-setup.jpg) beside Game tools. Choose a decade or enter either or both dates in the [desktop panel](air-dates-panel.jpg) or [phone panel](air-dates-phone.jpg). Both endpoints count. Select **Apply dates** to update the [button summary](air-dates-applied.jpg). Use **Clear** then **Apply dates** to remove the filter.
+
+The next random draw uses those dates, including Final and a generated Super voting alternative. Applying dates leaves the current board alone. Select **Reroll all** to replace it, including manual picks. If there are too few eligible categories, widen the range or allow repeats. Manual archive searches remain unrestricted.
+
+Each round starts at a random eligible category and takes the next five in air-date order. Several can come from one episode. Played categories are skipped unless repeats are on. Single-category rerolls replace only their slot.
+
 | View | Loading | Ready | Single reroll |
 | --- | --- | --- | --- |
 | 1280 × 720 | [Desktop loading](setup-loading.jpg) | [Desktop board](setup-720.jpg) | [Desktop reroll](setup-reroll.jpg) |

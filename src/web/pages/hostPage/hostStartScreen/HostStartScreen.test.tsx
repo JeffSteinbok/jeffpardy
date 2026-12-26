@@ -151,7 +151,8 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     const reuse = await screen.findByRole("switch", { name: "Allow repeats" });
     expect(controller.randomCategoryQuery(false)).toBe("");
     fireEvent.click(reuse);
-    const expected = "?allowPreviouslyPlayed=true&exclude=round%2F1&exclude=final%2F2";
+    controller.airDates = { from: "1995-05-10", to: "2001-02-03" };
+    const expected = "?allowPreviouslyPlayed=true&from=1995-05-10&to=2001-02-03&exclude=round%2F1&exclude=final%2F2";
     let resolve: (result: Response) => void;
     const pending = new Promise<Response>((done) => {
         resolve = done;
@@ -173,7 +174,9 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     expect(request.mock.calls.at(-1)[0]).toBe("/api/Categories/RandomRound/0" + expected);
     request.mockResolvedValueOnce(Response.json(controller.gameData));
     await controller.loadGameData();
-    expect(request.mock.calls.at(-1)[0]).toBe("/api/Categories/GameData?allowPreviouslyPlayed=true");
+    expect(request.mock.calls.at(-1)[0]).toBe(
+        "/api/Categories/GameData?allowPreviouslyPlayed=true&from=1995-05-10&to=2001-02-03"
+    );
     fireEvent.click(screen.getByRole("button", { name: /View category: A very long final/ }));
     expect(
         await screen.findByRole("heading", { name: controller.gameData.finalJeffpardyCategory.title })
@@ -313,4 +316,41 @@ it("saves prepared values and Daily Doubles without identifiers or live state", 
         "X-Host-Code": "FAKE42",
         "X-Game-Code": "DEMO42",
     });
+});
+
+it("applies air dates only on the next draw, supports open ends, and keeps failed boards", async () => {
+    const { props, controller, request } = setup();
+    controller.gameData = props.gameData;
+    render(<HostStartScreen {...props} />);
+    await screen.findByRole("switch", { name: "Save stats" });
+    const button = (name: string | RegExp) => screen.getByRole("button", { name });
+    const open = () => fireEvent.click(button(/Air dates/));
+    open();
+    fireEvent.click(button("2000s"));
+    expect(screen.getByLabelText("From")).toHaveValue("2000-01-01");
+    expect(screen.getByLabelText("To")).toHaveValue("2009-12-31");
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "1999-01-01" } });
+    expect(button("Apply dates")).toBeDisabled();
+    expect(screen.getByRole("alert")).toHaveTextContent("on or after");
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "" } });
+    fireEvent.click(button("Apply dates"));
+    await screen.findByRole("button", { name: /Air dates · From 01\/01\/2000/ });
+    expect(controller.randomCategoryQuery(false)).toBe("?from=2000-01-01");
+    expect(request.mock.calls.some(([url]) => url.includes("Categories/"))).toBe(false);
+    open();
+    fireEvent.click(button("Clear"));
+    fireEvent.click(button("Cancel"));
+    await screen.findByRole("button", { name: /Air dates · From/ });
+    request.mockResolvedValueOnce(new Response(null, { status: 409 }));
+    fireEvent.click(button("Reroll all"));
+    expect(await screen.findByText(/Not enough eligible categories/)).toHaveTextContent("unchanged");
+    expect(request.mock.calls.at(-1)[0]).toBe("/api/Categories/GameData?from=2000-01-01");
+    expect(controller.gameData).toBe(props.gameData);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await screen.findByRole("button", { name: /Air dates · From/ });
+    open();
+    fireEvent.click(button("Clear"));
+    fireEvent.click(button("Apply dates"));
+    await screen.findByRole("button", { name: /Air dates · Any time/ });
+    expect(controller.randomCategoryQuery(false)).toBe("");
 });

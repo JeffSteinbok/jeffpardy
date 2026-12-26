@@ -22,6 +22,7 @@ import { CircularProgress, Snackbar, Alert, DialogContent, Menu, MenuItem } from
 
 import "./HostSetup.css";
 import { PreparedGames } from "./PreparedGames";
+import { AirDates } from "./AirDates";
 import { SetupControl } from "./SetupControl";
 import { UiIcon } from "../../../components/UiIcon";
 import { HostControls } from "./HostControls";
@@ -58,7 +59,7 @@ export interface IHostStartScreenState {
     statsEnabled: boolean;
     toolsAnchor: HTMLElement | null;
     redrawing: RedrawTarget;
-    rerollFailed?: boolean;
+    rerollError?: string;
     preparedDialog?: "save" | "load";
     preparedNotice?: string;
 }
@@ -178,8 +179,8 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
         this.setState({ redrawing: target });
         try {
             await draw();
-        } catch {
-            this.setState({ rerollFailed: true });
+        } catch (error) {
+            this.setState({ rerollError: error instanceof Error ? error.message : "Could not reroll categories." });
         } finally {
             this.setState({ redrawing: null }, () => {
                 if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
@@ -404,6 +405,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                 <RoomHistory controller={controller} onEnabled={this.showStatsOption} />
                                             </div>
                                         )}
+                                        {hasAccess && (
+                                            <AirDates controller={controller} disabled={this.state.enteringLobby} />
+                                        )}
                                         {this.renderGameTools()}
                                     </div>
                                 </header>
@@ -432,15 +436,15 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                                     "Record this game’s scores and results in room history. Turn off to play without recording stats."
                                                 )}
                                                 {this.renderReuseSwitch()}
-                                                <SetupControl
-                                                    label="Reroll all"
-                                                    hint="Immediately replace all categories, including Final and your manual picks."
-                                                    buttonRef={this.rerollAllButton}
-                                                    disabled={this.state.enteringLobby || !!this.state.redrawing}
-                                                    onClick={this.redrawBoard}
-                                                />
                                             </>
                                         )}
+                                        <SetupControl
+                                            label="Reroll all"
+                                            hint="Immediately replace all categories, including Final and your manual picks."
+                                            buttonRef={this.rerollAllButton}
+                                            disabled={this.state.enteringLobby || !!this.state.redrawing}
+                                            onClick={this.redrawBoard}
+                                        />
                                     </div>
                                 )}
                                 <div className="setupFooter">
@@ -483,7 +487,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                     <CategoryDetails
                                         roundDescriptor={this.state.selectedCategoryRoundDescriptor}
                                         category={this.state.selectedCategory}
-                                        randomExclusions={this.props.jeffpardyHostController.randomCategoryQuery()}
+                                        drawCategory={() =>
+                                            controller.drawCategory(this.state.selectedCategoryRoundDescriptor)
+                                        }
                                         accessCode={this.props.jeffpardyHostController.accessCode}
                                         onSave={(category: ICategory) => {
                                             this.props.jeffpardyHostController.replaceSingleCategory(
@@ -520,11 +526,9 @@ export class HostStartScreen extends React.Component<IHostStartScreenProps, IHos
                                 }
                             />
                         )}
-                        {this.state.rerollFailed && (
-                            <UiDialog open title="Reroll failed" onClose={() => this.setState({ rerollFailed: false })}>
-                                <DialogContent>
-                                    Could not reroll categories. Your current board is unchanged.
-                                </DialogContent>
+                        {this.state.rerollError && (
+                            <UiDialog open title="Reroll failed" onClose={() => this.setState({ rerollError: "" })}>
+                                <DialogContent>{this.state.rerollError} Your current board is unchanged.</DialogContent>
                             </UiDialog>
                         )}
                         {this.state.isCustomCategoryDialogOpen && (

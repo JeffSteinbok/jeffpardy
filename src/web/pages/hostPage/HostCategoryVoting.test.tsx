@@ -36,6 +36,8 @@ function host(roomAuthorized: boolean, poll: object | null = null) {
     const controller = {
         roomAuthorized,
         gameData: {},
+        airDates: { from: "1990-01-01", to: "" },
+        allowPreviouslyPlayed: true,
         hasStoredAccessCode: () => false,
         hostSignalRClient: { hubConnection, categoryVotingRejoined: new EventTarget() },
     } as unknown as JeffpardyHostController;
@@ -75,6 +77,19 @@ it("falls back to normal Start when no board vote is available", async () => {
     expect(invoke.mock.calls.filter(([method]) => method === "OpenRoundPoll")).toHaveLength(1);
 });
 
+it("explains a short Super draw while keeping the prepared round playable", async () => {
+    const { invoke, onStartRound } = host(true);
+    const original = invoke.getMockImplementation();
+    invoke.mockImplementation(async (method) => {
+        if (method === "OpenRoundPoll")
+            throw new Error("HubException: Fewer than six eligible Super categories match the air dates.");
+        return original(method);
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Fewer than six");
+    fireEvent.click(await screen.findByText("Start"));
+    expect(onStartRound).toHaveBeenCalledOnce();
+});
+
 it("sends only the prepared six categories and lets the server draw the alternative", async () => {
     const { invoke } = host(true);
     expect(screen.queryByText("Start vote")).toBeNull();
@@ -82,6 +97,9 @@ it("sends only the prepared six categories and lets the server draw the alternat
         expect(invoke).toHaveBeenCalledWith("OpenRoundPoll", "GAME", 1, {
             prepared: round.categories,
             finalArchiveId: undefined,
+            from: "1990-01-01",
+            to: undefined,
+            allowPreviouslyPlayed: true,
         })
     );
 });

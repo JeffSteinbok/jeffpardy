@@ -6,7 +6,8 @@ namespace Jeffpardy;
 
 public sealed record OpenCategoryPollRequest(int RoundId, Category[] Candidates, Category[] RetainedCategories,
     bool AllowHistoryReuse, int? DurationSeconds);
-public sealed record OpenRoundPollRequest(Category[] Prepared, string FinalArchiveId);
+public sealed record OpenRoundPollRequest(Category[] Prepared, string FinalArchiveId,
+    DateOnly? From = null, DateOnly? To = null, bool AllowPreviouslyPlayed = false);
 public sealed record CategoryPollOption(string Id, string Title, string[] Titles = null);
 public sealed record CategoryPollSnapshot(Guid Id, int RoundId, string Status, DateTimeOffset ClosesAt,
     long RemainingMilliseconds, int WinnerSlots, CategoryPollOption[] Options, bool CanVote, string AcceptedOptionId,

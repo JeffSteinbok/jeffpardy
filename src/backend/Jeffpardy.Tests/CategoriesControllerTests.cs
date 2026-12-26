@@ -42,6 +42,33 @@ namespace Jeffpardy.Tests
             return list;
         }
 
+        [Fact]
+        public async Task AirDateBoundsApplyToBothRoundsAndFinalWithoutRoomStorage()
+        {
+            var day = new DateOnly(2023, 1, 1);
+            var first = CreateManifestCategories(7, "J");
+            var second = CreateManifestCategories(7, "DJ");
+            var final = CreateManifestCategories(2, "F");
+            foreach (var pool in new[] { first, second, final }) pool[0].AirDate = pool[0].AirDate.AddDays(-1);
+            _mockCache.Setup(c => c.JeopardyCategoryList).Returns(first);
+            _mockCache.Setup(c => c.DoubleJeopardyCategoryList).Returns(second);
+            _mockCache.Setup(c => c.FinalJeopardyCategoryList).Returns(final);
+            _mockLoader.Setup(l => l.LoadCategoryAsync(It.IsAny<ManifestCategory>()))
+                .ReturnsAsync((ManifestCategory item) => new Category { Title = item.Title });
+            var controller = CreateController();
+            controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+            var board = await controller.GetGameData(from: day, to: day);
+            Assert.Equal(first.Skip(1).Select(c => c.Title), board.Rounds[0].Categories.Select(c => c.Title));
+            Assert.Equal(second.Skip(1).Select(c => c.Title), board.Rounds[1].Categories.Select(c => c.Title));
+            Assert.Equal("F-1", board.FinalJeffpardyCategory.Title);
+            Assert.Equal("F-0", (await controller.GetRandomCategory(RoundDescriptor.FinalJeffpardy, to: day.AddDays(-1))).Title);
+            controller.Request.QueryString = QueryString.Create("exclude", "archive:1/dj1.json/1");
+            Assert.Null(await controller.GetRandomRound(1, true, day));
+            Assert.Equal(409, controller.Response.StatusCode);
+            Assert.Null(await controller.GetGameData(from: day, to: day.AddDays(-1)));
+            Assert.Equal(400, controller.Response.StatusCode);
+        }
+
         [RoomHistoryTests.AzuriteFact]
         public async Task AllowPreviouslyPlayedSkipsOnlyRoomHistoryForBoardRoundAndFinal()
         {
