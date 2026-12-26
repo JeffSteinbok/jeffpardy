@@ -41,7 +41,7 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
             "/sounds/dailyDouble.mp3",
             "/sounds/finalJeffpardyReveal.mp3",
             "/sounds/finalJeopardy.mp3",
-            "/sounds/times-up.mp3",
+            "/sounds/times-up.wav",
         ];
         sounds.forEach((src) => {
             const audio = new Audio(src);

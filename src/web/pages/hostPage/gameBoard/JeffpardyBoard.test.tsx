@@ -277,3 +277,53 @@ it("keeps a wager and response when the player reconnects before judging", async
     press("x");
     expect(client.broadcastScores).toHaveBeenCalledExactlyOnceWith({ Blue: 400 });
 });
+
+it("closes buzzing at the deadline, cues once and waits 750 ms before revealing", async () => {
+    const { board, controller } = startFinal({}, {}, {}, false);
+    const onBuzzerTimeout = vi.fn();
+    const onAssignBuzzedInUser = vi.fn();
+    controller.scoreboard = { onBuzzerTimeout, onAssignBuzzedInUser } as unknown as typeof controller.scoreboard;
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async () => {
+        expect(controller.buzzerActive).toBe(false);
+    });
+    controller.activateBuzzer();
+    await advance(4999);
+    expect(controller.buzzerActive).toBe(true);
+    expect(play).not.toHaveBeenCalled();
+    await advance(1);
+    board.onTimerFire();
+    controller.assignBuzzedInUser(player, []);
+    expect(onAssignBuzzedInUser).not.toHaveBeenCalled();
+    expect(play).toHaveBeenCalledOnce();
+    await advance(749);
+    expect(onBuzzerTimeout).not.toHaveBeenCalled();
+    await advance(1);
+    expect(onBuzzerTimeout).toHaveBeenCalledOnce();
+});
+
+it("cancels the cue for a winner just before expiry", async () => {
+    const { controller } = startFinal({}, {}, {}, false);
+    const onAssignBuzzedInUser = vi.fn();
+    controller.scoreboard = { onAssignBuzzedInUser } as unknown as typeof controller.scoreboard;
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    controller.activateBuzzer();
+    await advance(4999);
+    controller.assignBuzzedInUser(player, []);
+    await advance(1000);
+    expect(onAssignBuzzedInUser).toHaveBeenCalledOnce();
+    expect(play).not.toHaveBeenCalled();
+});
+
+it("rejects a late winner even when the expiry callback is still queued", () => {
+    const { controller, board } = startFinal({}, {}, {}, false);
+    const onAssignBuzzedInUser = vi.fn();
+    controller.scoreboard = { onAssignBuzzedInUser } as unknown as typeof controller.scoreboard;
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    controller.activateBuzzer();
+    vi.spyOn(performance, "now").mockReturnValue(performance.now() + 5001);
+    controller.assignBuzzedInUser(player, []);
+    expect(onAssignBuzzedInUser).not.toHaveBeenCalled();
+    act(() => board.onTimerFire());
+    expect(play).toHaveBeenCalledOnce();
+    expect(board.state.timerPercentageRemaining).toBe(0);
+});

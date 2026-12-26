@@ -38,6 +38,7 @@ function makeMockBoard(): IJeffpardyBoard {
         showBoard: vi.fn(),
         startTimer: vi.fn(),
         stopTimer: vi.fn(),
+        isTimerRunning: vi.fn(),
         endRound: vi.fn(),
         advanceCategoryReveal: vi.fn(),
         showFinalJeffpardyClue: vi.fn(),
