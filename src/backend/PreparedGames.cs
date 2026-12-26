@@ -35,7 +35,7 @@ public sealed partial class RoomHistoryStorage
         if (!await ExistsPrivateAsync()) return [];
         var prefix = PreparedPrefix(room);
         var results = new List<PreparedGameSummary>();
-        await foreach (var blob in container.GetBlobsAsync(BlobTraits.Metadata, prefix: prefix))
+        await foreach (var blob in container.GetBlobsAsync(BlobTraits.Metadata, BlobStates.None, prefix, cancellationToken: default))
         {
             if (!blob.Name.EndsWith(".json", StringComparison.Ordinal) ||
                 !Guid.TryParseExact(blob.Name[prefix.Length..^5], "N", out var id)) continue;

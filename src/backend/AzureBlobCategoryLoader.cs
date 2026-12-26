@@ -44,7 +44,7 @@ namespace Jeffpardy
         {
             var categoriesContainerClient = this.blobServiceClient.GetBlobContainerClient("categories-v2");
 
-            foreach (var blobItem in categoriesContainerClient.GetBlobsByHierarchy(BlobTraits.None, BlobStates.None, "/"))
+            foreach (var blobItem in categoriesContainerClient.GetBlobsByHierarchy(BlobTraits.None, BlobStates.None, "/", prefix: null, cancellationToken: default))
             {
                 // This should be the top-level directories...
                 if (!blobItem.IsBlob)
