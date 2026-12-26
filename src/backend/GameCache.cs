@@ -57,6 +57,8 @@ namespace Jeffpardy
 
         public bool HasHistory(string gameCode) => GetGame(gameCode)?.RoomId != null;
 
+        public bool IsHost(string gameCode, string connectionId) => GetGame(gameCode)?.IsHost(connectionId) == true;
+
         public bool CanHost(string gameCode, string connectionId)
         {
             return GetGame(gameCode)?.CanUseHostControls(connectionId) ?? true;
@@ -171,6 +173,9 @@ namespace Jeffpardy
             await game.ShowClueAsync(clue);
             if (final) await game.ShowFinalJeffpardyClueAsync();
         }
+
+        public Task ClearClueAsync(string gameCode, string connectionId) =>
+            GetGame(gameCode)?.ClearClueAsync(connectionId) ?? Task.CompletedTask;
 
         public Task SetDailyDoublePhaseAsync(string gameCode, string connectionId, string team, bool answering) =>
             GetGame(gameCode)?.SetDailyDoublePhaseAsync(connectionId, team, answering) ?? Task.CompletedTask;

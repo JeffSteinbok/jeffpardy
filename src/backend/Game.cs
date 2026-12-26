@@ -84,9 +84,11 @@ namespace Jeffpardy
             lock (_lock)
             {
                 if (!hostConnections.Contains(connectionId) || currentPhase != GamePhase.Round) return;
+                if (team != null && !answering) latestClue = null;
                 dailyDoubleTeam = team;
                 dailyDoubleAnswering = answering;
             }
+            if (team != null && !answering) await NotifyClearClueAsync();
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("dailyDoublePhase", team, answering);
         }
 
@@ -400,21 +402,27 @@ namespace Jeffpardy
         {
             GameRound round;
             HostClue clue;
+            string dailyTeam;
+            bool answering;
             lock (_lock)
             {
                 round = this.latestRound;
                 clue = this.latestClue;
+                dailyTeam = currentPhase == GamePhase.Round ? dailyDoubleTeam : null;
+                answering = dailyDoubleAnswering;
             }
 
             var client = gameHubContext.Clients.Client(connectionId);
-            if (clue != null)
+            if (round != null) await client.SendAsync("startRound", HostRound(round));
+            if (dailyTeam != null) await client.SendAsync("dailyDoublePhase", dailyTeam, answering);
+            if (clue == null) return;
+
+            // A live clear or replacement may have arrived while sending the round and DD context.
+            lock (_lock)
             {
-                await client.SendAsync("showClue", clue);
+                if (!ReferenceEquals(clue, latestClue)) return;
             }
-            else if (round != null)
-            {
-                await client.SendAsync("startRound", HostRound(round));
-            }
+            await client.SendAsync("showClue", clue);
         }
 
         /// <summary>
@@ -652,11 +660,26 @@ namespace Jeffpardy
             if (clearPoll) await NotifyCategoryPollAsync();
         }
 
+        private Task NotifyClearClueAsync() =>
+            gameHubContext.Clients.Group(hostGroupName).SendAsync("clearClue");
+
+        internal async Task ClearClueAsync(string connectionId)
+        {
+            lock (_lock)
+            {
+                if (!hostConnections.Contains(connectionId) || currentPhase != GamePhase.Round) return;
+                latestClue = null;
+                dailyDoubleTeam = null;
+            }
+            await NotifyClearClueAsync();
+        }
+
         public async Task ShowClueAsync(CategoryClue clue)
         {
             var preview = new HostClue(clue.Clue, clue.Question);
             lock (_lock)
             {
+                if (currentPhase == GamePhase.GameOver || (dailyDoubleTeam != null && !dailyDoubleAnswering)) return;
                 // Keep the iOS showClue contract small and identical on live delivery and replay.
                 this.latestClue = preview;
                 if (RoomId != null && SaveStats && completedGame == null)
@@ -707,8 +730,12 @@ namespace Jeffpardy
                 clearPoll = categoryPoll != null;
                 categoryPoll = null;
                 this.currentPhase = GamePhase.GameOver;
+                latestClue = null;
+                latestRound = null;
+                dailyDoubleTeam = null;
                 this.latestScores = new Dictionary<string, int>(scores);
             }
+            await NotifyClearClueAsync();
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("endGame", scores);
             if (clearPoll) await NotifyCategoryPollAsync();
         }

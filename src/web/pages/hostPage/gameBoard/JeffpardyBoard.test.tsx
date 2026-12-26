@@ -23,6 +23,8 @@ vi.mock("../HostSignalRClient", () => ({
     HostSignalRClient: class {
         revealFinalClue = vi.fn().mockResolvedValue(undefined);
         showClue = vi.fn();
+        clearClue = vi.fn();
+        dailyDoublePhase = vi.fn();
         activateBuzzer = vi.fn();
         endFinalJeffpardy = vi.fn();
         endGame = vi.fn().mockResolvedValue(undefined);
@@ -191,6 +193,36 @@ it("publishes the selected clue before the buzzer without rendering the response
     expect(screen.queryByText(clue.question)).toBeNull();
     act(() => controller.activateBuzzer());
     expect(client.showClue).toHaveBeenCalledBefore(client.activateBuzzer);
+    expect(client.clearClue).not.toHaveBeenCalled();
+    act(() => {
+        board.showBoard();
+    });
+    expect(client.clearClue).toHaveBeenCalledOnce();
+});
+
+it("publishes a Daily Double only after a valid wager and never activates the buzzer", () => {
+    const { board, controller, client } = startFinal({}, {}, {}, false);
+    const category = controller.gameData.rounds[0].categories[0];
+    const clue = { ...category.clues[0], isDailyDouble: true, question: "Private response" };
+    controller.scoreboard = {
+        onClueShown: vi.fn(),
+        onSetDailyDoubleWager: vi.fn(),
+    } as unknown as typeof controller.scoreboard;
+    act(() => board.setState({ jeopardyBoardView: JeopardyBoardView.Board }));
+    act(() => board.showClue(category, clue));
+    expect(client.dailyDoublePhase).toHaveBeenCalledExactlyOnceWith("", false);
+    const input = screen.getByLabelText("Daily Double wager");
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(client.showClue).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "0" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(client.dailyDoublePhase).toHaveBeenLastCalledWith("", true);
+    expect(client.dailyDoublePhase.mock.invocationCallOrder[1]).toBeLessThan(
+        client.showClue.mock.invocationCallOrder[0]
+    );
+    expect(client.showClue).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ question: clue.question }));
+    expect(client.activateBuzzer).not.toHaveBeenCalled();
+    expect(screen.queryByText(clue.question)).toBeNull();
 });
 
 it("waits for the private Final reveal before advancing and keeps the response off the board", async () => {

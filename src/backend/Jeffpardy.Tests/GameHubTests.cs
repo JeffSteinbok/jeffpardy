@@ -222,6 +222,75 @@ namespace Jeffpardy.Tests
         }
 
         [Fact]
+        public async Task BoardReturnDuringHostReconnectCancelsPendingClueReplay()
+        {
+            var host = CreateHub("host");
+            await host.ConnectHost("GAME", "SECRET");
+            await host.StartRound("GAME", new GameRound { Id = 0, Categories = [] });
+            await host.ShowClue("GAME", new CategoryClue { Clue = "Normal", Question = "Private" });
+            _mockSingleClientProxy.Setup(c => c.SendCoreAsync("startRound", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>())).Returns(() => host.ClearClue("GAME"));
+
+            await CreateHub("phone").ConnectHost("GAME", "SECRET");
+
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("startRound", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>()), Times.Once);
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("showClue", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>()), Times.Never);
+        }
+
+        [Fact]
+        public async Task PrivateClueReplayTracksBoardDailyDoubleAndGameEnd()
+        {
+            var host = CreateHub("host");
+            var player = CreateHub("player");
+            await host.ConnectHost("GAME", "SECRET");
+            await player.ConnectPlayer("GAME", "Blue", "Sky");
+            var privateGroup = new Mock<IClientProxy>();
+            _mockClients.Setup(c => c.Group("host:GAME")).Returns(privateGroup.Object);
+            await host.StartRound("GAME", new GameRound { Id = 0, Categories = [] });
+
+            async Task<string[]> Replay(string id)
+            {
+                _mockSingleClientProxy.Invocations.Clear();
+                await CreateHub(id).ConnectHost("GAME", "SECRET");
+                return _mockSingleClientProxy.Invocations.Select(i => (string)i.Arguments[0]!)
+                    .Where(name => name != "updateUsers").ToArray();
+            }
+
+            var normal = new CategoryClue { Clue = "Normal", Question = "Private" };
+            await host.ShowClue("GAME", normal);
+            await player.ClearClue("GAME");
+            await player.StartFinalJeffpardy("GAME", new());
+            await player.EndGame("GAME", new());
+            await player.SetDailyDoublePhase("GAME", "Blue", false);
+            Assert.Equal(["startRound", "showClue"], await Replay("active"));
+            await host.ClearClue("GAME");
+            Assert.Equal(["startRound"], await Replay("board"));
+
+            // Even if the board clear was missed, wagering must discard the previous answer.
+            await host.ShowClue("GAME", normal);
+            await host.SetDailyDoublePhase("GAME", "Blue", false);
+            var daily = new CategoryClue { Clue = "Daily", Question = "Private DD" };
+            await host.ShowClue("GAME", daily);
+            Assert.Equal(["startRound", "dailyDoublePhase"], await Replay("wager"));
+            await host.SetDailyDoublePhase("GAME", "Blue", true);
+            await host.ShowClue("GAME", daily);
+            Assert.Equal(["startRound", "dailyDoublePhase", "showClue"], await Replay("answer"));
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("dailyDoublePhase",
+                It.Is<object[]>(args => (string)args[0] == "Blue" && (bool)args[1]), It.IsAny<CancellationToken>()), Times.Once);
+
+            await host.EndGame("GAME", new());
+            Assert.Empty(await Replay("ended"));
+            privateGroup.Verify(c => c.SendCoreAsync("clearClue", It.Is<object[]>(args => args.Length == 0),
+                It.IsAny<CancellationToken>()), Times.Exactly(3));
+            privateGroup.Verify(c => c.SendCoreAsync("showClue", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>()), Times.Exactly(3));
+            Assert.DoesNotContain(_mockGroupProxy.Invocations,
+                i => i.Arguments[0] is "clearClue" or "showClue" or "activateBuzzer");
+        }
+
+        [Fact]
         public async Task PrivatePreviewPrecedesBuzzerAndFinalSignalAndReplaysDuringJudging()
         {
             var host = CreateHub("host");
