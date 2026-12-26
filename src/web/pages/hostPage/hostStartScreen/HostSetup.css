@@ -1,0 +1,515 @@
+div.hostStartPage.hostSetup {
+    --gap: clamp(8px, 1.2vh, 12px);
+    --row: 44px;
+    padding: 0 24px 12px;
+    background: var(--jp-background);
+    font-family: var(--jp-font);
+}
+
+div.hostSetup::before {
+    display: none;
+}
+
+div.hostSetup div.titleContainer {
+    height: clamp(54px, 8vh, 76px);
+    margin: 0;
+}
+
+div.hostSetup img.title {
+    width: 160px;
+    padding: 0;
+}
+
+div.hostSetup button.backButton,
+div.hostSetup .setupTools button,
+div.hostSetup .categoryListContainer button,
+div.hostSetup .setupFooter button:not(.primaryAction),
+div.hostSetup .statsOption button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 12px;
+    background: transparent;
+    box-shadow: none;
+    font: 500 0.9rem var(--jp-font);
+}
+
+div.hostSetup button.backButton,
+div.hostSetup .setupFooter button:not(.primaryAction),
+div.hostSetup .statsOption button,
+div.hostSetup .categoryListContainer button {
+    border: none;
+}
+
+div.hostSetup button:not(.primaryAction):is(:hover, :focus-visible, :active, [aria-expanded="true"]) {
+    background: #ffffff18;
+    box-shadow: none;
+}
+
+div.hostStartPage.hostSetup button.primaryAction {
+    background: var(--jp-primary);
+    color: white;
+    border-color: #88b8ff;
+}
+
+div.hostStartPage.hostSetup button.primaryAction:enabled:hover {
+    background: var(--jp-hover);
+    border-color: white;
+}
+
+div.hostStartPage.hostSetup button.primaryAction:enabled:active {
+    background: var(--jp-pressed);
+}
+
+div.hostStartPage.hostSetup button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: -3px;
+}
+
+.hostSetup svg {
+    flex-shrink: 0;
+}
+
+.gameDataLoaded {
+    display: flex;
+    flex-direction: column;
+    width: min(900px, 100%);
+    flex: 1 0 auto;
+    gap: var(--gap);
+}
+
+.setupHeader,
+.setupTools,
+.setupFooter,
+.statsOption {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.setupHeader,
+.setupFooter {
+    justify-content: space-between;
+}
+
+.setupHint {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--jp-muted);
+    margin-top: 4px;
+    font-size: 0.9rem;
+}
+
+.setupHeader h1 {
+    font-size: clamp(1.5rem, 2.3vw, 2rem);
+    text-align: left;
+    line-height: 1.1;
+    letter-spacing: -0.035em;
+    margin: 0;
+}
+
+.categoryListContainer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    background: #09134370;
+    border: 1px solid #ffffff38;
+    border-radius: 14px;
+    padding: 0 10px;
+    column-gap: 32px;
+}
+
+.categoryListContainer section:not(.finalRound) {
+    padding-bottom: 6px;
+}
+
+.categoryListContainer h2,
+.categoryListContainer li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0;
+    height: var(--row);
+    text-align: left;
+    box-sizing: border-box;
+}
+
+.categoryListContainer h2 {
+    height: calc(var(--row) + 8px);
+    color: var(--jp-gold);
+    justify-content: flex-start;
+    gap: 12px;
+    font-size: 1.2rem;
+    letter-spacing: -0.02em;
+}
+
+.categoryListContainer h2 span,
+.categoryListContainer .categoryTitle {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+
+.categoryListContainer ul {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.categoryListContainer li {
+    justify-content: flex-start;
+    border-top: 1px solid #ffffff18;
+}
+
+div.hostSetup .categoryListContainer h2 button {
+    width: 44px;
+    padding: 0;
+    flex: none;
+}
+
+div.hostSetup .categoryListContainer li button {
+    width: 44px;
+    height: 100%;
+    padding: 0;
+}
+
+div.hostSetup .categoryListContainer .viewCategory {
+    min-width: 0;
+    flex: 1;
+    max-width: 380px;
+    justify-content: flex-start;
+    padding: 0 12px;
+    font-size: 1.04rem;
+    text-align: left;
+    font-weight: 450;
+}
+
+.categoryListContainer .categoryDate {
+    flex: none;
+    margin-left: auto;
+    color: var(--jp-muted);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    line-height: 1.25;
+    white-space: nowrap;
+    font-weight: 400;
+}
+
+.viewCategory:is(:hover, :focus-visible) .categoryTitle {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.categoryListContainer .categoryTitle {
+    line-height: 1.25;
+}
+.categoryListContainer li[aria-busy="true"] span {
+    background: #ffffff24;
+    height: 1.25em;
+    border-radius: 4px;
+}
+
+.categoryListContainer li[aria-busy="true"] .categoryTitle {
+    width: 53%;
+}
+
+.categoryListContainer .categoryDate:not(:empty),
+.categoryListContainer li[aria-busy="true"] .categoryDate {
+    width: 9.3ch;
+    height: 1.25em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .categoryListContainer li[aria-busy="true"] span {
+        animation: setupPulse 1.4s ease-in-out infinite alternate;
+    }
+    @keyframes setupPulse {
+        to {
+            opacity: 0.45;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    div.hostSetup > .categoryProgress[role="status"],
+    div.hostSetup > .categoryProgress[role="status"] * {
+        animation: none;
+    }
+}
+
+.categoryListContainer .finalRound {
+    grid-column: 1/-1;
+    border-top: 1px solid #ffffff38;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    padding-bottom: 0;
+}
+
+.finalRound h2 {
+    padding-inline: 12px 20px;
+}
+
+.finalRound li {
+    border: 0;
+    border-left: 1px solid #ffffff26;
+    padding-left: 8px;
+}
+
+.statsOption {
+    min-height: 44px;
+}
+
+div.hostSetup .redrawBoard {
+    margin-left: auto;
+}
+
+div.hostSetup .setupFooter {
+    border-top: 1px solid #ffffff30;
+    padding-top: var(--gap);
+    min-height: 111px;
+}
+
+div.hostSetup .setupFooter .primaryAction {
+    min-height: 50px;
+    padding: 10px 36px;
+    font-size: 1.125rem;
+    border-radius: 9px;
+}
+
+.lobbyEntry {
+    flex: none;
+    margin-left: auto;
+}
+.hostSetup .attribution {
+    margin-top: auto;
+    font-style: normal;
+    font-size: 0.65rem;
+    color: #c3ccf3;
+    line-height: 1.45;
+}
+
+.privateHost {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--jp-muted);
+}
+
+#hostPlacement {
+    display: block;
+}
+.privateHost canvas {
+    border-radius: 6px;
+    flex: none;
+}
+
+.privateHost strong {
+    display: flex;
+    align-items: center;
+    color: white;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 1rem;
+}
+
+div.hostSetup .privateHost a {
+    font-size: inherit;
+    text-underline-offset: 3px;
+}
+
+div.hostSetup .privateHost button:not(.primaryAction) {
+    border: 1px solid #ffffff48;
+    margin-top: 6px;
+}
+
+div.hostSetup .setupHistory button {
+    border: 0;
+}
+
+@media print {
+    .privateHost {
+        display: none;
+    }
+}
+
+@media (max-width: 840px) {
+    .statsOption {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0;
+        min-height: 88px;
+    }
+    div.hostSetup .redrawBoard {
+        margin-left: 0;
+    }
+}
+
+@media (max-width: 720px) {
+    div.hostStartPage.hostSetup {
+        padding: 0 12px;
+        scroll-padding-bottom: 80px;
+        --gap: 8px;
+        --row: 44px;
+    }
+
+    div.hostSetup div.titleContainer {
+        height: 64px;
+    }
+    div.hostSetup img.title {
+        width: 120px;
+    }
+
+    .setupHeader {
+        gap: 4px;
+        flex-direction: column;
+    }
+    .setupHeader .setupTools {
+        width: min(100%, 370px);
+        justify-content: center;
+        gap: 6px;
+    }
+    .setupHeader .setupHistory {
+        flex: 1;
+    }
+    div.hostSetup .setupHistory button {
+        width: 100%;
+        padding: 0;
+        font-size: 0.84rem;
+    }
+    div.hostSetup .setupTools > button {
+        flex: none;
+    }
+    div.hostSetup .categoryProgress .loadingText {
+        position: absolute;
+        clip-path: inset(50%);
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+    }
+
+    .categoryListContainer {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 0 4px;
+    }
+
+    .categoryListContainer section + section {
+        border-top: 1px solid #ffffff38;
+    }
+    .categoryListContainer .finalRound {
+        display: block;
+        padding-bottom: 4px;
+    }
+
+    .finalRound li {
+        border-left: none;
+        border-top: 1px solid #ffffff18;
+        padding-left: 0;
+    }
+    .statsOption {
+        min-height: 132px;
+        flex-wrap: nowrap;
+        flex-direction: column;
+    }
+
+    .setupHeader h1 {
+        text-align: center;
+    }
+    div.hostSetup .setupFooter {
+        display: contents;
+    }
+    .gameDataLoaded[aria-busy="true"] .setupFooter::before {
+        content: "";
+        height: 111px;
+    }
+    .privateHost {
+        align-self: center;
+        gap: 10px;
+        font-size: 0.82rem;
+    }
+    .privateHost strong {
+        font-size: 0.9rem;
+    }
+    div.hostSetup .privateHost button:not(.primaryAction) {
+        padding: 0 6px;
+        font-size: 0.82rem;
+    }
+    div.hostSetup .categoryListContainer .viewCategory {
+        font-size: 0.95rem;
+        padding: 0 6px 0 10px;
+    }
+    .categoryListContainer .categoryDate {
+        font-size: 0.78rem;
+    }
+    .lobbyEntry {
+        position: sticky;
+        bottom: 0;
+        background: var(--jp-base);
+        margin: 0 -12px;
+        padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+        border-top: 1px solid #ffffff30;
+    }
+
+    div.hostSetup .setupFooter .primaryAction {
+        width: 100%;
+    }
+}
+
+@media (min-width: 721px) and (max-height: 760px) {
+    div.hostStartPage.hostSetup {
+        --gap: 7px;
+        padding-bottom: 2px;
+    }
+    div.hostSetup div.titleContainer {
+        height: 54px;
+    }
+    div.hostSetup .attribution {
+        padding-top: 0;
+        line-height: 1.3;
+    }
+}
+
+@media (max-width: 375px) {
+    .privateHost canvas {
+        width: 96px !important;
+        height: 96px !important;
+    }
+    .privateHost strong {
+        font-size: 0.8rem;
+    }
+    div.hostSetup .setupHistory button {
+        padding: 0 2px;
+        font-size: 0.76rem;
+    }
+    div.hostSetup .privateHost button:not(.primaryAction) {
+        font-size: 0.76rem;
+    }
+
+    div.hostSetup .setupTools > button {
+        padding: 0 6px;
+        gap: 4px;
+        font-size: 0.82rem;
+    }
+
+    div.hostSetup button.backButton {
+        left: 0;
+    }
+    div.hostSetup .categoryListContainer h2 {
+        font-size: 1rem;
+    }
+    div.hostSetup .categoryListContainer h2 button {
+        padding: 0 5px;
+    }
+}
+
+.jpToolsPaper.MuiPaper-root {
+    background: var(--jp-base);
+    background-image: none;
+    border-radius: 9px;
+    overflow: hidden auto;
+}

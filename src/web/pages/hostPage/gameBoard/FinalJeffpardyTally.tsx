@@ -2,7 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 import * as React from "react";
-import { IPlayer, TeamDictionary, ITeam } from "../../../Types";
+import { finalPlayerKey, IPlayer, TeamDictionary, ITeam } from "../../../Types";
 import { Logger } from "../../../utilities/Logger";
 import { FinalJeffpardyAnswerDictionary, FinalJeffpardyWagerDictionary } from "../Types";
 import { Key, SpecialKey } from "../../../utilities/Key";
@@ -60,18 +60,13 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
                 };
 
                 team.players.forEach((player: IPlayer) => {
-                    if (player.connectionId in this.props.wagers) {
+                    const slot = finalPlayerKey(player);
+                    if (slot in this.props.wagers) {
                         const tallyPlayer: ITallyPlayer = {
                             name: player.name,
-                            wager: this.props.wagers[player.connectionId],
-                            answer:
-                                player.connectionId in this.props.answers
-                                    ? this.props.answers[player.connectionId].answer
-                                    : null,
-                            responseTime:
-                                player.connectionId in this.props.answers
-                                    ? this.props.answers[player.connectionId].responseTime
-                                    : 0,
+                            wager: this.props.wagers[slot],
+                            answer: slot in this.props.answers ? this.props.answers[slot].answer : null,
+                            responseTime: slot in this.props.answers ? this.props.answers[slot].responseTime : 0,
                         };
 
                         tallyTeam.players.push(tallyPlayer);
@@ -102,7 +97,15 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
     }
 
     handleKeyDown = (event: KeyboardEvent) => {
-        if (this.state.isTransitioning || this.state.isTallyCompleted || this.state.showResult) return;
+        if (this.state.isTransitioning || this.state.isTallyCompleted || event.repeat) return;
+        if (event.target instanceof Element && event.target.closest("[role=dialog]")) return;
+        if (this.state.showResult) {
+            if (event.key === SpecialKey.SPACE) {
+                event.preventDefault();
+                this.nextTeam();
+            }
+            return;
+        }
 
         switch (event.key.toLowerCase()) {
             case SpecialKey.SPACE:
@@ -126,6 +129,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
 
     componentWillUnmount() {
         window.removeEventListener("keydown", this.handleKeyDown);
+        clearTimeout(this.transition);
     }
 
     correctResponse = () => {
@@ -161,31 +165,28 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
         tallyTeam.score = teamObject.score;
         this.props.onBroadcastScores();
 
-        // Show result briefly, then transition
         this.setState({ showResult: true });
-
-        const newTeamIndex = this.state.currentTeamIndex + 1;
-
-        setTimeout(() => {
-            if (newTeamIndex >= this.tallyTeams.length) {
-                this.setState({ isTallyCompleted: true, showResult: false });
-                setTimeout(() => {
-                    this.props.onTallyCompleted();
-                }, 500);
-            } else {
-                this.setState({ isTransitioning: true });
-                setTimeout(() => {
+    };
+    private nextTeam = () => {
+        const index = this.state.currentTeamIndex + 1;
+        if (index >= this.tallyTeams.length) {
+            this.setState({ isTallyCompleted: true });
+            this.props.onTallyCompleted();
+        } else {
+            this.setState({ isTransitioning: true });
+            this.transition = setTimeout(
+                () =>
                     this.setState({
-                        currentTeamIndex: newTeamIndex,
+                        currentTeamIndex: index,
                         revealStep: 0,
                         isTransitioning: false,
                         showResult: false,
-                    });
-                }, 800);
-            }
-        }, 500);
+                    }),
+                800
+            );
+        }
     };
-
+    private transition: ReturnType<typeof setTimeout>;
     public render() {
         Logger.debug("FinalJeffpardyTally:render", this.props.teams);
 
@@ -275,8 +276,18 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
                 </div>
 
                 <div className="postTally">
+                    {this.state.showResult && !this.state.isTransitioning && (
+                        <button className="nextRuling" onClick={this.nextTeam}>
+                            Press Space to{" "}
+                            {this.state.currentTeamIndex + 1 === this.tallyTeams.length
+                                ? "show final scores"
+                                : "review next team"}
+                        </button>
+                    )}
                     {!this.state.isTallyCompleted && !this.state.showResult && !allRevealed && (
-                        <div className="categoryRevealHint">HIT SPACE TO REVEAL RESPONSES</div>
+                        <div className="categoryRevealHint">
+                            Press Space to reveal {this.state.revealStep % 2 === 0 ? "wager" : "response"}
+                        </div>
                     )}
                     {!this.state.isTallyCompleted && !this.state.showResult && allRevealed && (
                         <div className="categoryRevealHint">Press Z for Correct, X for Incorrect</div>

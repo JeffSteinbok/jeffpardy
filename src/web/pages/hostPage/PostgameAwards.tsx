@@ -15,6 +15,7 @@ function Award({
     winners: PlayerSummary[];
     metric: (player: PlayerSummary) => string;
 }) {
+    if (!winners.length) return null;
     return (
         <article>
             <h3>
@@ -33,17 +34,13 @@ function Award({
                 {title}
                 {winners.length > 1 && <small>Tie</small>}
             </h3>
-            {winners.length === 0 ? (
-                <p>No qualifying players</p>
-            ) : (
-                <ul>
-                    {winners.map((player) => (
-                        <li key={player.id}>
-                            <strong>{player.name}</strong> <span>{metric(player)}</span>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ul>
+                {winners.map((player) => (
+                    <li key={player.id}>
+                        <strong>{player.name}</strong> <span>{metric(player)}</span>
+                    </li>
+                ))}
+            </ul>
             <p>{rule}</p>
         </article>
     );
@@ -51,6 +48,7 @@ function Award({
 
 export function PostgameAwards({ players }: { players: PlayerSummary[] }) {
     const { fastest, accurate } = gameAwards(players);
+    if (!fastest.length && !accurate.length) return null;
     return (
         <section className="postgameAwards" aria-label="Game awards">
             <div>

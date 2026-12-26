@@ -2,7 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 import * as React from "react";
-import { TeamDictionary } from "../../../Types";
+import { finalPlayerKey, TeamDictionary } from "../../../Types";
 import { Logger } from "../../../utilities/Logger";
 import { FinalJeffpardySubmissionDictionary } from "../Types";
 
@@ -30,13 +30,13 @@ export class FinalJeffpardySubmissionList extends React.Component<IFinalJeffpard
                     .sort()
                     .map((teamName, index) => {
                         const allSubmitted = this.props.teams[teamName].players.every(
-                            (player) => player.connectionId in this.props.submissions
+                            (player) => finalPlayerKey(player) in this.props.submissions
                         );
                         return (
                             <li key={index} className={allSubmitted ? "submitted" : ""}>
                                 <div className="fjTeamName jeffpardy-label">{teamName}</div>
                                 {this.props.teams[teamName].players.map((player, pIndex) => {
-                                    const hasValue = player.connectionId in this.props.submissions;
+                                    const hasValue = finalPlayerKey(player) in this.props.submissions;
                                     return (
                                         <div key={pIndex} className={"fjPlayer" + (hasValue ? " received" : "")}>
                                             <span className="fjPlayerName">{player.name}</span>

@@ -4,9 +4,11 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
 import { IPlayer, TeamDictionary } from "../../Types";
+import { UiIcon } from "../../components/UiIcon";
 import { PlayerList } from "../../components/playerList/PlayerList";
 import { ITeam } from "../../Types";
 import { Debug } from "../../utilities/Debug";
@@ -35,6 +37,7 @@ enum ConnectionStatus {
 }
 
 export interface IPlayerPageState {
+    dailyDouble?: { team: string; answering: boolean };
     gameCode: string;
     teams: TeamDictionary;
     hubConnection: signalR.HubConnection;
@@ -61,6 +64,11 @@ export interface IPlayerPageState {
     gameOver: boolean;
     lockedInPlayerIds: string[];
     gameCodeInputLength: number;
+    joiningLobby: boolean;
+    joinError?: string;
+    registrationError?: string;
+    registering?: boolean;
+    loadingRoster: boolean;
     toastMessage: string; // Transient notification text; auto-clears after 3s via showToast
     connectionStatus: ConnectionStatus;
 }
@@ -71,6 +79,9 @@ export interface IPlayerPageState {
 export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageState> {
     buzzerActivateTime: Date;
     gameCodeTemp: string = "";
+    private codeInput = React.createRef<HTMLInputElement>();
+    private rosterVersion = 0;
+    private confirmedConnection: string = null;
     handicap: number = 0;
     finalJeffpardyWagerTemp: number = 0;
     finalJeffpardyAnswerTemp: string = "";
@@ -89,10 +100,12 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             .then((roster) => {
                 if (this.state.gameCode === gameCode) {
                     this.roomRoster = roster;
-                    this.forceUpdate();
+                    this.setState({ loadingRoster: false });
                 }
             })
-            .catch(() => {});
+            .catch(() => {
+                if (this.state.gameCode === gameCode) this.setState({ loadingRoster: false });
+            });
     }
     joinedViaHashCode: boolean = false;
     isReconnecting: boolean = false;
@@ -132,12 +145,14 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             finalJeffpardyWager: -1,
             finalJeffpardyAnswer: null,
             finalJeffpardyWagerEnabled: true,
-            finalJeffpardyAnswerEnabled: true,
+            finalJeffpardyAnswerEnabled: false,
             finalJeffpardyScores: null,
             scores: null,
             gameOver: false,
             lockedInPlayerIds: [],
             gameCodeInputLength: 0,
+            joiningLobby: false,
+            loadingRoster: false,
             toastMessage: null,
             connectionStatus: ConnectionStatus.Connected,
         };
@@ -215,8 +230,27 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
+        hubConnection.on("dailyDoublePhase", (team: string | null, answering: boolean) => {
+            if (this.state.hubConnection !== hubConnection) return;
+            this.setState({
+                dailyDouble: team === null ? undefined : { team, answering },
+                buzzerActive: false,
+                buzzed: false,
+                buzzerLocked: false,
+                buzzedInUser: null,
+                buzzerEarlyClickLock: false,
+            });
+        });
         hubConnection.on("updateUsers", (teams: { [key: string]: ITeam }) => {
-            Logger.debug("Update Users: " + JSON.stringify(teams));
+            if (this.state.hubConnection !== hubConnection) return;
+            // The server sends this even for an empty lobby, before completing the invocation.
+            // Unknown codes complete without a roster. A completed RPC alone cannot confirm a join.
+            this.rosterVersion++;
+            this.confirmedConnection = Object.values(teams).some((team) =>
+                team.players.some((player) => player.connectionId === hubConnection.connectionId)
+            )
+                ? hubConnection.connectionId
+                : null;
             this.setState({ teams: teams });
         });
 
@@ -263,6 +297,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.on("activateBuzzer", (_nick: string, _receivedMessage: string) => {
+            this.setState({ dailyDouble: undefined });
             this.buzzerActivateTime = new Date();
             Logger.debug("Buzzer activated at " + this.buzzerActivateTime.getTime());
             if (!this.state.isTeamWinner) {
@@ -302,7 +337,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.on("showFinalJeffpardyClue", () => {
-            this.finalJeffpardyClueShownTime = new Date();
+            this.finalJeffpardyClueShownTime ??= new Date();
             Logger.debug("on showFinalJeffpardyClue");
 
             // If not registered yet, bail
@@ -313,6 +348,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             this.setState({
                 playerPageState: PlayerPageState.FinalJeffpardy,
                 finalJeffpardyWagerEnabled: false,
+                finalJeffpardyAnswerEnabled: this.state.finalJeffpardyAnswer == null,
             });
         });
 
@@ -354,7 +390,12 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             if (this.state.hubConnection !== hubConnection) return;
             Logger.debug("Connection closed");
             this.isReconnecting = false;
-            this.setState({ connectionStatus: ConnectionStatus.Disconnected, registeredConnection: null });
+            this.setState({
+                connectionStatus: ConnectionStatus.Disconnected,
+                registeredConnection: null,
+                registering: false,
+                joiningLobby: false,
+            });
         });
     };
 
@@ -386,98 +427,131 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         }
     };
 
+    private returnToCode = (message: string) => {
+        if (window.location.hash)
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        this.setState(
+            {
+                playerPageState: PlayerPageState.FrontPage,
+                gameCode: "",
+                gameCodeInputLength: this.gameCodeTemp.length,
+                name: null,
+                team: null,
+                teams: {},
+                scores: null,
+                gameOver: false,
+                registeredConnection: null,
+                registering: false,
+                joiningLobby: false,
+                joinError: message,
+            },
+            () => this.codeInput.current?.select()
+        );
+    };
+
+    private noGame = () =>
+        this.returnToCode(
+            "No game found for this code. Check the six characters with the host, edit the code and try again."
+        );
+
     reregisterWithGame = () => {
         const hubConnection = this.state.hubConnection;
+        if (this.state.gameOver) return;
         if (this.state.gameCode && this.state.name && this.state.team) {
-            hubConnection
-                .invoke(
-                    "connectPlayer",
-                    this.state.gameCode,
-                    this.state.team,
-                    this.state.name,
-                    this.getPlayerId(this.state.gameCode)
-                )
-                .then(() => this.markRegistered(hubConnection))
-                .catch((err) => console.error("Failed to re-register player:", err));
-        } else if (this.state.gameCode) {
-            this.state.hubConnection
-                .invoke("connectPlayerLobby", this.state.gameCode)
-                .catch((err) => console.error("Failed to re-register in lobby:", err));
+            this.joinPlayer(hubConnection, this.state.team, this.state.name);
+        } else if (this.state.gameCode || window.location.hash.length === 7) {
+            this.gameCodeTemp = this.state.gameCode || window.location.hash.slice(1);
+            this.setGameCode();
         }
     };
 
-    private markRegistered(hubConnection: signalR.HubConnection) {
-        if (this.state.hubConnection === hubConnection) this.setState({ registeredConnection: hubConnection });
+    private joinPlayer(hubConnection: signalR.HubConnection, team: string, name: string, rosterId?: string) {
+        const version = this.rosterVersion;
+        const connectionId = hubConnection.connectionId;
+        const code = this.state.gameCode;
+        const playerId = this.getPlayerId(code);
+        const join = rosterId
+            ? hubConnection.invoke("connectRosterPlayer", code, team, rosterId, playerId)
+            : hubConnection.invoke("connectPlayer", code, team, name, playerId);
+        void join
+            .then(() => {
+                if (this.state.hubConnection !== hubConnection || connectionId !== hubConnection.connectionId) return;
+                if (
+                    this.rosterVersion === version ||
+                    !this.confirmedConnection ||
+                    this.confirmedConnection !== connectionId
+                ) {
+                    this.noGame();
+                    return;
+                }
+                this.setState((state) => ({
+                    registeredConnection: hubConnection,
+                    registering: false,
+                    registrationError: undefined,
+                    playerPageState:
+                        state.playerPageState === PlayerPageState.FinalJeffpardy
+                            ? state.playerPageState
+                            : PlayerPageState.Buzzer,
+                }));
+            })
+            .catch(() => {
+                if (this.state.hubConnection !== hubConnection) return;
+                this.setState({
+                    registering: false,
+                    name: null,
+                    team: null,
+                    registeredConnection: null,
+                    playerPageState: PlayerPageState.Lobby,
+                    registrationError: "Could not confirm your place. Check the connection and try again.",
+                });
+            });
     }
 
     registerPlayer = () => {
         const rosterPlayer = this.roomRoster.find((player) => player.id === this.selectedRosterId);
-        if ((!rosterPlayer && this.nameTemp == "") || this.teamTemp == "") {
-            this.showToast("Please fill in a team name and player name.");
-            return;
-        }
-
-        this.setState(
-            {
-                name: rosterPlayer?.name ?? this.nameTemp,
-                team: this.teamTemp,
-                playerPageState: PlayerPageState.Buzzer,
-            },
-            () => {
-                const playerId = this.getPlayerId(this.state.gameCode);
-                const hubConnection = this.state.hubConnection;
-                const join = rosterPlayer
-                    ? hubConnection.invoke(
-                          "connectRosterPlayer",
-                          this.state.gameCode,
-                          this.teamTemp,
-                          rosterPlayer.id,
-                          playerId
-                      )
-                    : hubConnection.invoke(
-                          "connectPlayer",
-                          this.state.gameCode,
-                          this.teamTemp,
-                          this.nameTemp,
-                          playerId
-                      );
-                void join
-                    .then(() => this.markRegistered(hubConnection))
-                    .catch(() => {
-                        this.showToast("Could not join. Choose a player and try again.");
-                        this.setState({ playerPageState: PlayerPageState.Lobby });
-                    });
-            }
+        const name = rosterPlayer?.name ?? this.nameTemp.trim();
+        const team = this.teamTemp.trim();
+        if (!name || !team || this.state.registering) return;
+        this.setState({ name, team, registering: true, registrationError: undefined }, () =>
+            this.joinPlayer(this.state.hubConnection, team, name, rosterPlayer?.id)
         );
     };
 
     setGameCode = () => {
-        if (this.gameCodeTemp.length != 6) {
-            this.showToast("Please enter a 6 character game code.");
-            return;
-        }
-
-        this.state.hubConnection
-            .invoke("connectPlayerLobby", this.gameCodeTemp)
+        if (this.state.joiningLobby || this.gameCodeTemp.length !== 6) return;
+        const gameCode = this.gameCodeTemp.toUpperCase();
+        const version = this.rosterVersion;
+        const hubConnection = this.state.hubConnection;
+        const connectionId = hubConnection.connectionId;
+        this.setState({ joiningLobby: true, joinError: undefined });
+        hubConnection
+            .invoke("connectPlayerLobby", gameCode)
             .then(() => {
-                window.location.hash = this.gameCodeTemp.toUpperCase();
+                if (this.state.hubConnection !== hubConnection || connectionId !== hubConnection.connectionId) return;
+                if (this.rosterVersion === version) {
+                    this.noGame();
+                    return;
+                }
+                window.location.hash = gameCode;
                 this.setState(
-                    {
-                        gameCode: this.gameCodeTemp.toUpperCase(),
-                        playerPageState: PlayerPageState.Lobby,
-                    },
-                    () => this.loadRoster(this.state.gameCode)
+                    { gameCode, joiningLobby: false, loadingRoster: true, playerPageState: PlayerPageState.Lobby },
+                    () => this.loadRoster(gameCode)
                 );
             })
-            .catch((err) => console.error(err));
+            .catch(() => {
+                if (this.state.hubConnection === hubConnection)
+                    this.returnToCode("Could not reach the lobby. Check your connection and try again.");
+            });
     };
 
     buzzIn = (e?: React.PointerEvent) => {
+        if (this.state.dailyDouble) return;
         // Prevent the browser from treating this as a text selection or context-menu gesture
         if (e) {
             e.preventDefault();
         }
 
+        if (!this.state.registeredConnection) return;
         if (this.state.buzzed) {
             Logger.debug("Buzzer clicked when already buzzed. Time:", new Date().getTime());
         } else if (this.state.buzzerLocked || this.state.buzzerEarlyClickLock) {
@@ -567,6 +641,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     handleKeyDown = (event: KeyboardEvent) => {
+        if (this.state.playerPageState !== PlayerPageState.Buzzer || !this.state.registeredConnection) return;
         switch (event.key) {
             case SpecialKey.SPACE:
                 this.buzzIn();
@@ -602,38 +677,65 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             buzzerClassName = "inactive";
         }
 
-        // If the user buzzed in then....
-        if (this.state.buzzedInUserReactionTime != 0) {
+        const winner = this.state.buzzedInUser;
+        if (winner) {
+            buzzerButtonText = this.state.isWinner ? "You buzzed in" : "Locked out";
+            showBuzzerReactionTime = this.state.buzzed;
+        } else if (this.state.buzzerEarlyClickLock) {
+            buzzerButtonText = "Too early";
+        } else if (this.state.buzzerLocked) {
+            buzzerButtonText = "Locked out";
+        } else if (this.state.buzzed) {
             buzzerButtonText = "Buzzed";
-            showBuzzerReactionTime = true;
         }
 
+        const { playerPageState, gameOver, scores } = this.state;
+        const entry = playerPageState === PlayerPageState.FrontPage || playerPageState === PlayerPageState.Lobby;
+        // The waiting screen reuses the live buzzer. Keep its touch target and placement intact.
+        const waiting = playerPageState === PlayerPageState.Buzzer && !scores && !this.state.buzzerActive;
+        const pageClass = gameOver ? "jpPage jpResults" : entry ? "jpPage" : waiting ? "jpWaiting" : undefined;
         return (
-            <div id="playerPage">
+            <div id="playerPage" className={pageClass}>
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
                     <button className="backButton" onClick={() => (window.location.href = "/")}>
-                        ← Back
+                        <UiIcon name="back" /> Back
                     </button>
                 )}
                 {this.state.playerPageState == PlayerPageState.Lobby && (
                     <button className="backButton" onClick={() => (window.location.href = "/player")}>
-                        ← Exit
+                        <UiIcon name="back" /> Exit
                     </button>
                 )}
-                {this.state.toastMessage && <div className="toast">{this.state.toastMessage}</div>}
+                {this.state.toastMessage && (
+                    <div className="toast" role="alert">
+                        {this.state.toastMessage}
+                    </div>
+                )}
                 {this.state.connectionStatus !== ConnectionStatus.Connected && (
-                    <div className="connectionBanner">
+                    <div className="connectionBanner" role="status">
                         {this.state.connectionStatus === ConnectionStatus.Reconnecting
                             ? "Reconnecting..."
-                            : "Disconnected — waiting for network..."}
+                            : "Disconnected. Check your network."}
+                        {this.state.connectionStatus === ConnectionStatus.Disconnected && (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    this.setState({ connectionStatus: ConnectionStatus.Reconnecting });
+                                    this.buildAndStartConnection(this.reregisterWithGame);
+                                }}
+                            >
+                                Retry connection
+                            </button>
+                        )}
                     </div>
                 )}
                 <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
                 <div className="gameCode jeffpardy-label">{this.state.gameCode}</div>
 
                 {this.state.playerPageState == PlayerPageState.FrontPage && (
-                    <div className="gameCodeEntry">
+                    <div className="gameCodeEntry jpCard">
                         <h1>Enter Game Code</h1>
+                        <p>Use the six characters on the host’s lobby screen.</p>
                         <form
                             onSubmit={(e) => {
                                 e.preventDefault();
@@ -645,39 +747,68 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 type="text"
                                 maxLength={6}
                                 aria-label="Game code"
+                                ref={this.codeInput}
+                                value={this.gameCodeTemp}
+                                aria-describedby={this.state.joinError ? "codeError" : undefined}
+                                autoComplete="off"
+                                autoCapitalize="characters"
+                                spellCheck={false}
+                                readOnly={this.state.joiningLobby}
                                 onChange={(e) => {
                                     this.gameCodeTemp = e.target.value;
-                                    this.setState({ gameCodeInputLength: e.target.value.length });
+                                    this.setState({ gameCodeInputLength: e.target.value.length, joinError: undefined });
                                 }}
                             />
-                            <p />
-                            <button type="submit" disabled={this.state.gameCodeInputLength !== 6}>
-                                Start
+                            <button
+                                className="jpAction"
+                                type="submit"
+                                disabled={
+                                    this.state.gameCodeInputLength !== 6 ||
+                                    this.state.joiningLobby ||
+                                    this.state.connectionStatus !== ConnectionStatus.Connected
+                                }
+                            >
+                                {this.state.joiningLobby ? "Joining…" : "Continue"}
                             </button>
                         </form>
+                        {this.state.joinError && (
+                            <p id="codeError" role="alert">
+                                {this.state.joinError}
+                            </p>
+                        )}
                         <div className="flexGrowSpacer" />
                     </div>
                 )}
                 {this.state.playerPageState != PlayerPageState.FrontPage && (
                     <div id="playerPageMain">
-                        <div className="buzzerCurrentUserView">
+                        <div className="buzzerCurrentUserView" hidden={this.state.gameOver}>
                             {this.state.playerPageState == PlayerPageState.Lobby && (
                                 <div>
                                     <h1>Register</h1>
-                                    <PlayerRegistration
-                                        teams={Object.keys(this.state.teams).sort()}
-                                        roster={this.roomRoster}
-                                        selectedId={this.selectedRosterId}
-                                        team={this.teamTemp}
-                                        name={this.nameTemp}
-                                        onTeam={(team) => (this.teamTemp = team)}
-                                        onName={(name) => (this.nameTemp = name)}
-                                        onSelect={(id) => {
-                                            this.selectedRosterId = id;
-                                            this.forceUpdate();
-                                        }}
-                                        onSubmit={this.registerPlayer}
-                                    />
+                                    {!this.state.gameCode ? (
+                                        <p role="status">Joining the lobby…</p>
+                                    ) : (
+                                        <PlayerRegistration
+                                            pending={
+                                                this.state.registering ||
+                                                this.state.connectionStatus !== ConnectionStatus.Connected
+                                            }
+                                            error={this.state.registrationError}
+                                            loadingRoster={this.state.loadingRoster}
+                                            teams={Object.keys(this.state.teams).sort()}
+                                            roster={this.roomRoster}
+                                            selectedId={this.selectedRosterId}
+                                            team={this.teamTemp}
+                                            name={this.nameTemp}
+                                            onTeam={(team) => (this.teamTemp = team)}
+                                            onName={(name) => (this.nameTemp = name)}
+                                            onSelect={(id) => {
+                                                this.selectedRosterId = id;
+                                                this.forceUpdate();
+                                            }}
+                                            onSubmit={this.registerPlayer}
+                                        />
+                                    )}
                                 </div>
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
@@ -689,53 +820,75 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         connection={this.state.registeredConnection}
                                         gameCode={this.state.gameCode}
                                     >
-                                        <div className="buzzerHint">
-                                            Wait for the button to turn green before buzzing in.
-                                            <br />
-                                            Click, touch or press SPACE to activate.
-                                        </div>
-
-                                        <button id="buzzer" className={buzzerClassName} onPointerDown={this.buzzIn}>
-                                            <div>{buzzerButtonText}</div>
-                                            {showBuzzerReactionTime && (
-                                                <div className="reactionTime">{this.state.reactionTime} ms</div>
-                                            )}
-                                        </button>
-
-                                        <div className="handicapSection">
-                                            Handicap:
-                                            <select
-                                                id="handicap"
-                                                aria-label="Buzzer handicap"
-                                                defaultValue={this.handicap}
-                                                onChange={(e) => (this.handicap = Number.parseInt(e.target.value, 10))}
-                                            >
-                                                <option value="0">0 ms</option>
-                                                <option value="50">50 ms</option>
-                                                <option value="100">100 ms</option>
-                                                <option value="150">150 ms</option>
-                                                <option value="200">200 ms</option>
-                                                <option value="250">250 ms</option>
-                                                <option value="300">300 ms</option>
-                                            </select>
-                                        </div>
-
-                                        {this.state.buzzedInUser != null && (
-                                            <div
-                                                className={
-                                                    "buzzedInUser " +
-                                                    (this.state.buzzedInUser.name == this.state.name
-                                                        ? " buzzedInWinner"
-                                                        : "")
-                                                }
-                                            >
-                                                <div className="buzzedInUserTitle">Buzzed In</div>
-                                                <div className="buzzedInUserName">{this.state.buzzedInUser.name}</div>
-                                                <div className="buzzedInUserTeam">{this.state.buzzedInUser.team}</div>
-                                                <div className="buzzedInUserTeam">
-                                                    {this.state.buzzedInUserReactionTime} ms
-                                                </div>
+                                        {this.state.dailyDouble ? (
+                                            <div role="status" className="dailyDoubleStatus">
+                                                <strong>Daily Double</strong>
+                                                {this.state.dailyDouble.team === this.state.team
+                                                    ? this.state.dailyDouble.answering
+                                                        ? "Your team answers aloud. No buzzing."
+                                                        : "Tell the host your team’s wager, then wait for the clue."
+                                                    : this.state.dailyDouble.team
+                                                    ? this.state.dailyDouble.answering
+                                                        ? this.state.dailyDouble.team +
+                                                          " is answering. Wait for the next clue."
+                                                        : "Wait for " + this.state.dailyDouble.team + " to wager."
+                                                    : "Wait for the host to choose a team."}
                                             </div>
+                                        ) : (
+                                            <>
+                                                {" "}
+                                                <div className="buzzerHint">
+                                                    {!this.state.buzzedInUser &&
+                                                        !this.state.buzzed &&
+                                                        !this.state.buzzerLocked &&
+                                                        !this.state.buzzerEarlyClickLock &&
+                                                        (this.state.buzzerActive
+                                                            ? "Tap Buzz or press Space."
+                                                            : "Wait for the host to enable buzzing.")}
+                                                </div>
+                                                <button
+                                                    id="buzzer"
+                                                    className={buzzerClassName}
+                                                    onPointerDown={this.buzzIn}
+                                                >
+                                                    <div role="status">{buzzerButtonText}</div>
+                                                    {showBuzzerReactionTime && (
+                                                        <div className="reactionTime">{this.state.reactionTime} ms</div>
+                                                    )}
+                                                </button>
+                                                <div className="handicapSection">
+                                                    Handicap:
+                                                    <select
+                                                        id="handicap"
+                                                        aria-label="Buzzer handicap"
+                                                        aria-describedby="handicapHelp"
+                                                        onKeyDown={(event) => event.stopPropagation()}
+                                                        defaultValue={this.handicap}
+                                                        onChange={(e) =>
+                                                            (this.handicap = Number.parseInt(e.target.value, 10))
+                                                        }
+                                                    >
+                                                        <option value="0">0 ms</option>
+                                                        <option value="50">50 ms</option>
+                                                        <option value="100">100 ms</option>
+                                                        <option value="150">150 ms</option>
+                                                        <option value="200">200 ms</option>
+                                                        <option value="250">250 ms</option>
+                                                        <option value="300">300 ms</option>
+                                                    </select>
+                                                    <small id="handicapHelp">
+                                                        Adds this many milliseconds to your buzz time. Choose 0 ms for
+                                                        no delay.
+                                                    </small>
+                                                </div>
+                                                {winner && !this.state.isWinner && (
+                                                    <div className="buzzWinner" role="status">
+                                                        {this.state.isTeamWinner ? "Teammate" : winner.team} ·{" "}
+                                                        {winner.name} buzzed in
+                                                        <div>{this.state.buzzedInUserReactionTime} ms</div>
+                                                    </div>
+                                                )}
+                                            </>
                                         )}
                                     </PlayerCategoryVoting>
                                 </div>
@@ -771,7 +924,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                         {this.state.finalJeffpardyWagerEnabled && (
                                             <button type="submit">Submit Wager</button>
                                         )}
-                                        {!this.state.finalJeffpardyWagerEnabled && <div>Wager Locked 🔒</div>}
+                                        {!this.state.finalJeffpardyWagerEnabled && (
+                                            <div>Wager Locked {gameOver ? <UiIcon name="lock" /> : "🔒"}</div>
+                                        )}
                                     </form>
                                     {this.state.finalJeffpardyWager >= 0 && <div className="finalTallyDivider"></div>}
                                     {this.state.finalJeffpardyWager >= 0 && (
@@ -792,14 +947,24 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                                     }}
                                                 />
                                                 <br />
-                                                {this.state.finalJeffpardyAnswerEnabled && (
-                                                    <button type="submit">Submit Response</button>
+                                                {!this.finalJeffpardyClueShownTime && (
+                                                    <p role="status">Wait for the host to show the Final clue.</p>
+                                                )}
+                                                {(!this.finalJeffpardyClueShownTime ||
+                                                    this.state.finalJeffpardyAnswerEnabled) && (
+                                                    <button
+                                                        disabled={!this.state.finalJeffpardyAnswerEnabled}
+                                                        type="submit"
+                                                    >
+                                                        Submit Response
+                                                    </button>
                                                 )}
                                                 {!this.state.finalJeffpardyAnswerEnabled &&
                                                     this.state.finalJeffpardyAnswer != null && (
                                                         <div>Response Submitted</div>
                                                     )}
                                                 {!this.state.finalJeffpardyAnswerEnabled &&
+                                                    this.finalJeffpardyClueShownTime &&
                                                     this.state.finalJeffpardyAnswer == null && (
                                                         <div>Response Not Submitted in Time</div>
                                                     )}
@@ -809,7 +974,6 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                 </div>
                             )}
                         </div>
-
                         <div className="buzzerUserListView">
                             <h1>
                                 {this.state.gameOver
@@ -819,6 +983,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                                     : "Current Players"}
                             </h1>
                             <div>
+                                {playerPageState === PlayerPageState.Lobby && !Object.keys(this.state.teams).length && (
+                                    <p>Players will appear here as they join.</p>
+                                )}
                                 <PlayerList
                                     teams={this.state.teams}
                                     scores={this.state.scores}

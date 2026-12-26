@@ -161,6 +161,9 @@ namespace Jeffpardy.Hubs
             }
         }
 
+        public Task SetDailyDoublePhase(string gameCode, string team, bool answering) =>
+            gameCache.SetDailyDoublePhaseAsync(gameCode, Context.ConnectionId, team, answering);
+
         public async Task BroadcastScores(string gameCode, Dictionary<string, int> scores)
         {
             try

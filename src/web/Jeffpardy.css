@@ -41,7 +41,6 @@ div#playerPage button:not(#buzzer):hover {
     box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
 }
 
-div#startPage,
 div.hostStartPage,
 div#hostSecondaryPage,
 div#playerPage {
@@ -54,7 +53,6 @@ div#playerPage {
     overflow: hidden;
 }
 
-div#startPage::before,
 div.hostStartPage::before,
 div#hostSecondaryPage::before,
 div#playerPage::before {
@@ -158,248 +156,7 @@ div.attribution {
     }
 }
 
-@keyframes logoFloat {
-    0%,
-    100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-12px);
-    }
-}
-
-@keyframes buttonGlow {
-    0%,
-    100% {
-        box-shadow: 0 0 20px color-mix(in srgb, var(--color-gold) 30%, transparent), 0 8px 32px rgba(0, 0, 0, 0.4);
-    }
-    50% {
-        box-shadow: 0 0 40px color-mix(in srgb, var(--color-gold) 50%, transparent), 0 8px 32px rgba(0, 0, 0, 0.4);
-    }
-}
-
-div#startPage {
-    overflow-y: auto;
-    padding: 0;
-    color: white;
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    box-sizing: border-box;
-    align-content: center;
-    align-items: center;
-}
-
-div#startPage .attribution {
-    padding-bottom: 10px;
-}
-
-div#startPage .startPageContent {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex-grow: 1;
-    position: relative;
-    z-index: 1;
-    gap: clamp(12px, 4vh, 48px);
-    padding: 16px;
-    animation: lobbyFadeIn 0.8s ease-out both;
-}
-
-div#startPage .titleContainer {
-    height: clamp(60px, 14vh, 120px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    margin: 8px 0;
-}
-
-div#startPage .startPageLogo {
-    max-height: 100%;
-    max-width: 88vw;
-    width: auto;
-    object-fit: contain;
-    filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.6));
-}
-
-div#startPage .startPageButtons {
-    display: flex;
-    gap: 30px;
-    flex-wrap: wrap;
-    justify-content: center;
-}
-
-div#startPage .startPageButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 32px 56px;
-    border-radius: 16px;
-    text-decoration: none;
-    color: white;
-    font-size: 1.8rem;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-    animation: buttonGlow 3s ease-in-out infinite;
-    min-width: 240px;
-    background: linear-gradient(135deg, #1a2a6c 0%, #0a1540 100%);
-    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
-    letter-spacing: 0.05em;
-}
-
-div#startPage .startPageButton:hover {
-    transform: translateY(-4px) scale(1.05);
-}
-
-div#startPage .startPageButton:active {
-    transform: translateY(0) scale(0.98);
-}
-
-div#startPage .startPageActions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 28px;
-    position: relative;
-    z-index: 1;
-}
-
-div#startPage .howToPlayLink,
-#howToPlayPage .howToPlayBackLink {
-    color: white;
-    text-decoration: none;
-    font-size: 1.2rem;
-    opacity: 0.85;
-    border-bottom: 1px solid color-mix(in srgb, var(--color-gold) 40%, transparent);
-    padding-bottom: 2px;
-    transition: opacity 0.2s ease;
-}
-
-div#startPage .howToPlayLink:hover,
-#howToPlayPage .howToPlayBackLink:hover {
-    opacity: 1;
-}
-
-/* How to Play Guide */
-/* --------------------------------------------------*/
-#howToPlayPage {
-    position: relative;
-    height: 100%;
-    color: white;
-    background: radial-gradient(
-        ellipse at center,
-        color-mix(in srgb, var(--color-game-board), white 8%) 0%,
-        color-mix(in srgb, var(--color-game-board), black 30%) 100%
-    );
-    overflow-y: auto;
-    box-sizing: border-box;
-    padding: 40px 20px;
-    display: flex;
-    justify-content: center;
-}
-
-#howToPlayPage .howToPlayContent {
-    position: relative;
-    z-index: 1;
-    max-width: 760px;
-    width: 100%;
-}
-
-#howToPlayPage .howToPlayHeader {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-}
-
-#howToPlayPage .howToPlayLogo {
-    max-height: 90px;
-    width: auto;
-    object-fit: contain;
-    filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.6));
-}
-
-#howToPlayPage h1 {
-    font-size: 2.6rem;
-    margin: 0;
-}
-
-#howToPlayPage h2 {
-    font-size: 1.6rem;
-    margin: 0 0 12px 0;
-    color: var(--color-gold);
-}
-
-#howToPlayPage .howToPlayIntro {
-    font-size: 1.25rem;
-    line-height: 1.6;
-    text-align: center;
-    margin: 0 0 32px 0;
-}
-
-#howToPlayPage .howToPlaySection {
-    background: linear-gradient(135deg, #1a2a6c 0%, #0a1540 100%);
-    border: 1px solid color-mix(in srgb, var(--color-gold) 25%, transparent);
-    border-radius: 16px;
-    padding: 24px 28px;
-    margin-bottom: 24px;
-}
-
-#howToPlayPage .howToPlaySection ol {
-    font-size: 1.1rem;
-    line-height: 1.7;
-    margin: 0;
-    padding-left: 22px;
-}
-
-#howToPlayPage .howToPlaySection li {
-    margin-bottom: 10px;
-}
-
-#howToPlayPage .howToPlayTip {
-    margin: 16px 0 0 0;
-    font-size: 1rem;
-    font-style: italic;
-    opacity: 0.9;
-}
-
-#howToPlayPage .howToPlayActions {
-    display: flex;
-    gap: 24px;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin: 8px 0 28px 0;
-}
-
-#howToPlayPage .howToPlayActions .startPageButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px 40px;
-    border-radius: 16px;
-    text-decoration: none;
-    color: white;
-    font-size: 1.4rem;
-    min-width: 200px;
-    background: linear-gradient(135deg, #1a2a6c 0%, #0a1540 100%);
-    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
-    letter-spacing: 0.05em;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-#howToPlayPage .howToPlayActions .startPageButton:hover {
-    transform: translateY(-4px) scale(1.05);
-}
-
-#howToPlayPage .howToPlayBackLink {
-    display: block;
-    text-align: center;
-}
-
 /* Public QR codes */
-.iosDownload,
 .joinGame {
     display: grid;
     justify-items: center;
@@ -410,23 +167,14 @@ div#startPage .howToPlayLink:hover,
     overflow-wrap: anywhere;
 }
 
-.iosDownload {
-    padding: 16px;
-    background: #081440;
-    border: 2px solid var(--color-gold);
-    border-radius: 16px;
-}
-
 .joinGame {
     margin: 20px 0;
 }
 
-.iosDownload a,
 .joinGame a {
     color: white;
 }
 
-.iosDownload a:first-child,
 .joinGame a:first-child {
     display: flex;
     flex-direction: column;
@@ -441,197 +189,8 @@ div#startPage .howToPlayLink:hover,
     color: #92e7ff;
 }
 
-.iosDownload canvas,
 .joinGame canvas {
     border-radius: 8px;
-}
-
-@media (max-width: 800px), (max-height: 720px) {
-    div#startPage .startPageButtons,
-    div#startPage .startPageActions {
-        gap: 14px;
-    }
-
-    div#startPage .startPageButton {
-        padding: 14px 18px;
-        font-size: 1.4rem;
-    }
-}
-
-#iosPage {
-    position: relative;
-    height: 100%;
-    color: white;
-    background: radial-gradient(
-        ellipse at center,
-        color-mix(in srgb, var(--color-game-board), white 8%) 0%,
-        color-mix(in srgb, var(--color-game-board), black 30%) 100%
-    );
-    overflow-y: auto;
-    box-sizing: border-box;
-    padding: 40px 20px;
-    display: flex;
-    justify-content: center;
-}
-
-#iosPage .iosContent {
-    position: relative;
-    z-index: 1;
-    max-width: 760px;
-    width: 100%;
-}
-
-#iosPage .iosHeader {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 24px;
-}
-
-#iosPage .iosLogo {
-    max-height: 90px;
-    width: auto;
-    object-fit: contain;
-    filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.6));
-}
-
-#iosPage h1 {
-    font-size: 2.6rem;
-    margin: 0;
-}
-
-#iosPage h2 {
-    font-size: 1.6rem;
-    margin: 0 0 12px 0;
-    color: var(--color-gold);
-}
-
-/* Overrides the uppercase transform from .jeffpardy-label so "iOS" and
-   "TestFlight" keep the casing Apple uses for them. */
-#iosPage h1.iosBetaBadge {
-    font-size: 1.15rem;
-    margin: 0;
-    letter-spacing: 0.06em;
-    text-transform: none;
-    padding: 6px 20px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
-    background: rgba(0, 0, 0, 0.25);
-    text-shadow: none;
-}
-
-#iosPage .iosIntro {
-    font-size: 1.25rem;
-    line-height: 1.6;
-    text-align: center;
-    margin: 0 0 32px 0;
-}
-
-#iosPage .iosSection {
-    background: linear-gradient(135deg, #1a2a6c 0%, #0a1540 100%);
-    border: 1px solid color-mix(in srgb, var(--color-gold) 25%, transparent);
-    border-radius: 16px;
-    padding: 24px 28px;
-    margin-bottom: 24px;
-}
-
-#iosPage .iosSection ul {
-    font-size: 1.1rem;
-    line-height: 1.7;
-    margin: 0;
-    padding-left: 22px;
-}
-
-#iosPage .iosSection li {
-    margin-bottom: 10px;
-}
-
-#iosPage .iosSectionIntro {
-    font-size: 1.1rem;
-    line-height: 1.6;
-    margin: 0 0 16px 0;
-}
-
-#iosPage .iosNote {
-    margin: 16px 0 0 0;
-    font-size: 1rem;
-    font-style: italic;
-    opacity: 0.9;
-}
-
-#iosPage .iosJoinBlock {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 40px;
-    flex-wrap: wrap;
-    margin: 8px 0 28px 0;
-}
-
-#iosPage .iosJoinAction,
-#iosPage .iosJoinQr {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 10px;
-    max-width: 260px;
-}
-
-#iosPage .iosJoinAction .startPageButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px 40px;
-    border-radius: 16px;
-    text-decoration: none;
-    color: white;
-    font-size: 1.4rem;
-    min-width: 200px;
-    background: linear-gradient(135deg, #1a2a6c 0%, #0a1540 100%);
-    border: 1px solid color-mix(in srgb, var(--color-gold) 30%, transparent);
-    letter-spacing: 0.05em;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-#iosPage .iosJoinAction .startPageButton:hover {
-    transform: translateY(-4px) scale(1.05);
-}
-
-#iosPage .iosJoinQr img {
-    display: block;
-    width: 180px;
-    height: 180px;
-    border-radius: 8px;
-    background: white;
-}
-
-#iosPage .iosJoinHint {
-    font-size: 0.9rem;
-    line-height: 1.4;
-    text-align: center;
-    opacity: 0.8;
-}
-
-div#startPage div.linkList {
-    padding-top: 100px;
-}
-
-div#startPage div.linkList,
-div#startPage div.linkList a {
-    font-size: 2.5rem;
-    color: white;
-}
-
-div#startPage div.title {
-    background-color: var(--color-game-board);
-    font-size: 4rem;
-    text-align: center;
-    margin: 2px;
-    padding: 20px 0 10px 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
 }
 
 /* Host Start Screen & Lobby */
@@ -693,51 +252,8 @@ div.hostStartPage a {
     color: white;
 }
 
-div.hostStartPage div.customize a,
-div.hostStartPage div.customize {
-    font-size: 1rem;
-    color: white;
-}
-
-div.hostStartPage div.customize {
-    max-width: 100%;
-}
-
-div.hostStartPage div.customize div.buttons {
-    flex-wrap: wrap;
-    justify-content: center;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 6px 0;
-}
-
-div.hostStartPage div.customize div.buttons button {
-    font-size: 1.1rem;
-    margin: 0px 2px;
-    padding: 8px 16px;
-}
-
 div.hostStartPage .joinGame a:last-child {
     font-size: 1rem;
-}
-
-div.hostStartPage div.lobbyButtons {
-    width: 100%;
-    flex-wrap: wrap;
-    max-width: 100%;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    gap: 20px;
-    margin-top: 4px;
-}
-
-div.hostStartPage div.lobbyButtonGroup {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0px;
 }
 
 div.hostStartPage .lobbyActions {
@@ -746,10 +262,6 @@ div.hostStartPage .lobbyActions {
     align-content: start;
     gap: 16px;
     width: min(340px, 100%);
-}
-
-div.hostStartPage .lobbyButtons .lobbyActions {
-    min-height: 112px;
 }
 
 div.hostStartPage .lobbyActions > button,
@@ -779,17 +291,6 @@ div.hostStartPage button.primaryAction:disabled {
     cursor: wait;
 }
 
-div.hostStartPage .statsOption {
-    /* Keep room options from moving the setup actions when history is slow. */
-    display: grid;
-    grid-template-columns: 214px 320px 188px;
-    justify-content: center;
-    min-height: 40px;
-    gap: 8px;
-    margin: 4px 0;
-    max-width: 100%;
-}
-
 div.hostStartPage button.boardSwitch,
 div.hostStartPage button.redrawBoard {
     display: flex;
@@ -802,8 +303,9 @@ div.hostStartPage button.redrawBoard {
 }
 
 .boardSwitch .switchState {
-    background: var(--color-gold);
-    color: #101844;
+    background: var(--jp-primary);
+    color: white;
+    box-shadow: inset 0 0 0 1px #88b8ff;
     border-radius: 20px;
     padding: 3px 10px;
     min-width: 22px;
@@ -811,12 +313,13 @@ div.hostStartPage button.redrawBoard {
 }
 
 .boardSwitch[aria-checked="false"] .switchState {
-    background: #ddd;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px #a5b7ed;
 }
 
 #statsOff {
     display: block;
-    color: var(--color-gold);
+    color: #d4ddff;
     font-size: 0.68rem;
     line-height: 12px;
 }
@@ -826,54 +329,6 @@ div.hostStartPage .statsOption button:focus-visible,
 div.hostStartPage .lobbyActions button:focus-visible {
     outline: 3px solid var(--color-gold);
     outline-offset: 3px;
-}
-
-div.hostStartPage .lobbyButtonSubtext {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.6);
-    margin-top: 2px;
-    line-height: 1.2;
-}
-
-div.hostStartPage div.hostSecondaryAppCallout {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-    max-width: 340px;
-    margin: 14px auto 0;
-    padding: 12px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.2);
-}
-
-div.hostStartPage div.hostSecondaryAppCallout a {
-    font-size: 1rem;
-    font-weight: bold;
-}
-
-div.hostStartPage div.hostSecondaryQrCode {
-    padding: 6px;
-    border-radius: 4px;
-    background: white;
-    line-height: 0;
-}
-
-div.hostStartPage div.hostSecondaryQrRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 8px;
-}
-
-div.hostStartPage div.hostSecondaryAppCallout {
-    align-items: flex-start;
-    max-width: 220px;
-    margin: 0;
-    padding: 8px 10px;
-    font-size: 0.8rem;
-    text-align: left;
 }
 
 div.hostStartPage div.titleContainer {
@@ -892,18 +347,6 @@ div.hostStartPage div.titleContainer {
     }
 }
 
-@media (max-width: 600px) {
-    div.hostStartPage div.hostSecondaryQrRow {
-        flex-direction: column;
-    }
-
-    div.hostStartPage div.hostSecondaryAppCallout {
-        align-items: center;
-        max-width: 280px;
-        text-align: center;
-    }
-}
-
 div.hostStartPage img.title {
     max-width: 85vw;
     max-height: 80px;
@@ -911,14 +354,6 @@ div.hostStartPage img.title {
     object-fit: contain;
     margin: 4px 0;
     padding: 4px 0;
-}
-
-div.hostStartPage div.gameDataLoaded {
-    width: min(1080px, 100%);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex-grow: 1;
 }
 
 @keyframes showCategoryProgress {
@@ -931,10 +366,6 @@ div.hostStartPage div.gameDataLoaded {
 }
 
 .categoryProgress,
-.categorySpinner {
-    animation: showCategoryProgress 100ms 200ms both;
-}
-
 div.hostStartPage > .categoryProgress[role="status"] {
     position: fixed;
     z-index: 3;
@@ -950,30 +381,6 @@ div.hostStartPage > .categoryProgress[role="status"] {
     pointer-events: none;
 }
 
-.categorySpinner {
-    position: absolute;
-    margin-left: 12px;
-    line-height: 1;
-}
-
-div.hostStartPage .gameDataLoaded[aria-busy="true"] > :not(.categoryListContainer) {
-    display: none;
-}
-
-div.hostStartPage div.categoryListContainer {
-    box-sizing: border-box;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 32px;
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 10px;
-    width: 100%;
-    margin: 8px 0;
-    padding: 10px 16px;
-    background: rgba(0, 0, 0, 0.15);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-}
-
 /* Access code prompt */
 div.hostStartPage div.accessCodeContainer {
     display: flex;
@@ -985,19 +392,19 @@ div.hostStartPage div.accessCodeContainer {
 }
 
 div.hostStartPage div.accessCodePrompt {
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    border-radius: 10px;
+    border: 1px solid var(--jp-border);
+    border-radius: var(--jp-radius);
     max-width: 500px;
     width: 100%;
     padding: 24px 32px;
     background: rgba(0, 0, 0, 0.15);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    box-sizing: border-box;
     text-align: center;
 }
 
 div.hostStartPage div.accessCodePrompt h2 {
     margin: 0 0 16px 0;
-    font-family: "jeffpardy", sans-serif;
+    font-family: var(--jp-font);
     font-size: 1.5em;
     color: white;
 }
@@ -1009,9 +416,12 @@ div.hostStartPage div.accessCodeInputGroup {
 }
 
 div.hostStartPage input.accessCodeInput {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: 44px;
     padding: 10px 16px;
     font-size: 1.1em;
-    border: 2px solid rgba(255, 255, 255, 0.4);
+    border: 2px solid var(--jp-muted);
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.3);
     color: white;
@@ -1024,11 +434,11 @@ div.hostStartPage input.accessCodeInput::-ms-reveal {
 }
 
 div.hostStartPage input.accessCodeInput::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--jp-muted);
 }
 
 div.hostStartPage input.accessCodeInput:focus {
-    border-color: #ffcc00;
+    border-color: white;
 }
 
 div.hostStartPage button.accessCodeSubmit {
@@ -1038,132 +448,26 @@ div.hostStartPage button.accessCodeSubmit {
 }
 
 div.hostStartPage div.accessCodeError {
-    color: #ff6b6b;
+    color: #ffcece;
     margin-top: 12px;
     font-size: 0.95em;
 }
 
 div.hostStartPage div.accessCodeDivider {
-    width: 100%;
-    text-align: center;
-    position: relative;
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 0.95em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: min(560px, 100%);
+    color: #d4ddff;
+    font-size: 0.95rem;
 }
 
 div.hostStartPage div.accessCodeDivider::before,
 div.hostStartPage div.accessCodeDivider::after {
     content: "";
-    position: absolute;
-    top: 50%;
-    width: 40%;
+    flex: 1;
     height: 1px;
     background: rgba(255, 255, 255, 0.2);
-}
-
-div.hostStartPage div.accessCodeDivider::before {
-    left: 0;
-}
-
-div.hostStartPage div.accessCodeDivider::after {
-    right: 0;
-}
-
-div.hostStartPage div.accessCodeCustomButtons {
-    display: flex;
-    gap: 12px;
-}
-
-div.hostStartPage div.accessCodeCustomButtons button {
-    padding: 8px 16px;
-    cursor: pointer;
-    font-size: 1.1rem;
-}
-
-.categoryListContainer .finalRound {
-    grid-column: 1 / -1;
-}
-
-.categoryListContainer ul {
-    padding: 0;
-    margin: 0;
-}
-
-.categoryListContainer h2,
-.categoryListContainer li {
-    display: flex;
-    align-items: center;
-    height: 30px;
-    gap: 4px;
-    margin: 0;
-    text-align: left;
-}
-
-.categoryListContainer h2 {
-    color: var(--color-gold);
-    font-size: 1rem;
-}
-
-div.hostStartPage .categoryListContainer button {
-    flex: none;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    font-size: 1rem;
-    background: transparent;
-    border: none;
-}
-
-div.hostStartPage .categoryListContainer button:hover {
-    background: rgba(255, 255, 255, 0.14);
-}
-
-.categoryListContainer li span {
-    height: 1.25em;
-    line-height: 1.25;
-}
-
-.categoryListContainer .categoryTitle {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-}
-
-.categoryListContainer .categoryDate {
-    flex: none;
-    font-variant-numeric: tabular-nums;
-    color: #dbe3ff;
-    width: 10ch;
-    text-align: right;
-}
-
-.categoryListContainer[aria-busy="true"] li span {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
-}
-
-@media (max-width: 780px) {
-    div.hostStartPage .statsOption {
-        width: min(340px, 100%);
-        grid-template-columns: 100%;
-        min-height: 136px;
-    }
-
-    div.hostStartPage div.categoryListContainer {
-        grid-template-columns: minmax(0, 1fr);
-        padding: 8px;
-    }
-
-    .categoryListContainer h2,
-    .categoryListContainer li,
-    div.hostStartPage .categoryListContainer button {
-        height: 36px;
-    }
-
-    div.hostStartPage .categoryListContainer button {
-        width: 36px;
-    }
 }
 
 @media (max-width: 700px) {
@@ -1173,16 +477,9 @@ div.hostStartPage .categoryListContainer button:hover {
         width: 100%;
     }
 
-    div.hostStartPage div.accessCodeInputGroup,
-    div.hostStartPage div.accessCodeCustomButtons {
+    div.hostStartPage div.accessCodeInputGroup {
         align-items: center;
         flex-direction: column;
-    }
-
-    div.hostStartPage div.lobbyButtons {
-        flex-direction: column-reverse;
-        align-items: center;
-        width: 100%;
     }
 }
 
@@ -1191,7 +488,7 @@ div.hostStartPage div.playerListBox {
     border: 2px solid rgba(255, 255, 255, 0.3);
     border-radius: 10px;
     width: min(100%, max(80%, 440px));
-    height: clamp(150px, 20vh, 240px);
+    max-height: max(210px, 33vh);
     flex-shrink: 0;
     overflow: auto;
     margin: 12px 0;
@@ -1206,7 +503,7 @@ div.hostStartPage div.playerListBox div.boxTitle {
 
 div.hostStartPage ul.playerList {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
     gap: 12px;
     overflow-wrap: anywhere;
     list-style: none;
@@ -1437,7 +734,9 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealTitleContainer {
 }
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealTitle {
-    font-size: 10rem;
+    font-size: min(8vw, 10vh, 10rem);
+    max-width: 95%;
+    overflow-wrap: anywhere;
     color: white;
     text-align: center;
     text-shadow: 2px 2px black;
@@ -1473,6 +772,11 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealPlaceholderText.hidden
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealNameText {
     position: absolute;
+    bottom: 105px;
+    top: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     opacity: 0;
 }
 
@@ -1482,9 +786,9 @@ div#jeffpardyBoard div.categoryRevealSlide .categoryRevealNameText.visible {
 
 div#jeffpardyBoard div.categoryRevealSlide .categoryRevealDate {
     font-size: 1rem;
-    color: rgba(255, 255, 255, 0.5);
+    color: white;
     position: absolute;
-    bottom: 10px;
+    bottom: 82px;
     left: 0;
     right: 0;
     text-align: center;
@@ -1855,9 +1159,10 @@ div#jeffpardyBoard div.jeffpardyFinal.settling div.category {
 }
 
 div#jeffpardyBoard div.jeffpardyFinal div.categoryDate {
-    font-size: 0.9rem;
-    opacity: 0.5;
-    margin-top: 4px;
+    font: 1rem/1.25 "Segoe UI", system-ui, sans-serif;
+    color: #c5d7ff;
+    margin: 4px auto 0;
+    text-align: center;
     animation: boardFadeIn 0.6s ease-out;
 }
 
@@ -2278,6 +1583,7 @@ div#jeffpardyBoardInnerFrame:has(.endGameWithHistory) {
 
 .endGameWithHistory .endGameActions {
     position: relative;
+    font-family: var(--jp-font);
     display: grid;
     justify-items: center;
     gap: 0.65em;
@@ -2299,22 +1605,22 @@ div#jeffpardyBoard .endGameActions button {
     gap: 0.55em;
     padding: 0.65em 1.6em;
     min-height: 48px;
-    border: 2px solid var(--color-gold);
+    border: 1px solid #88b8ff;
     border-radius: 0.45em;
-    background: linear-gradient(color-mix(in srgb, var(--color-game-board), white 12%), var(--color-game-board));
+    background: var(--jp-primary);
     color: white;
     box-shadow: inset 0 1px rgba(255, 255, 255, 0.2), 0 4px 14px rgba(0, 0, 0, 0.5);
-    font: bold 1em/1.15 Arial, Helvetica, sans-serif;
+    font: bold 1em/1.15 var(--jp-font);
     text-shadow: 0 1px 2px black;
 }
 
 .endGameActions button svg {
-    color: var(--color-gold);
+    color: white;
 }
 
 div#jeffpardyBoard .endGameActions button:hover {
-    background: color-mix(in srgb, var(--color-game-board), white 18%);
-    box-shadow: 0 0 16px color-mix(in srgb, var(--color-gold) 35%, transparent);
+    background: var(--jp-hover);
+    box-shadow: none;
 }
 
 div#jeffpardyBoard .endGameActions button:focus-visible {
@@ -2401,69 +1707,81 @@ div#jeffpardyBoard .endGameActions button:focus-visible {
 
 /*----------------------------------------------------------------------------*/
 div#hostSecondaryPage {
-    padding: 10px;
-    color: white;
     display: flex;
     flex-direction: column;
-    height: 100%;
-    box-sizing: border-box;
-    align-content: center;
     align-items: center;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 0 14px 16px;
+    color: white;
+    overflow-wrap: anywhere;
 }
-
 div#hostSecondaryPage > * {
-    position: relative;
-    z-index: 1;
+    box-sizing: border-box;
+    width: min(720px, 100%);
+    flex: none;
 }
-
+div#hostSecondaryPage > header {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    align-items: center;
+    background: var(--jp-base);
+    color: var(--jp-gold);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 10px 4px;
+    font: 700 clamp(0.83rem, 3.3vw, 1rem) var(--jp-font);
+}
 div#hostSecondaryPage img.title {
-    max-width: 320px;
-    width: 56%;
-    object-fit: contain;
-    margin: 10px 0;
-    padding: 10px 0;
+    width: min(28%, 112px);
+    margin: 0;
+    padding: 0;
 }
-
-div#hostSecondaryPage div {
-    text-align: center;
+div#hostSecondaryPage .privateClue h2 {
+    font: 600 1rem var(--jp-font);
+    color: var(--jp-muted);
+    margin: 22px 0 6px;
 }
-
-div#hostSecondaryPage div.clue {
-    padding-top: 30px;
-    font-size: 2rem;
+div#hostSecondaryPage .privateClue {
+    text-align: left;
+    font: 500 clamp(1.2rem, 4vw, 2rem) / 1.35 var(--jp-font);
 }
-
-div#hostSecondaryPage div.question {
-    padding-top: 60px;
-    font-size: 2rem;
-    font-weight: bold;
-    color: var(--color-gold);
+div#hostSecondaryPage .question {
+    font-weight: 700;
+    color: var(--jp-gold);
 }
-
-div#hostSecondaryPage div.roundName {
-    padding-top: 20px;
-    font-size: 1.5rem;
-    font-weight: bold;
+div#hostSecondaryPage .roundName {
+    font-size: 1.35rem;
+    font-weight: 700;
+    margin-top: 16px;
 }
-
 div#hostSecondaryPage ul.categories {
     list-style: none;
-    padding-left: 0px;
-}
-
-div#hostSecondaryPage ul.categories li {
-    padding-top: 5px;
-}
-
-div#hostSecondaryPage ul.categories li div {
+    padding: 0;
     text-align: left;
+    margin: 8px 0;
+    font: 1rem/1.4 var(--jp-font);
+    color: var(--jp-muted);
 }
-
-div#hostSecondaryPage ul.categories li span.categoryTitle {
-    font-size: 1.1rem;
-    font-weight: bold;
+div#hostSecondaryPage ul.categories li {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--jp-border);
 }
-
+.privateCategory {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-bottom: 3px;
+    font-size: 0.9rem;
+}
+.privateCategory .categoryTitle {
+    color: white;
+    font-size: 1.12rem;
+    font-weight: 700;
+}
 /*----------------------------------------------------------------------------*/
 div#playerPage {
     padding: 10px;
@@ -2512,20 +1830,6 @@ div#playerPage div.gameCode {
     letter-spacing: 0.1em;
 }
 
-div#playerPage div.gameCodeEntry {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    flex-grow: 1;
-}
-
-div#playerPage div.gameCodeEntry h1 {
-    font-size: 1.6rem;
-    font-weight: 600;
-    margin-bottom: 16px;
-}
-
 div#playerPage form,
 div#playerPage .finalJeffpardy > div,
 div#playerPage .buzzerRegistration,
@@ -2538,13 +1842,6 @@ div#playerPage form {
     flex-direction: column;
     align-items: center;
     gap: 12px;
-}
-
-div#playerPage div.gameCodeEntry input {
-    text-align: center;
-    font-size: 1.8em;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
 }
 
 div#playerPage input:not([type="radio"]),
@@ -2679,108 +1976,21 @@ div#playerPage div.finalJeffpardy .finalTallyDivider {
     margin: 10px auto;
 }
 
-div#playerPage .buzzerRegistration form {
-    gap: 18px;
-    margin-top: 16px;
-    width: 280px;
-}
-
-div#playerPage .buzzerRegistration label {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    gap: 6px;
-    font-weight: bold;
-    font-size: 0.9rem;
-    color: var(--color-gold);
-}
-
-div#playerPage .buzzerRegistration select,
-div#playerPage .buzzerRegistration input {
-    background-color: #0b184d;
-    min-height: 48px;
-    font-size: 1.1rem;
-    color-scheme: dark;
-}
-
-div#playerPage .buzzerRegistration button:not(#buzzer),
-.joinChoice .joinAction {
-    width: 100%;
-    min-height: 48px;
-    box-sizing: border-box;
-    border: 1px solid var(--color-gold);
-    border-radius: 8px;
-    background: var(--color-gold);
-    color: #101844;
-    font-size: 1.2rem;
-    font-weight: bold;
-    text-decoration: none;
-    padding: 12px;
-}
-
-.joinChoice {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    text-align: center;
-    width: min(340px, 88vw);
-    margin: 6vh auto;
-    color: white;
-    font-size: 1rem;
-}
-
-.joinChoice a {
-    color: white;
-}
-
-.joinChoice .openApp {
-    background: #0b184d;
-    color: white;
-}
-
-.joinChoice p {
-    margin: 0;
-    line-height: 1.5;
-}
-
 div#playerPage div.buzzerCurrentUserView div.playerName {
     font-size: 1.5rem;
     margin-bottom: 20px;
 }
 
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser {
-    margin-top: 20px;
-    padding: 12px 24px;
-    background: rgba(255, 69, 0, 0.85);
+div#playerPage .buzzWinner {
+    overflow-wrap: anywhere;
+    font: 600 1.1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    padding: 12px;
+    margin-top: 12px;
+    border: 1px solid #c5d7ff;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    width: 100%;
-    box-sizing: border-box;
+    background: #081448;
+    color: white;
 }
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser.buzzedInWinner {
-    background: rgba(0, 128, 0, 0.85);
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserTitle {
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: rgba(255, 255, 255, 0.7);
-    margin-bottom: 4px;
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserName {
-    font-size: 1.8rem;
-    font-weight: bold;
-}
-
-div#playerPage div.buzzerCurrentUserView div.buzzedInUser div.buzzedInUserTeam {
-    font-size: 0.9rem;
-    color: rgba(255, 255, 255, 0.8);
-}
-
 button#buzzer {
     margin-top: 20px;
     height: 180px;
@@ -2863,22 +2073,51 @@ button#buzzer.lockedout:active {
 }
 
 div#playerPage div.buzzerCurrentUserView div.handicapSection {
-    margin-top: 16px;
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.6);
+    margin-top: 12px;
+    font: 1rem/1.35 var(--jp-font);
+    color: white;
 }
 
+div#playerPage div.buzzerCurrentUserView div.handicapSection select,
+#handicap option {
+    color-scheme: light dark;
+    color: CanvasText;
+    background-color: Canvas;
+    font-size: 1rem;
+}
 div#playerPage div.buzzerCurrentUserView div.handicapSection select {
-    margin-left: 8px;
-    width: auto;
-    font-size: 0.85rem;
-    padding: 4px 8px;
+    margin-left: 6px;
+    width: 5.25rem;
+    padding: 3px 4px;
+    vertical-align: middle;
+    min-height: 36px;
+    border: 1px solid var(--jp-muted);
+}
+div#playerPage div.buzzerCurrentUserView div.handicapSection select:focus-visible {
+    outline: var(--jp-focus);
+    outline-offset: 3px;
+}
+@media (any-pointer: coarse) {
+    div#playerPage div.buzzerCurrentUserView div.handicapSection select {
+        min-height: 44px;
+    }
+}
+#handicapHelp {
+    display: block;
+    color: var(--jp-muted);
+    margin-top: 6px;
+    font-size: 0.9rem;
+}
+@media (forced-colors: active) {
+    div#playerPage div.buzzerCurrentUserView div.handicapSection select:focus-visible {
+        outline-color: Highlight;
+    }
 }
 
 div#playerPage div.buzzerCurrentUserView div.buzzerHint {
-    font-size: 0.85rem;
-    color: rgba(255, 255, 255, 0.4);
-    font-style: italic;
+    min-height: 2.8em;
+    font: 1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    color: #c5d7ff;
     margin-top: 8px;
     margin-bottom: 8px;
 }
@@ -3350,79 +2589,30 @@ div.buzzerUserListView .finalTeam small {
     }
 }
 
-/* Themed MUI Dialogs */
-.gameDialog.MuiPaper-root {
-    background: white;
-    color: #333;
-    border-radius: 12px;
-}
-
-.gameDialog .MuiDialogTitle-root {
-    color: var(--color-game-board);
-    font-weight: bold;
-}
-
-.gameDialog .MuiDialogContent-root {
-    color: #333;
-    padding-top: 0px;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    overflow: hidden;
-}
-
-.gameDialog .teamFixupHeader {
-    display: flex;
+.gameDialog .teamFixupHeader,
+.gameDialog .teamFixupRow {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) clamp(76px, 22vw, 94px);
     align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 2px solid rgba(0, 0, 0, 0.15);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    color: rgba(0, 0, 0, 0.5);
-    letter-spacing: 0.05em;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--jp-border);
 }
-
-.gameDialog .teamFixupHeaderControl {
-    width: 50px;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.gameDialog .teamFixupHeaderName {
-    flex: 1;
-}
-
-.gameDialog .teamFixupHeaderScore {
-    width: 80px;
-    text-align: center;
-}
-
-.gameDialog .MuiDialogActions-root {
-    padding: 12px 24px;
-}
-
-.gameDialog .MuiButton-root {
-    color: var(--color-game-board);
-    text-transform: none;
+.gameDialog .teamFixupHeader {
+    font-size: 0.8rem;
     font-weight: 600;
+    color: var(--jp-muted);
 }
-
-.gameDialog .MuiButton-root .MuiTouchRipple-root {
-    display: none;
+.gameDialog .teamFixupHeaderControl,
+.gameDialog .teamFixupHeaderScore {
+    text-align: center;
 }
-
-.gameDialog .MuiButton-colorPrimary {
-    background: var(--color-game-board);
-    color: white;
-    border-radius: 6px;
-    padding: 6px 20px;
+.gameDialog .teamFixupRow label {
+    display: grid;
+    min-height: 44px;
+    place-items: center;
+    cursor: pointer;
 }
-
-.gameDialog .MuiButton-colorPrimary:hover {
-    background: color-mix(in srgb, var(--color-game-board), black 10%);
-}
-
 .gameDialog .hostWindowQr {
     display: flex;
     flex-direction: column;
@@ -3436,86 +2626,37 @@ div.buzzerUserListView .finalTeam small {
     height: auto !important;
 }
 
-.gameDialog .teamFixupRow {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-}
-
 .gameDialog .teamFixupName {
-    flex: 1;
     font-weight: bold;
-    font-size: 1.1rem;
-    color: var(--color-game-board);
+    font-size: var(--jp-body);
+    color: white;
 }
 
 .gameDialog .teamFixupScore {
-    width: 80px;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
     padding: 6px 10px;
-    background: white;
-    border: 1px solid rgba(0, 0, 0, 0.2);
+    background: var(--jp-base);
+    border: 1px solid var(--jp-border);
     border-radius: 6px;
-    color: #333;
+    color: white;
     font-size: 1.1rem;
     text-align: center;
     outline: none;
 }
 
 .gameDialog .teamFixupScore:focus {
-    border-color: var(--color-game-board);
+    border-color: white;
     box-shadow: 0 0 6px rgba(6, 12, 233, 0.3);
 }
 
 .gameDialog input[type="radio"] {
-    accent-color: var(--color-game-board);
+    margin: 0;
+    color-scheme: light;
+    accent-color: var(--jp-primary);
     width: 18px;
     height: 18px;
-}
-
-div#hostAnswerKey {
-    background-color: white;
-}
-
-div.answerKeyRound div.answerKeyClues {
-    display: grid;
-    background-color: black;
-    -webkit-print-color-adjust: exact;
-    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
-    /* grid-template-rows: 1fr 1fr 1fr 1fr 1fr 1fr; */
-    width: 100%;
-    box-sizing: border-box;
-    grid-column-gap: 2px;
-    grid-row-gap: 2px;
-    padding: 2px;
-    font-size: 8pt;
-}
-
-div.answerKeyRound div.answerKeyCategory {
-    text-align: center;
-    background-color: white;
-    padding: 2px;
-    margin-bottom: 2px;
-}
-
-div.answerKeyRound div.answerKeyCategory div.title {
-    font-weight: bold;
-}
-
-div.answerKeyRound div.answerKeyClue {
-    text-align: center;
-    background-color: white;
-    padding: 2px;
-}
-
-div.answerKeyRound div.answerKeyClue div.value {
-    font-weight: bold;
-}
-
-div.answerKeyRound div.answerKeyClue div.clue {
-    border-bottom: 1px solid black;
-    white-space: pre-line;
 }
 
 /* main layout
@@ -3611,162 +2752,6 @@ div.topPageNormal {
 }
 
 /*----------------------------------------------------------------------------*/
-/* Category Details
-/*----------------------------------------------------------------------------*/
-div#categoryDetails {
-    padding: 0;
-    display: flex;
-    flex-direction: row;
-    height: 100%;
-    box-sizing: border-box;
-    gap: 20px;
-}
-
-div#categoryDetails div#viewCategory {
-    background-color: var(--color-game-board);
-    color: white;
-    display: flex;
-    flex-direction: column;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 8px;
-    width: 38%;
-    padding: 16px;
-    flex: 0 0 38%;
-    overflow-y: auto;
-}
-
-div#categoryDetails div#viewCategory h2 {
-    text-align: left;
-    margin: 0 0 12px 0;
-    color: var(--color-gold);
-    font-size: 1.2rem;
-    overflow-wrap: anywhere;
-    letter-spacing: 0.05em;
-}
-
-@media (max-width: 800px) {
-    div#categoryDetails {
-        display: block;
-        overflow-y: auto;
-    }
-
-    div#categoryDetails div#viewCategory {
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    div#categoryDetails div#changeCategory .MuiStack-root {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
-    }
-
-    div#categoryDetails div#changeCategory .MuiStack-root > * {
-        margin: 0;
-    }
-}
-
-div#categoryDetails div#viewCategory ul {
-    padding-inline-start: 0px;
-    margin: 0;
-}
-
-div#categoryDetails div#viewCategory li {
-    list-style: none;
-    margin-bottom: 12px;
-}
-
-div#categoryDetails div#viewCategory li div.value {
-    font-weight: bold;
-    color: var(--color-gold);
-    font-size: 0.9rem;
-}
-
-div#categoryDetails div#viewCategory li div.clue {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    padding-bottom: 4px;
-    font-size: 0.95rem;
-}
-
-div#categoryDetails div#viewCategory li div.question {
-    padding: 4px 0 0 0;
-    color: rgba(255, 255, 255, 0.7);
-    font-size: 0.9rem;
-}
-
-div#categoryDetails div#changeCategory {
-    display: flex;
-    flex-direction: column;
-    flex-grow: 1;
-}
-
-div#categoryDetails div#changeCategory h2 {
-    margin: 0 0 4px 0;
-    font-size: 1.2rem;
-    color: var(--color-game-board);
-}
-
-div#categoryDetails div#changeCategory h3 {
-    margin: 16px 0 0 0;
-    font-size: 1rem;
-    color: #555;
-}
-
-div#categoryDetails div#changeCategory .MuiButton-contained {
-    background: var(--color-game-board);
-    color: white;
-    text-transform: none;
-    font-weight: 600;
-}
-
-div#categoryDetails div#changeCategory .MuiButton-contained:hover {
-    background: color-mix(in srgb, var(--color-game-board), black 10%);
-}
-
-div#categoryDetails div#changeCategory .MuiTextField-root .MuiOutlinedInput-root {
-    color: #333;
-}
-
-div#categoryDetails div#changeCategory .MuiTextField-root .MuiOutlinedInput-notchedOutline {
-    border-color: rgba(0, 0, 0, 0.2);
-}
-
-div#categoryDetails div#changeCategory .MuiTextField-root .MuiInputLabel-root {
-    color: rgba(0, 0, 0, 0.5);
-}
-
-div#categoryDetails
-    div#changeCategory
-    .MuiTextField-root
-    .MuiOutlinedInput-root:hover
-    .MuiOutlinedInput-notchedOutline {
-    border-color: rgba(0, 0, 0, 0.4);
-}
-
-div#categoryDetails
-    div#changeCategory
-    .MuiTextField-root
-    .MuiOutlinedInput-root.Mui-focused
-    .MuiOutlinedInput-notchedOutline {
-    border-color: var(--color-game-board);
-}
-
-div#categoryDetails div#changeCategory ul.categorySearchResults {
-    flex: 1;
-    overflow-y: auto;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    border-radius: 6px;
-    background: rgba(0, 0, 0, 0.02);
-    margin-top: 8px;
-}
-
-div#categoryDetails div#changeCategory .MuiListItemButton-root {
-    color: #333;
-}
-
-div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
-    background: rgba(6, 12, 233, 0.08);
-}
 
 /* Screen Size Warning */
 .screenSizeWarning {
@@ -3777,7 +2762,9 @@ div#categoryDetails div#changeCategory .MuiListItemButton-root:hover {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(200, 50, 50, 0.95);
+    background: var(--jp-base);
+    border-bottom: 1px solid var(--jp-border);
+    font-family: var(--jp-font);
     color: white;
     padding: 10px 40px 10px 16px;
     font-size: 0.95rem;
@@ -4002,4 +2989,229 @@ div#playerPage .buzzerCurrentUserView .superVote h1 {
         flex-direction: column;
         align-items: stretch;
     }
+}
+
+/* Split-screen gameplay */
+div#jeffpardyBoardInnerFrame {
+    min-width: 0;
+}
+div#jeffpardyBoard div.jeffpardyBoardClues {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1.65fr) repeat(5, minmax(0, 1fr));
+    min-width: 0;
+}
+div#jeffpardyBoard div.jeffpardyCategory {
+    font-size: clamp(0.95rem, min(2.3vw, 3.3vh), 2rem);
+    padding: 4px;
+    overflow-wrap: anywhere;
+    line-height: 1.05;
+    overflow: auto;
+}
+div#jeffpardyBoard div.jeffpardyClue a,
+div#jeffpardyBoard .placeholderValue {
+    font-size: clamp(1.15rem, min(4.8vw, 6vh), 5rem);
+}
+div#jeffpardyBoard div.categoryRevealHint,
+div#jeffpardyBoard .revealActions {
+    background: #081448ed;
+    border: 1px solid #ffffff80;
+    border-radius: 10px;
+    width: fit-content;
+    max-width: 96%;
+    margin-inline: auto;
+    color: white;
+    font: 600 clamp(1rem, 2.4vh, 1.4rem) / 1.3 "Segoe UI", system-ui, sans-serif;
+    padding: 8px 14px;
+    letter-spacing: normal;
+    text-shadow: none;
+    box-sizing: border-box;
+}
+div#jeffpardyBoard .revealActions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: absolute;
+    inset: auto 0 10px;
+}
+div#jeffpardyBoard .revealActions button,
+div#jeffpardyBoard .nextRuling {
+    font: 600 1.1rem "Segoe UI", system-ui, sans-serif;
+    padding: 8px 14px;
+    background: #1756d6;
+    color: white;
+    border-color: #c5d7ff;
+}
+div#jeffpardyBoard .postTally {
+    width: 100%;
+    text-align: center;
+    margin-top: 12px;
+    padding-bottom: 0;
+}
+div#jeffpardyBoard .postTally .categoryRevealHint {
+    width: max-content;
+    position: static;
+}
+div#jeffpardyBoard div.jeffpardyIntermission:has(.intermissionLogo) {
+    padding: 0;
+    overflow: hidden;
+    container-type: size;
+}
+div#jeffpardyBoard div.jeffpardyIntermission .intermissionLogo {
+    width: max(100%, 103cqh);
+    max-width: none;
+    height: max(100%, 47cqw);
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    object-fit: fill;
+}
+div#jeffpardyBoard .intermissionLogo + div.categoryRevealHint {
+    font: 400 clamp(0.9rem, 1.7vh, 1.1rem) / 1.35 "Segoe UI", system-ui, sans-serif;
+    text-transform: none;
+    padding: 24px 4px 10px;
+    bottom: 0;
+    border: 0;
+    border-radius: 0;
+    max-width: none;
+    width: 100%;
+    background: linear-gradient(transparent, #020825dc);
+    color: white;
+    text-shadow: 0 1px 3px black;
+    animation: none;
+}
+div#jeffpardyBoard div.jeffpardyFinal div.category {
+    color: white;
+    overflow-wrap: anywhere;
+    max-width: 95%;
+    text-shadow: 0 2px 4px #081448;
+}
+div#jeffpardyBoard div.jeffpardyIntermission:has(.boardChoice) {
+    padding: 12px;
+    overflow: auto;
+    justify-content: safe center;
+}
+div#jeffpardyBoard .jeffpardyIntermission:has(.boardChoice) .intermissionTitle {
+    max-height: 18vh;
+}
+div#jeffpardyBoard .boardChoice {
+    font: 1.1rem/1.4 "Segoe UI", system-ui, sans-serif;
+    max-width: 56ch;
+    margin: 12px auto;
+}
+div#scoreboard div#hostControls {
+    padding: 3px 6px;
+    row-gap: 3px;
+    font-size: 0.9rem;
+    min-width: 304px;
+}
+div#scoreboard div#hostControls button {
+    font: 600 0.875rem "Segoe UI", system-ui, sans-serif;
+    min-height: 28px;
+    padding: 2px 7px;
+}
+div#scoreboard div#hostControls button:disabled {
+    background: #303040;
+    color: #d3d7e8;
+}
+#hostControls kbd {
+    background: #081448;
+    border: 1px solid #ffffff80;
+    color: white;
+    border-radius: 4px;
+    padding: 0 4px;
+    font: bold 1rem/1.15 monospace;
+}
+div#playerPage .finalJeffpardy [role="status"] {
+    margin: 4px 0;
+    font-size: 1rem;
+}
+div#playerPage div.buzzerCurrentUserView[hidden] {
+    display: none;
+}
+div#scoreboard div#hostControlsDrawer:not(.collapsed) div#hostControls {
+    min-width: 335px;
+    max-width: 365px;
+}
+div#scoreboard div#hostControls button.hostQrButton {
+    font-size: 0.875rem;
+}
+div#scoreboard div#hostControlsDrawer .drawerToggle {
+    font-size: 0.95rem;
+    color: white;
+}
+div#scoreboard .scoreEntries {
+    min-width: 0;
+    overflow-x: auto;
+}
+div#scoreboard .scoreboardEntry {
+    min-width: 90px;
+}
+@media (max-width: 960px) {
+    div#scoreboard .scoreEntries {
+        gap: 4px;
+        padding-left: 0;
+    }
+    div#scoreboard .scoreboardEntry .teamName {
+        font-size: 1rem;
+    }
+    div#scoreboard .scoreboardEntry .score {
+        font-size: 1.7rem;
+    }
+}
+@media (max-height: 800px) {
+    div#jeffpardyBoard div.jeffpardyFinal {
+        padding-top: 8px;
+        font-size: 1.2rem;
+    }
+    div#jeffpardyBoard div.jeffpardyFinal div.category {
+        font-size: 1.7rem;
+        padding-top: 0;
+    }
+    .finalTallySingleTeam {
+        padding-top: 4px;
+    }
+    .tallyProgress {
+        margin-bottom: 6px;
+    }
+    .tallyTeamCard {
+        padding: 6px 16px;
+        width: 75%;
+    }
+}
+
+div#jeffpardyBoard div.jeffpardyActiveClue .dailyDouble .wagerHint {
+    color: #c5d7ff;
+    background: transparent;
+    font: 1rem/1.3 "Segoe UI", system-ui, sans-serif;
+    min-height: 2.6em;
+    margin: 8px 0;
+    max-width: 100%;
+}
+div#jeffpardyBoard div.jeffpardyActiveClue .dailyDouble input[aria-invalid="true"] {
+    outline: 2px solid #ffce84;
+}
+div#jeffpardyBoard div.jeffpardyActiveClue .dailyDouble input[type="number"] {
+    box-sizing: border-box;
+    width: min(260px, 65vw);
+}
+.dailyDoubleStatus {
+    max-width: 32ch;
+    margin: 24px auto;
+    font: 1.15rem/1.5 "Segoe UI", system-ui, sans-serif;
+    color: white;
+}
+.dailyDoubleStatus strong {
+    display: block;
+    color: #ffd34d;
+    margin-bottom: 12px;
+}
+
+div#jeffpardyBoard .roundVote button:disabled {
+    background: #253761;
+    color: #c5d7ff;
+    border: 1px solid #8295bd;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+    transform: none;
 }

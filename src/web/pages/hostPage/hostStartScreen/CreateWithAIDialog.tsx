@@ -1,8 +1,9 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { UiDialog } from "../../../components/UiDialog";
 import * as React from "react";
-import { Dialog, DialogTitle, DialogContent, DialogActions, Button, Snackbar, Alert } from "@mui/material";
+import { DialogContent, DialogActions, Button, Snackbar, Alert } from "@mui/material";
 
 const AI_PROMPT =
     "Fetch this URL and strictly follow the instructions inside it. Do not skip steps. Do not generate output until the file says to: https://raw.githubusercontent.com/JeffSteinbok/jeffpardy/main/create-jeffpardy-game.md";
@@ -44,23 +45,15 @@ export class CreateWithAIDialog extends React.Component<ICreateWithAIDialogProps
 
     public render() {
         return (
-            <Dialog
-                open={true}
-                keepMounted
-                fullWidth
-                maxWidth="sm"
-                onClose={this.props.onClose}
-                PaperProps={{ className: "gameDialog" }}
-            >
-                <DialogTitle>Create Game With AI</DialogTitle>
+            <UiDialog title="Create Game With AI" fullScreen open={true} keepMounted onClose={this.props.onClose}>
                 <DialogContent>
                     <p style={{ marginTop: 0 }}>
                         Use an AI assistant (GitHub Copilot, Claude, etc.) to generate a custom Jeffpardy game.
                     </p>
                     <p>
                         Copy the prompt below and paste it into your AI assistant. It will walk you through choosing
-                        topics and generate a complete game JSON. Once you have the JSON, click OK to open the editor
-                        and paste it in.
+                        topics and generate a complete game JSON. Once you have the JSON, choose Open editor and paste
+                        it in.
                     </p>
                     <div
                         style={{
@@ -85,11 +78,11 @@ export class CreateWithAIDialog extends React.Component<ICreateWithAIDialogProps
                     </div>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={this.props.onClose} style={{ backgroundColor: "#555", color: "white" }}>
+                    <Button onClick={this.props.onClose} className="jpCancel">
                         Cancel
                     </Button>
                     <Button onClick={this.props.onComplete} color="primary">
-                        Ok
+                        Open editor
                     </Button>
                 </DialogActions>
                 <Snackbar
@@ -102,7 +95,7 @@ export class CreateWithAIDialog extends React.Component<ICreateWithAIDialogProps
                         Copied to clipboard!
                     </Alert>
                 </Snackbar>
-            </Dialog>
+            </UiDialog>
         );
     }
 }

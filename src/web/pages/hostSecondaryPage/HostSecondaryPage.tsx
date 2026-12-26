@@ -4,6 +4,7 @@
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
+import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
 import { IClue, IPlayer, IBuzzerAttempt } from "../../Types";
@@ -11,6 +12,7 @@ import { sanitizeHtml } from "../../utilities/sanitize";
 import { Debug } from "../../utilities/Debug";
 import { WakeLock } from "../../utilities/WakeLock";
 
+import { formatAirDate } from "../hostPage/hostStartScreen/airDate";
 import { IGameRound } from "../hostPage/Types";
 
 enum HostSecondardyPageState {
@@ -131,36 +133,36 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
 
     public render() {
         return (
-            <div id="hostSecondaryPage">
-                <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
+            <div id="hostSecondaryPage" className="jpPage">
+                <header>
+                    <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />
+                    <strong>Host only · Do not share</strong>
+                </header>
 
                 {this.state.hostSecondardyPageState == HostSecondardyPageState.None && (
-                    <div>
-                        The categories will show here when a new round start.
-                        <br />
-                        Clues and correct responses will be shown here when one is selected in the game board.
-                    </div>
+                    <section className="jpCard">
+                        <h1>Private host window</h1>
+
+                        {window.location.hash.length === 13 ? (
+                            <p>
+                                Keep this window on a private screen beside the game. Clues and answers will appear here
+                                when the round starts.
+                            </p>
+                        ) : (
+                            <p>Open this window from Host a Game on the setup screen.</p>
+                        )}
+                    </section>
                 )}
                 {this.state.hostSecondardyPageState == HostSecondardyPageState.StartRound && (
                     <div>
                         <div className="roundName">{this.state.round.name} Round</div>
                         <ul className="categories">
                             {this.state.round.categories.map((category, index) => {
-                                const airDate: Date = new Date(category.airDate);
                                 return (
                                     <li key={index}>
-                                        <div>
+                                        <div className="privateCategory">
                                             <span className="categoryTitle">{category.title}</span>
-                                            <span>
-                                                {" "}
-                                                -{" "}
-                                                {airDate.getMonth() +
-                                                    1 +
-                                                    "/" +
-                                                    airDate.getDate() +
-                                                    "/" +
-                                                    airDate.getFullYear()}
-                                            </span>
+                                            <span>{formatAirDate(category.airDate)}</span>
                                         </div>
                                         <div>{category.comment}</div>
                                     </li>
@@ -170,11 +172,13 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                     </div>
                 )}
                 {this.state.hostSecondardyPageState == HostSecondardyPageState.ShowClue && (
-                    <div>
+                    <div className="privateClue">
+                        <h2>Clue</h2>
                         <div
                             className="clue"
                             dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.clue) }}
                         />
+                        <h2>Correct response</h2>
                         <div
                             className="question"
                             dangerouslySetInnerHTML={{ __html: sanitizeHtml(this.state.clue.question) }}
@@ -185,7 +189,7 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                     <div className="buzzerResults">
                         {this.state.topBuzzers.map((attempt, i) => (
                             <div key={i} className={"buzzerResult" + (i === 0 ? " buzzerWinner" : "")}>
-                                <span className="buzzerRank">{i === 0 ? "🏆" : i === 1 ? "🥈" : "🥉"}</span>
+                                <span className="buzzerRank">{i + 1}</span>
                                 <span className="buzzerName">
                                     {attempt.player.name} ({attempt.player.team})
                                 </span>

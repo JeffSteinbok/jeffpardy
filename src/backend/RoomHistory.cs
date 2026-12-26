@@ -26,7 +26,7 @@ public record CompletedGame(
 }
 
 public record HistorySummary(Guid Id, DateTimeOffset? CompletedAt, DateOnly? RecordedPlayDate, bool? HasRecap);
-public record CategoryGame(DateTimeOffset CompletedAt, DateOnly? RecordedPlayDate, string[] Titles);
+public record CategoryGame(DateTimeOffset CompletedAt, DateOnly? RecordedPlayDate, string[] Titles, Guid Id, Guid[] PlayerIds);
 
 public record CategoryHistory(DateTimeOffset LastPlayed, int Count, Guid[] GameIds, DateOnly? LastPlayedDate = null);
 

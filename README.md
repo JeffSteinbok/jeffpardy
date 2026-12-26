@@ -187,7 +187,7 @@ StatsStorage__Enabled=true StatsStorage__ConnectionString=UseDevelopmentStorage=
 
 Build the frontend with `npm run dev` as usual. Open `/host?debugMode=2`, use the local host access code (empty if unset), and select **Load Categories**. This generates sample boards without category blobs. Run the host and players on the same local server. The saved-name picker uses the room’s existing roster. Category and stats storage have separate connection settings.
 
-Once the game is saved, select **View Stats** on the host’s Game Over screen to see the finished game’s awards and player results. **Close** returns to Game Over. Select **View Stats** again to reopen the same recap. From **Room history and roster**, choose **View recap** on the **Games** tab. Filter games by date, browse category usage by year or view the saved roster.
+Once the game is saved, select **View Stats** on the host’s Game Over screen to see the finished game’s awards and player results. **Close** returns to Game Over. Select **View Stats** again to reopen the same recap. Open **Room history and roster** during setup or **Room History** in the authorized lobby. Select any game, including an imported or undated record, to see its recorded clues and results. Select a category or saved player to browse matching games. See the [previews and required index rebuild](docs/room-history/README.md).
 
 Filter **Clue results** by category or player and expand a category to review buzzes and rulings. Awards cover the full game. See [read paths, synthetic previews and required pre-rollout migration](docs/room-history/README.md).
 

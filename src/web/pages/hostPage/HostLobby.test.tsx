@@ -16,6 +16,7 @@ const MockAudio = vi.fn(function () {
 });
 vi.stubGlobal("Audio", MockAudio);
 
+import type { JeffpardyHostController } from "./JeffpardyHostController";
 import { HostLobby } from "./HostLobby";
 
 function makeTeams(): TeamDictionary {
@@ -52,6 +53,36 @@ describe("HostLobby", () => {
         expect(getByRole("link", { name: "Join this game" })).toHaveAttribute("href", url);
         expect(getAllByTestId("qrcode")).toHaveLength(1);
         expect(getAllByTestId("qrcode")[0]).toHaveAttribute("data-value", url);
+    });
+
+    it("keeps history on authorized hosts and leaves lobby events active beneath the dialog", async () => {
+        const fetchMock = vi
+            .spyOn(globalThis, "fetch")
+            .mockImplementation(async (path) =>
+                Response.json(String(path).endsWith("Enabled") ? { enabled: true } : [])
+            );
+        const controller = {
+            roomAuthorized: false,
+            hasStoredAccessCode: () => true,
+            getAccessCodeHeaders: () => ({}),
+        } as unknown as JeffpardyHostController;
+        const props = { controller, teams: {}, gameCode: "DEMO42", onStartGame: vi.fn(), onBack: vi.fn() };
+        const view = render(<HostLobby {...props} />);
+        expect(fetchMock).not.toHaveBeenCalled();
+        controller.roomAuthorized = true;
+        view.rerender(<HostLobby {...props} />);
+        const history = await view.findByRole("button", { name: "Room History" });
+        fireEvent.keyDown(history, { key: "Enter" });
+        fireEvent.click(history);
+        await view.findByText("No completed games saved yet.");
+        view.rerender(<HostLobby {...props} teams={makeTeams()} />);
+        expect(view.getByRole("dialog")).not.toHaveTextContent("DEMO42");
+        expect(view.getByRole("dialog").querySelector("canvas")).toBeNull();
+        fireEvent.keyDown(view.getByRole("dialog"), { key: "Enter" });
+        expect(props.onStartGame).not.toHaveBeenCalled();
+        fireEvent.click(view.getByText("Close"));
+        expect(view.getByText("Alice")).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it("renders a Start Game button", () => {

@@ -31,7 +31,7 @@ export class RoundIntermission extends React.Component<IRoundIntermissionProps> 
                 {round >= totalNonFinalRounds - 1 && (
                     <>
                         <img src="/images/FinalJeffpardy.png" className="intermissionLogo" alt="Final Jeffpardy" />
-                        <div className="categoryRevealHint">PRESS SPACE TO CONTINUE</div>
+                        <div className="categoryRevealHint">Press Space to continue</div>
                     </>
                 )}
             </div>

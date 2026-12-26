@@ -32,7 +32,6 @@ export class DailyDoubleReveal extends React.Component<IDailyDoubleRevealProps> 
                         {activeCategory.title} for {activeClue.value}
                     </div>
                     <div className="dailyDouble">
-                        <div>The answer is a....</div>
                         <div className="title">Daily Double!</div>
                         <div className="wager">
                             Wager amount:
@@ -43,6 +42,8 @@ export class DailyDoubleReveal extends React.Component<IDailyDoubleRevealProps> 
                                     min={0}
                                     max={dailyDoubleMaxBet}
                                     aria-label="Daily Double wager"
+                                    aria-invalid={Boolean(wagerError)}
+                                    aria-describedby="wagerRange"
                                     onChange={(e) => {
                                         this.props.onWagerInputChange(e.target.value);
                                     }}
@@ -56,8 +57,14 @@ export class DailyDoubleReveal extends React.Component<IDailyDoubleRevealProps> 
                                 />
                             </div>
                         </div>
-                        <div className="wagerHint">Enter a value up to {dailyDoubleMaxBet}.</div>
-                        <div className={"wagerError" + (wagerError ? " visible" : "")}>{wagerError || "\u00A0"}</div>
+                        <div id="wagerRange" role="status" className="wagerHint">
+                            {wagerError ||
+                                (dailyDoubleMaxBet === 0 ? (
+                                    "Choose a team in Scores to allow a wager above 0."
+                                ) : (
+                                    <>Enter a whole number from 0 to {dailyDoubleMaxBet}.</>
+                                ))}
+                        </div>
                         <button
                             onClick={() => {
                                 this.props.onSubmitWager(dailyDoubleMaxBet);

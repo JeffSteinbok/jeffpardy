@@ -1,0 +1,97 @@
+.MuiDialog-root:has(.jpDialog) {
+    z-index: 10001;
+    height: 100dvh;
+}
+.MuiDialog-root:has(.jpDialog) .MuiBackdrop-root {
+    background: #030a2bc9;
+}
+.jpDialog.MuiPaper-root {
+    color-scheme: dark;
+    color: var(--jp-text);
+    background: var(--jp-background);
+    font: var(--jp-body) / 1.45 var(--jp-font);
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+.jpDialog.MuiDialog-paperFullScreen {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.jpDialog.MuiPaper-root:not(.MuiDialog-paperFullScreen) {
+    margin: 16px;
+    max-height: calc(100% - 32px);
+    width: calc(100% - 32px);
+    border-radius: var(--jp-radius);
+    border: 1px solid var(--jp-border);
+}
+.jpDialog .jpDialogTitle,
+.jpDialog > .MuiDialogActions-root {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--jp-gap);
+    padding: 14px 24px;
+    box-sizing: border-box;
+    width: min(100%, 1056px);
+    margin-inline: auto;
+    color: white;
+    font: 700 var(--jp-title) / 1.15 var(--jp-font);
+}
+.jpDialog .jpDialogTitle img {
+    width: min(22vw, 156px);
+}
+.jpDialog .jpDialogTitle .jpClose {
+    margin-left: auto;
+    flex: none;
+}
+.jpDialog > .MuiDialogContent-root {
+    color: var(--jp-text);
+    border-color: var(--jp-border);
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable both-edges;
+}
+.jpDialog > .MuiDialogActions-root {
+    border-top: 1px solid var(--jp-border);
+    gap: 8px;
+    flex-wrap: wrap;
+    font: inherit;
+}
+.jpDialog .jpDialogTitle .jpClose,
+.jpDialog .MuiButton-root {
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: var(--jp-surface);
+    border: 1px solid #ffffff80;
+    border-radius: 8px;
+    color: white;
+    font: 600 1rem var(--jp-font);
+    text-transform: none;
+    cursor: pointer;
+}
+.jpDialog .MuiDialogActions-root .MuiButton-root:last-child:not(.jpCancel) {
+    background: var(--jp-primary);
+}
+.jpDialog .jpDialogTitle .jpClose:hover,
+.jpDialog .MuiButton-root:not(:disabled):hover {
+    background: var(--jp-hover);
+}
+.jpDialog button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+.jpDialog :is(button, a, input, select, [tabindex]):focus-visible {
+    outline: var(--jp-focus);
+    outline-offset: -3px;
+}
+@media (max-width: 600px) {
+    .jpDialog .jpDialogTitle,
+    .jpDialog > .MuiDialogActions-root,
+    .jpDialog > .MuiDialogContent-root {
+        padding: 12px;
+    }
+    .jpDialog .jpDialogTitle {
+        gap: 8px;
+        font-size: 1.1rem;
+    }
+}

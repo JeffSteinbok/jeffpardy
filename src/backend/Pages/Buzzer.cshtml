@@ -2,14 +2,18 @@
 @model Jeffpardy.Pages.IndexModel
 @{
     Layout = "";
-    ViewData["Title"] = "Jeffpardy";
 }
 
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <link rel="stylesheet" href="~/js/dist/assets/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="~/js/dist/assets/style.css" asp-append-version="true" />
+    <link rel="shortcut icon" href="favicon.ico" type="image/x-icon" />
+    <title>Jeffpardy!</title>
 </head>
 
 <body>
+    <script type="module" src="~/js/dist/player.js" asp-append-version="true"></script>
 </body>
-
-<script type="module" src="~/js/dist/buzzer.js"></script>
+</html>

@@ -118,6 +118,15 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
                             );
                         })}
                     </fieldset>
+                    <p aria-live="polite">
+                        {!connected
+                            ? "Reconnect to vote."
+                            : !selection
+                            ? boards
+                                ? "Choose one full board to enable Vote."
+                                : "Choose one category to enable Vote."
+                            : ""}
+                    </p>
                     <button type="submit" disabled={selection == null || pending || !connected}>
                         {pending ? "Sending…" : "Vote"}
                     </button>

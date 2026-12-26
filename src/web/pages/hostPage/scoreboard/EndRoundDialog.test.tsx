@@ -51,3 +51,14 @@ describe("EndRoundDialog", () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 });
+
+it("does not end a round when Enter activates Close or Cancel", () => {
+    const onConfirm = vi.fn();
+    const { getByRole } = render(<EndRoundDialog onConfirm={onConfirm} onClose={vi.fn()} />);
+    for (const name of ["Close", "Cancel"]) {
+        const action = getByRole("button", { name });
+        action.focus();
+        fireEvent.keyDown(action, { key: "Enter" });
+    }
+    expect(onConfirm).not.toHaveBeenCalled();
+});

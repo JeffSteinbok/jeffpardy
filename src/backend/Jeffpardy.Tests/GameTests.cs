@@ -38,6 +38,23 @@ namespace Jeffpardy.Tests
         }
 
         [Fact]
+        public async Task DailyDouble_OnlyHostCanSendTeamAndPhase_AndRejoiningPlayersReceiveIt()
+        {
+            var game = CreateGame();
+            await game.ConnectHostAsync("host");
+            await game.StartRoundAsync(new GameRound());
+            await game.ConnectPlayerAsync("phone", "Blue", "River", "slot");
+            await game.SetDailyDoublePhaseAsync("phone", "Red", true);
+            _mockGroupProxy.Verify(c => c.SendCoreAsync("dailyDoublePhase", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>()), Times.Never);
+            await game.SetDailyDoublePhaseAsync("host", "Blue", true);
+            await game.ConnectPlayerAsync("new", "Blue", "River", "slot");
+            _mockSingleClientProxy.Verify(c => c.SendCoreAsync("dailyDoublePhase",
+                It.Is<object[]>(args => args.Length == 2 && (string)args[0] == "Blue" && (bool)args[1]),
+                It.IsAny<CancellationToken>()), Times.Once);
+        }
+
+        [Fact]
         public void Constructor_SetsGameCode()
         {
             var game = CreateGame("TESTCODE", "HOSTCODE");
@@ -123,6 +140,48 @@ namespace Jeffpardy.Tests
                 "updateUsers",
                 It.IsAny<object?[]>(),
                 It.IsAny<CancellationToken>()), Times.AtLeastOnce);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task GuestHistoryTracksTheLatestNameForEachDurableSlot(bool midgame)
+        {
+            var game = CreateGame();
+            game.EnableHistory();
+            await game.ConnectPlayerAsync("first", "Blue", "Sam", "slot-a");
+            if (midgame) await game.StartRoundAsync(new GameRound());
+            await game.ConnectPlayerAsync("replacement", "Blue", "Lee", "slot-a");
+            await game.RemoveUserAsync("first");
+            await game.ConnectPlayerAsync("reconnect", "Blue", "Lee", "slot-a");
+            await game.ConnectPlayerAsync("independent", "Red", "Sam", "slot-b");
+
+            var saved = game.CompleteHistory();
+            Assert.Equal(2, saved.Players.Count);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Lee"), saved.Players["slot-a"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["slot-b"]);
+
+            await game.ConnectPlayerAsync("late", "Blue", "Other", "slot-a");
+            Assert.Equal("Lee", game.CompleteHistory().Players["slot-a"].Name);
+        }
+
+        [Fact]
+        public async Task ReconnectingPreservesRosterIdentityAndDistinctSameNameGuests()
+        {
+            var game = CreateGame();
+            game.EnableHistory();
+            var roster = new RoomPlayer(Guid.NewGuid(), "Sam");
+            game.SetRosterPlayer("member", roster);
+            await game.ConnectPlayerAsync("first", "Blue", roster.Name, "member");
+            await game.ConnectPlayerAsync("again", "Blue", "Other", "member");
+            await game.ConnectPlayerAsync("one", "Blue", "Sam", "guest-a");
+            await game.ConnectPlayerAsync("two", "Red", "Sam", "guest-b");
+
+            var saved = game.CompleteHistory();
+            Assert.Equal(3, saved.Players.Count);
+            Assert.Equal(roster, saved.Players["member"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["guest-a"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["guest-b"]);
         }
 
         [Fact]

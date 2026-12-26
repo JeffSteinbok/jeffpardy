@@ -80,7 +80,11 @@ public class RoomHistoryTests
         const string room = "main";
         const string category = "archive:1/test.json/0";
         var day = new DateTimeOffset(2024, 1, 1, 0, 0, 0, TimeSpan.Zero);
-        var first = new CompletedGame(Guid.NewGuid(), day, [],
+        var identity = new RoomPlayer(Guid.NewGuid(), "Alex");
+        var first = new CompletedGame(Guid.NewGuid(), day, new()
+        {
+            ["one"] = identity, ["reconnected"] = identity, ["guest"] = new(Guid.Empty, identity.Name)
+        },
         [
             new(0, category, "Test category", "clue-1", "Test clue", day, [], []),
             new(0, category, "Test category", "clue-2", "Other test clue", day, [], [new(null, "Test team", null)])
@@ -100,6 +104,8 @@ public class RoomHistoryTests
             var index = await storage.RebuildCategoryIndexAsync(room);
             var appearances = await storage.GetCategoryGamesAsync(room);
             Assert.Equal(2, appearances.Length);
+            Assert.Equal(identity.Id, Assert.Single(appearances.Single(g => g.Id == first.Id).PlayerIds));
+            Assert.Empty(appearances.Single(g => g.Id == second.Id).PlayerIds);
             Assert.All(appearances, game => Assert.Equal("Test category", Assert.Single(game.Titles)));
             var entry = Assert.Single(index);
             Assert.Equal(category, entry.Key);
@@ -337,6 +343,12 @@ public class RoomHistoryTests
             Assert.Equal(34, requests.Paths.Count);
             Assert.All(requests.Paths, request => Assert.StartsWith("GET ", request));
             Assert.False(await container.GetBlobClient("rooms/main/category-games.json").ExistsAsync());
+            // A previous release wrote only dates and titles. A read must never scan or guess links.
+            await container.GetBlobClient("rooms/main/category-games.json").UploadAsync(
+                BinaryData.FromObjectAsJson(new[] { new { archive.CompletedAt, Titles = new[] { "Played" } } }));
+            requests.Paths.Clear();
+            await Assert.ThrowsAsync<InvalidOperationException>(() => storage.GetCategoryGamesAsync("main"));
+            Assert.Equal(new[] { $"GET {path}", $"GET {path}/rooms/main/category-games.json" }, requests.Paths);
             Assert.Equal(original.Value.Details.ETag, (await Blob(records[0]).GetPropertiesAsync()).Value.ETag);
             Assert.Equal(dryRun, await storage.BackfillAsync("main", apply: true));
             Assert.Equal(0, (await storage.BackfillAsync("main")).Changes);
