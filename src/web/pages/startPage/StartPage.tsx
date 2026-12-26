@@ -13,13 +13,41 @@ import { UiIcon } from "../../components/UiIcon";
  * Root page for the application, begins the rendering.
  */
 export class StartPage extends React.Component {
-    constructor(props: Record<string, never>) {
-        super(props);
+    private root = React.createRef<HTMLDivElement>();
+
+    private fallback: number;
+    componentDidMount() {
+        // Never delay navigation for a stalled logo download.
+        this.fallback = window.setTimeout(this.finishIntro, 800);
     }
+
+    componentWillUnmount() {
+        window.clearTimeout(this.fallback);
+    }
+
+    private finishIntro = () => this.root.current?.classList.remove("homeIntro", "logoReady");
+
+    private startIntro = (event: React.SyntheticEvent<HTMLImageElement>) => {
+        const root = this.root.current;
+        if (!root?.classList.contains("homeIntro")) return;
+        window.clearTimeout(this.fallback);
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return this.finishIntro();
+        const logo = event.currentTarget.getBoundingClientRect();
+        root.style.setProperty("--intro-y", (root.clientHeight - logo.height) / 2 - logo.top + "px");
+        root.style.setProperty("--intro-scale", String(Math.min(2, (root.clientWidth * 0.88) / logo.width)));
+        root.classList.add("logoReady");
+    };
 
     public render() {
         return (
-            <div className="withAttribution">
+            <div
+                className="withAttribution homeIntro"
+                ref={this.root}
+                onFocus={this.finishIntro}
+                onWheel={this.finishIntro}
+                onPointerDown={this.finishIntro}
+                onKeyDown={this.finishIntro}
+            >
                 {this.renderPage()}
                 <Attribution />
             </div>
@@ -31,7 +59,13 @@ export class StartPage extends React.Component {
             <div id="startPage" className="jpPage">
                 <main className="startPageContent">
                     <h1>
+                        <span className="introCaption" aria-hidden="true">
+                            This is
+                        </span>
                         <img
+                            onLoad={this.startIntro}
+                            onError={this.finishIntro}
+                            onAnimationEnd={this.finishIntro}
                             width={1216}
                             height={323}
                             fetchPriority="high"

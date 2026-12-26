@@ -878,3 +878,60 @@ div#playerPage .playerCategoryPoll.superVote button {
     content: "✓";
     color: var(--jp-gold);
 }
+
+.introCaption {
+    display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .homeIntro .startPageContent > :not(h1),
+    .homeIntro .attribution {
+        opacity: 0;
+    }
+    .homeIntro .startPageLogo {
+        visibility: hidden;
+    }
+    .homeIntro.logoReady .startPageLogo {
+        visibility: visible;
+        animation: welcomeLogo 1150ms cubic-bezier(0.23, 0.8, 0.28, 1) both;
+    }
+    .homeIntro.logoReady .introCaption {
+        display: block;
+        position: absolute;
+        inset-inline: 0;
+        bottom: calc(50% + min(11.69vw, 95.625px) + 16px);
+        color: var(--jp-gold);
+        font: 700 clamp(22px, 4vw, 44px) / 1.1 var(--jp-font);
+        animation: welcomeCaption 680ms ease-out both;
+    }
+    .homeIntro.logoReady .startPageContent > :not(h1),
+    .homeIntro.logoReady .attribution {
+        animation: revealHome 400ms ease-out 730ms both;
+    }
+}
+@keyframes welcomeLogo {
+    0%,
+    38% {
+        transform: translateY(var(--intro-y)) scale(var(--intro-scale));
+    }
+    100% {
+        transform: none;
+    }
+}
+@keyframes welcomeCaption {
+    0%,
+    60% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: translateY(-12px);
+    }
+}
+@keyframes revealHome {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}

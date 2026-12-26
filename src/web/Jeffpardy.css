@@ -53,7 +53,6 @@ div#playerPage {
     overflow: hidden;
 }
 
-.withAttribution::before,
 div#hostSecondaryPage::before {
     content: "";
     position: absolute;
@@ -71,12 +70,51 @@ div#hostSecondaryPage::before {
     z-index: 0;
 }
 
-.withAttribution::before {
+.starfield {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
     z-index: -1;
+    pointer-events: none;
+}
+.starfield svg {
+    position: absolute;
+    inset: -10%;
+    width: 120%;
+    height: 120%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .starfield svg {
+        animation: drift 54s linear infinite alternate, shimmer 6s ease-in-out infinite alternate;
+    }
+    .starfield svg:nth-child(2) {
+        animation-duration: 32s, 3.7s;
+        animation-delay: -12s, -2s;
+    }
+    .starfield svg:last-child {
+        animation-duration: 19s, 2.4s;
+        animation-delay: -5s, -1s;
+    }
+}
+@keyframes drift {
+    from {
+        transform: translate(7%, -5%);
+    }
+    to {
+        transform: translate(-7%, 5%);
+    }
+}
+@keyframes shimmer {
+    from {
+        opacity: 0.4;
+    }
+    to {
+        opacity: 0.95;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .withAttribution::before,
     div#hostSecondaryPage::before {
         animation: none;
     }
