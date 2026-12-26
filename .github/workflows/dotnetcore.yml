@@ -28,7 +28,7 @@ jobs:
     steps:
 
       # Checkout the repo
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Setup Node.js and build frontend
       - name: Setup Node.js
