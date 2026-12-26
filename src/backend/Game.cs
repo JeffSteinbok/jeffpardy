@@ -288,8 +288,11 @@ namespace Jeffpardy
             lock (_lock)
             {
                 this.connectionToPlayerId[connectionId] = playerId;
-                if (RoomId != null && completedGame == null)
-                    historyPlayers.TryAdd(playerId, new RoomPlayer(Guid.Empty, name));
+                // A guest can rejoin the same slot under a new display name.
+                // Saved roster identities are assigned separately by SetRosterPlayer.
+                if (RoomId != null && completedGame == null &&
+                    (!historyPlayers.TryGetValue(playerId, out var identity) || identity.Id == Guid.Empty))
+                    historyPlayers[playerId] = new RoomPlayer(Guid.Empty, name);
 
                 if (this.players.TryGetValue(playerId, out Player existing))
                 {

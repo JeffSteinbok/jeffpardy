@@ -125,6 +125,48 @@ namespace Jeffpardy.Tests
                 It.IsAny<CancellationToken>()), Times.AtLeastOnce);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task GuestHistoryTracksTheLatestNameForEachDurableSlot(bool midgame)
+        {
+            var game = CreateGame();
+            game.EnableHistory();
+            await game.ConnectPlayerAsync("first", "Blue", "Sam", "slot-a");
+            if (midgame) await game.StartRoundAsync(new GameRound());
+            await game.ConnectPlayerAsync("replacement", "Blue", "Lee", "slot-a");
+            await game.RemoveUserAsync("first");
+            await game.ConnectPlayerAsync("reconnect", "Blue", "Lee", "slot-a");
+            await game.ConnectPlayerAsync("independent", "Red", "Sam", "slot-b");
+
+            var saved = game.CompleteHistory();
+            Assert.Equal(2, saved.Players.Count);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Lee"), saved.Players["slot-a"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["slot-b"]);
+
+            await game.ConnectPlayerAsync("late", "Blue", "Other", "slot-a");
+            Assert.Equal("Lee", game.CompleteHistory().Players["slot-a"].Name);
+        }
+
+        [Fact]
+        public async Task ReconnectingPreservesRosterIdentityAndDistinctSameNameGuests()
+        {
+            var game = CreateGame();
+            game.EnableHistory();
+            var roster = new RoomPlayer(Guid.NewGuid(), "Sam");
+            game.SetRosterPlayer("member", roster);
+            await game.ConnectPlayerAsync("first", "Blue", roster.Name, "member");
+            await game.ConnectPlayerAsync("again", "Blue", "Other", "member");
+            await game.ConnectPlayerAsync("one", "Blue", "Sam", "guest-a");
+            await game.ConnectPlayerAsync("two", "Red", "Sam", "guest-b");
+
+            var saved = game.CompleteHistory();
+            Assert.Equal(3, saved.Players.Count);
+            Assert.Equal(roster, saved.Players["member"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["guest-a"]);
+            Assert.Equal(new RoomPlayer(Guid.Empty, "Sam"), saved.Players["guest-b"]);
+        }
+
         [Fact]
         public async Task ConnectPlayerAsync_GameIsNotEmpty()
         {
