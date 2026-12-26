@@ -80,6 +80,11 @@ it("sends only the prepared six categories and lets the server draw the alternat
     );
 });
 
+it("names the Super Jeffpardy board in the open host vote", async () => {
+    host(true, { id: "poll", status: "open", remainingMilliseconds: 20000, winnerSlots: 1, options });
+    expect(await screen.findByRole("heading", { name: "Choose a Super Jeffpardy board" })).toBeVisible();
+});
+
 it("locks confirmation to the most popular board", async () => {
     const { invoke, onWinners } = host(true, { id: "poll", status: "closed", counts: [1, 3], winnerSlots: 1, options });
     expect(await screen.findByText("Winning board")).toBeVisible();
@@ -123,6 +128,7 @@ it("shows both sets of titles and submits one board ID through v1", async () => 
         </PlayerCategoryVoting>
     );
     const choices = await screen.findAllByRole("radio");
+    expect(screen.getByRole("heading", { name: "Choose a Super Jeffpardy board" })).toBeVisible();
     expect(choices).toHaveLength(2);
     for (const option of options) for (const title of option.titles) expect(screen.getByText(title)).toBeVisible();
     expect(screen.getByText("Choose one full board to enable Vote.")).toBeVisible();

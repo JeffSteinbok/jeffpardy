@@ -83,7 +83,7 @@ function PlayerBallot({ poll, seconds, connected, submit }: BallotProps) {
             onKeyDown={(event) => event.stopPropagation()}
         >
             <h1 className={boards ? "jeffpardy-label" : undefined}>
-                {boards ? "Choose a Super board" : "Choose a category"}
+                {boards ? "Choose a Super Jeffpardy board" : "Choose a category"}
             </h1>
             {open && <p>Voting closes in {seconds}s</p>}
             {!open && <p>Voting has closed.</p>}

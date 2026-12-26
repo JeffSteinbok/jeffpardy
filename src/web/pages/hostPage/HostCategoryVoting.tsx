@@ -186,7 +186,7 @@ export function HostCategoryVoting({ controller, gameCode, round, onStartRound, 
                                 : needsChoice
                                 ? "Tie"
                                 : showBoth
-                                ? "Choose a Super board"
+                                ? "Choose a Super Jeffpardy board"
                                 : "Winning board"}
                         </h2>
                         {poll.status === "open" && (
