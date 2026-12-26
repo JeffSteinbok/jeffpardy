@@ -4,6 +4,8 @@ import { visuallyHidden } from "@mui/utils";
 import { sanitizeHtml } from "../../utilities/sanitize";
 import { UiDialog } from "../../components/UiDialog";
 import "./RoomHistory.css";
+import { OverallStats } from "./OverallStats";
+import { loadOverall, overallStats } from "./playerTotals";
 import type { JeffpardyHostController } from "./JeffpardyHostController";
 import { guestId, PlayerSummary, CompletedGame, RoomPlayer, summarizeGame } from "./postgame";
 import { PostgameAwards } from "./PostgameAwards";
@@ -277,6 +279,31 @@ export function RoomHistory({
             });
         return () => abort.abort();
     }, [open, view, selected, loading, retry, controller, recap]);
+    const player = selection && "id" in selection ? selection : undefined;
+    const matches = React.useMemo(() => {
+        if (!player || player.id === guestId || !player.id || !titles) return [];
+        const rows = titles.filter((g) => g.playerIds.includes(player.id));
+        return [...new Map(rows.map((g) => [g.id, g])).values()].sort((a, b) => +gameDay(b) - +gameDay(a));
+    }, [player, titles]);
+    const [stats, setStats] = React.useState<ReturnType<typeof overallStats> | null>();
+    React.useEffect(() => {
+        if (!open || view !== "matches" || !player || !matches.length || stats !== undefined) return;
+        const abort = new AbortController();
+        void loadOverall(
+            player.id,
+            matches.map((g) => g.id),
+            controller.getAccessCodeHeaders(),
+            abort.signal,
+            detail
+        )
+            .then((result) => {
+                if (!abort.signal.aborted) setStats(result);
+            })
+            .catch(() => {
+                if (!abort.signal.aborted) setStats(null);
+            });
+        return () => abort.abort();
+    }, [open, view, player, matches, stats, controller, detail]);
     function navigate(next: View) {
         setError(false);
         setView(next);
@@ -299,6 +326,7 @@ export function RoomHistory({
         drill(button, "recap");
     }
     function selectGroup(button: HTMLButtonElement, group: Selection) {
+        setStats(undefined);
         setSelection(group);
         drill(button, "matches");
     }
@@ -320,6 +348,7 @@ export function RoomHistory({
                     setDate("");
                     setYear("");
                     setSelection(undefined);
+                    setStats(undefined);
                     setSelected(gameId ?? "");
                     navigate(gameId ? "recap" : "games");
                     setOpen(true);
@@ -436,15 +465,30 @@ export function RoomHistory({
                             </>
                         ) : view === "matches" ? (
                             <>
-                                <h3>{selection!.name}</h3>
+                                <h3 className={player ? "saved-player" : undefined}>{selection!.name}</h3>
+                                {player && matches.length > 0 && (
+                                    <>
+                                        {stats === null ? (
+                                            <p role="alert">
+                                                Could not load overall stats.{" "}
+                                                <button onClick={() => setStats(undefined)}>Retry</button>
+                                            </p>
+                                        ) : !stats ? (
+                                            <p role="status">Loading overall stats…</p>
+                                        ) : stats.games !== matches.length ? (
+                                            <p role="status">
+                                                Some games could not be matched to this player. Overall stats are
+                                                unavailable.
+                                            </p>
+                                        ) : (
+                                            <OverallStats stats={stats} />
+                                        )}
+                                        <h3>Game history</h3>
+                                    </>
+                                )}
                                 <Games
-                                    games={
-                                        "games" in selection!
-                                            ? selection.games
-                                            : titles!.filter(
-                                                  (g) => selection.id !== guestId && g.playerIds.includes(selection.id)
-                                              )
-                                    }
+                                    games={"games" in selection! ? selection.games : matches}
+                                    results={player ? stats?.results : undefined}
                                     select={selectGame}
                                 />
                             </>
@@ -475,10 +519,12 @@ export function RoomHistory({
 function Games({
     games,
     date,
+    results,
     select,
 }: {
     games: (Summary | CategoryGame)[];
     date?: string;
+    results?: ReturnType<typeof overallStats>["results"];
     select: (button: HTMLButtonElement, id: string) => void;
 }) {
     const filterDay = date && new Date(date + "T00:00:00").toDateString();
@@ -492,6 +538,11 @@ function Games({
                 <li key={g.id}>
                     <button onClick={(e) => select(e.currentTarget, g.id)}>
                         {g.completedAt ? gameLabel(g) : "Undated game · " + g.id.slice(0, 8)}{" "}
+                        {results?.get(g.id) && (
+                            <span className="history-frequency">
+                                {results.get(g.id).outcome} · {results.get(g.id).score.toLocaleString()} team points
+                            </span>
+                        )}
                         <span style={visuallyHidden}>View recap</span>
                     </button>
                 </li>

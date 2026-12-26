@@ -176,6 +176,7 @@ it("browses listing metadata, recaps, categories and roster independently withou
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
         expect(init?.method ?? "GET").toBe("GET");
         const key = path.split("RoomHistory/")[1];
+        if (key !== "Enabled") expect(init.headers).toEqual(controller.getAccessCodeHeaders());
         calls.push(key);
         const data: Record<string, unknown> = {
             Enabled: { enabled: true },
@@ -250,6 +251,8 @@ it("browses listing metadata, recaps, categories and roster independently withou
     expect(screen.getByText(/No recorded games/)).toBeVisible();
     fireEvent.click(screen.getByText(/Back to roster/));
     fireEvent.click(screen.getByText(/Rae · Player 1/));
+    await screen.findByText("Overall stats");
+    expect(screen.getByText(/Final team scores/)).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: /View recap/ }));
     await screen.findByText("150 ms");
     expectReadOnly();
@@ -260,6 +263,7 @@ it("browses listing metadata, recaps, categories and roster independently withou
         "Categories",
         "Games/import",
         "Roster",
+        "Games/selected",
         "Games/selected",
     ]);
 });
