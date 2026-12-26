@@ -1,50 +1,35 @@
 @page "/ios"
 @model Jeffpardy.Pages.IosModel
 @{
-    Layout = "";
+    Layout = "_IosLayout";
+    ViewData["Title"] = "Jeffpardy for iOS";
 }
 
-<head>
-    <partial name="_Icons" />
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="~/js/dist/assets/style.css" asp-append-version="true" />
-    <title>Jeffpardy for iOS</title>
-</head>
-
-<body>
-    <main id="iosPage" class="jpPage jpGuide">
-        <div class="jpGuideContent">
-            <a href="/" class="jpHome"><img src="/images/JeffpardyTitle.png" alt="Jeffpardy home" /></a>
-            <section class="jpCard iosOffer">
-                <div>
-                    <h1>Jeffpardy for iOS</h1>
-                    <p>Try the beta on iPhone or iPad, or join a game right in your browser.</p>
-                    <div class="jpActions">
-                        <a href="https://testflight.apple.com/join/bakcPktu" class="jpAction" target="_blank" rel="noreferrer">Open TestFlight</a>
-                        <a href="/player" class="jpAction jpSecondary">Play in browser</a>
-                    </div>
-                    <small>Beta spots may be limited. Builds expire after 90 days.</small>
-                </div>
-                <figure class="iosJoinQr">
-                    <img src="/images/testflight-qr.svg" alt="QR code for the TestFlight invitation" />
-                    <figcaption>Scan with your iPhone or iPad</figcaption>
-                </figure>
-            </section>
-            <section class="jpCard">
-                <h2>Install the beta</h2>
-                <ol>
-                    <li>Install Apple’s TestFlight app on your device.</li>
-                    <li>Open the invitation above. If a spot is available, accept and install Jeffpardy.</li>
-                    <li>Use TestFlight to update to a new build when one is available.</li>
-                </ol>
-            </section>
-            <section class="jpCard">
-                <h2>What you can do in the app</h2>
-                <p><strong>Players</strong> can join by QR code or nearby discovery and use a dedicated buzzer.</p>
-                <p><strong>Hosts</strong> can scan the private host QR to see answers on a second screen. Keep that code and screen private.</p>
-            </section>
-            <a href="/" class="jpBack">Back to home</a>
+<section class="jpCard iosOffer">
+    <div>
+        <h1>Jeffpardy for iOS</h1>
+        <p>Try the beta on iPhone or iPad, or join a game right in your browser.</p>
+        <div class="jpActions">
+            <a href="https://testflight.apple.com/join/bakcPktu" class="jpAction" target="_blank" rel="noreferrer">Open TestFlight</a>
+            <a href="/player" class="jpAction jpSecondary">Play in browser</a>
         </div>
-    </main>
-</body>
+        <small>Beta spots may be limited. Builds expire after 90 days.</small>
+    </div>
+    <figure class="iosJoinQr">
+        <img src="/images/testflight-qr.svg" alt="QR code for the TestFlight invitation" />
+        <figcaption>Scan with your iPhone or iPad</figcaption>
+    </figure>
+</section>
+<section class="jpCard">
+    <h2>Install the beta</h2>
+    <ol>
+        <li>Install Apple’s TestFlight app on your device.</li>
+        <li>Open the invitation above. If a spot is available, accept and install Jeffpardy.</li>
+        <li>Use TestFlight to update to a new build when one is available.</li>
+    </ol>
+</section>
+<section class="jpCard">
+    <h2>What you can do in the app</h2>
+    <p><strong>Players</strong> can join by QR code or nearby discovery and use a dedicated buzzer.</p>
+    <p><strong>Hosts</strong> can scan the private host QR to see answers on a second screen. Keep that code and screen private.</p>
+</section>

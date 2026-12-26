@@ -1,0 +1,54 @@
+@page "/ios/privacy"
+@{
+    Layout = "_IosLayout";
+    ViewData["Title"] = "Privacy · Jeffpardy for iOS";
+}
+
+<section class="jpCard">
+    <h1>Privacy in Jeffpardy for iOS</h1>
+    <p>Before joining, ask the host whether <strong>Save stats</strong> is on. Even when you play as a guest, your name and results can appear in room history. Choose a nickname you’re comfortable sharing.</p>
+</section>
+<section class="jpCard">
+    <h2>Privacy questions and deletion requests</h2>
+    <p>Email Jeff at <a href="mailto:jeff@@steinbok.net">jeff@@steinbok.net</a> to ask about your data, withdraw consent or request deletion of your data.</p>
+    <p>Send your request by private email. Say what you’d like to change or delete. Include your nickname and the approximate game date if you remember it. Leave out game codes, host codes and other players’ details.</p>
+    <p>Jeff reviews requests manually and checks with the room host to confirm which records are yours. For a verified deletion request, Jeff removes your saved roster entry if you have one and anonymizes your linked results in game history and its search indexes. The game results can remain without your name or player identifiers.</p>
+</section>
+<section class="jpCard">
+    <h2>During a game</h2>
+    <p>The app sends the game code, a player identifier, your chosen name or saved player, and your team to the Jeffpardy server to connect you and let you rejoin. Other people in the game can see names, teams and buzz results.</p>
+    <p>Microsoft Azure hosts the game server. It uses buzz times, category votes, wagers and final answers to run the game. Your answers and wagers can be revealed during play. When the last connection closes, the server removes the live game from memory.</p>
+</section>
+<section class="jpCard">
+    <h2>Saved players and room history</h2>
+    <p>People with the game code can see the room’s list of saved players in the lobby. Choosing a saved player links recorded results across games. A guest plays under a separate name without that roster link.</p>
+    <p>When a room saves a finished game, Jeffpardy stores player names and identifiers, teams, clues, times, buzzes and answer rulings in Microsoft Azure storage. Authorized hosts can review those records. Leaving the game doesn’t erase them.</p>
+    <p>The host can turn off <strong>Save stats</strong> before play starts to keep that game out of room history. The room’s roster remains available.</p>
+    <p>Saved results and roster entries have no automatic expiration. To request deletion, email Jeff as described above. Removing a saved game board leaves past results intact.</p>
+</section>
+<section class="jpCard">
+    <h2>Maintenance copies and hosting backups</h2>
+    <p>Jeff doesn’t keep routine private backups of room data. One-time copies made to undo a maintenance change may still exist.</p>
+    <p>Microsoft Azure App Service keeps automatic snapshots of the hosted website for 30 days. Room history lives in separate Azure storage. The snapshot schedule doesn’t determine how long saved results or diagnostics are kept.</p>
+</section>
+<section class="jpCard">
+    <h2>What the app remembers</h2>
+    <p>On this device, the app keeps generated player identifiers for reconnecting. For the last room you joined, it can remember the room identifier, team and guest name or saved player identifier in app preferences. Check the selection if you share a device.</p>
+    <p>Joining another game replaces the last join details. Reconnection identifiers are stored separately and have no automatic expiration. Deleting the app to clear local preferences doesn’t delete server records.</p>
+</section>
+<section class="jpCard">
+    <h2>Camera and nearby games</h2>
+    <p>The app reads QR codes on your device and sends the decoded game or host credentials to connect. It doesn’t send camera images to Jeffpardy. Keep the private host code secret.</p>
+    <p>Nearby discovery uses local networking and a device name. A host’s second screen advertises the game code and device name so nearby players can find it.</p>
+    <p>You can turn off Camera or Local Network access in Settings under Privacy &amp; Security. Players can still enter a game code manually.</p>
+</section>
+<section class="jpCard">
+    <h2>Diagnostics and the web host</h2>
+    <p>To help diagnose connection and gameplay problems, the server can log game codes, connection identifiers and error details.</p>
+    <p>The host’s browser sends page views, category changes (including category titles), round updates and game-end events to Microsoft Application Insights. This helps diagnose problems and understand how hosts use the website. The iOS app doesn’t include that browser analytics code.</p>
+    <p>These diagnostics can include the host’s IP address and browser and session identifiers. The Azure tables for these page views and events are configured to retain them for 90 days. That setting doesn’t apply to saved room history.</p>
+</section>
+<section class="jpCard">
+    <h2>Getting help</h2>
+    <p>See <a href="/ios/support">iOS support</a> for troubleshooting. GitHub issues are public. Keep personal information and requests about your own records out of public reports.</p>
+</section>
