@@ -20,9 +20,8 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
     React.useEffect(save, [save]);
 
     return (
-        <div className={showHistory ? "jeffpardyEndGame endGameWithHistory" : "jeffpardyEndGame"}>
-            {showHistory && <img src="/images/EndGame.png" className="endGameBackdrop" alt="" />}
-            <img src="/images/EndGame.png" className="endGameImage" alt="Thank you for playing Jeffpardy!" />
+        <div className="jeffpardyEndGame">
+            <div role="img" className="endGameImage" aria-label="Thank you for playing Jeffpardy!" />
             <div className="endGameActions">
                 {showHistory && (
                     <>

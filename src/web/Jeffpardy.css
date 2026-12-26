@@ -1584,70 +1584,34 @@ div#jeffpardyBoard .finalTallySingleTeam .tallyAction button {
     height: 100%;
     position: relative;
     background-color: var(--color-game-board);
+    container-type: size;
     animation: boardFadeIn 1s ease-out;
     overflow: hidden;
 }
 
-/* Paint history status and controls above the full-board artwork. */
-.jeffpardyEndGame > button,
-.jeffpardyEndGame > [role="status"] {
-    position: relative;
-}
-
 .endGameImage {
     position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* Crop only the stage on narrow panels. On wide panels extend the wings
+       outside the middle 56% of the artwork to keep the sign proportional. */
+    width: clamp(100%, 183.33cqh, 175%);
     height: 100%;
-    object-fit: cover;
+    border-image: url("/images/EndGame.png") 12% 22% fill / max(12%, 50% - 36cqw) max(22%, 50% - 53cqh);
 }
 
-/* Let the finished game fit the viewport even on hosts narrower than the clue grid. */
-div#jeffpardyBoardInnerFrame:has(.endGameWithHistory) {
-    min-width: 0;
-}
-
-.endGameWithHistory {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background: var(--color-scoreboard-bg);
-    container-type: size;
-}
-
-.endGameBackdrop {
+.endGameActions {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: blur(24px) saturate(1.3);
-    opacity: 0.28;
-}
-
-/* Keep the sign and actions in separate rows, shrinking only the artwork on short screens. */
-.endGameWithHistory .endGameImage {
-    position: relative;
-    width: auto;
-    height: min(100%, 54.55cqw);
-    min-height: 0;
-    object-fit: contain;
-    mask-image: linear-gradient(transparent, black 12%, black 86%, transparent),
-        linear-gradient(to right, transparent, black 12%, black 88%, transparent);
-    mask-composite: intersect;
-}
-
-.endGameWithHistory .endGameActions {
-    position: relative;
-    font-family: var(--jp-font);
-    display: grid;
-    justify-items: center;
-    gap: 0.65em;
-    flex: none;
-    padding: 0.5em 0 1.2em;
-    font-size: clamp(1.125rem, 2.8cqh, 1.5rem);
+    inset: auto 0 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 20px;
+    padding: 4cqh 8px 1.5cqh;
+    background: linear-gradient(transparent, #020825e6);
+    font: 400 clamp(1rem, 2.8cqh, 1.4rem) / 1.3 var(--jp-font);
     color: white;
 }
 
@@ -1684,28 +1648,6 @@ div#jeffpardyBoard .endGameActions button:hover {
 div#jeffpardyBoard .endGameActions button:focus-visible {
     outline: 3px solid white;
     outline-offset: 4px;
-}
-
-.endGameWithHistory .endGameHint {
-    position: static;
-    font-size: max(0.875rem, 0.72em);
-    font-weight: 400;
-    line-height: 1.3;
-    text-transform: none;
-    letter-spacing: 0.02em;
-    color: #d4dbee;
-}
-
-@container (aspect-ratio < 1) {
-    .endGameWithHistory .endGameImage {
-        height: min(100%, 70cqw);
-    }
-
-    .endGameWithHistory .endGameActions {
-        font-size: max(1.125rem, 5.8cqw);
-        padding-block: 0.15em;
-        gap: 0.55em;
-    }
 }
 
 .endGameScores {
@@ -1749,18 +1691,10 @@ div#jeffpardyBoard .endGameActions button:focus-visible {
 }
 
 .endGameHint {
-    position: absolute;
-    bottom: 16px;
-    left: 0;
-    right: 0;
-    z-index: 1;
+    color: #e0e6fa;
+    font: italic 400 clamp(0.875rem, 2.1cqh, 1.1rem) / 1.3 var(--jp-font);
     text-align: center;
-    font-size: 1.1rem;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.85);
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+    text-shadow: 0 1px 3px black;
 }
 
 /*----------------------------------------------------------------------------*/
@@ -3079,20 +3013,20 @@ div#jeffpardyBoard .placeholderValue {
 }
 div#jeffpardyBoard div.categoryRevealHint,
 div#jeffpardyBoard .revealActions {
-    background: #081448ed;
-    border: 1px solid #ffffff80;
-    border-radius: 10px;
     width: fit-content;
     max-width: 96%;
     margin-inline: auto;
-    color: white;
-    font: 600 clamp(1rem, 2.4vh, 1.4rem) / 1.3 "Segoe UI", system-ui, sans-serif;
-    padding: 8px 14px;
+    color: #d4dbee;
+    font: italic 400 clamp(0.9rem, 1.8vh, 1.1rem) / 1.35 var(--jp-font);
+    text-transform: none;
     letter-spacing: normal;
-    text-shadow: none;
+    text-shadow: 0 1px 3px black;
     box-sizing: border-box;
 }
 div#jeffpardyBoard .revealActions {
+    background: #081448ed;
+    border-radius: 10px;
+    padding: 6px 12px;
     display: flex;
     align-items: center;
     gap: 16px;
@@ -3106,6 +3040,9 @@ div#jeffpardyBoard .nextRuling {
     background: #1756d6;
     color: white;
     border-color: #c5d7ff;
+}
+div#jeffpardyBoard .nextRuling {
+    font: italic 400 1rem/1.35 var(--jp-font);
 }
 div#jeffpardyBoard .postTally {
     width: 100%;
@@ -3132,7 +3069,6 @@ div#jeffpardyBoard div.jeffpardyIntermission .intermissionLogo {
     object-fit: fill;
 }
 div#jeffpardyBoard .intermissionLogo + div.categoryRevealHint {
-    font: 400 clamp(0.9rem, 1.7vh, 1.1rem) / 1.35 "Segoe UI", system-ui, sans-serif;
     text-transform: none;
     padding: 24px 4px 10px;
     bottom: 0;
@@ -3180,12 +3116,9 @@ div#scoreboard div#hostControls button:disabled {
     color: #d3d7e8;
 }
 #hostControls kbd {
-    background: #081448;
-    border: 1px solid #ffffff80;
-    color: white;
-    border-radius: 4px;
-    padding: 0 4px;
-    font: bold 1rem/1.15 monospace;
+    color: #d4dbee;
+    font: italic 400 0.85em/1.15 var(--jp-font);
+    margin-left: 0.2em;
 }
 div#playerPage .finalJeffpardy [role="status"] {
     margin: 4px 0;
