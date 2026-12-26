@@ -6,10 +6,6 @@ div.hostStartPage.hostSetup {
     font-family: var(--jp-font);
 }
 
-div.hostSetup::before {
-    display: none;
-}
-
 div.hostSetup div.titleContainer {
     height: clamp(54px, 8vh, 76px);
     margin: 0;

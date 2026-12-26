@@ -31,7 +31,14 @@ export class StartPage extends React.Component {
             <div id="startPage" className="jpPage">
                 <main className="startPageContent">
                     <h1>
-                        <img src="/images/JeffpardyTitle.png" className="startPageLogo" alt="Jeffpardy" />
+                        <img
+                            width={1216}
+                            height={323}
+                            fetchPriority="high"
+                            src="/images/JeffpardyTitle.png"
+                            className="startPageLogo"
+                            alt="Jeffpardy"
+                        />
                     </h1>
                     <div className="startPageButtons">
                         <a href="/host" className="jpCard startPageButton" aria-label="Host a Game">

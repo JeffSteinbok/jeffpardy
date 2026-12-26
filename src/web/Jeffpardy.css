@@ -53,9 +53,8 @@ div#playerPage {
     overflow: hidden;
 }
 
-div.hostStartPage::before,
-div#hostSecondaryPage::before,
-div#playerPage::before {
+.withAttribution::before,
+div#hostSecondaryPage::before {
     content: "";
     position: absolute;
     top: 0;
@@ -67,9 +66,20 @@ div#playerPage::before {
         radial-gradient(1px 1px at 90px 40px, rgba(255, 255, 255, 0.6), transparent);
     background-size: 200px 200px;
     animation: starsPan 60s linear infinite;
-    opacity: 0.5;
+    opacity: 0.75;
     pointer-events: none;
     z-index: 0;
+}
+
+.withAttribution::before {
+    z-index: -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .withAttribution::before,
+    div#hostSecondaryPage::before {
+        animation: none;
+    }
 }
 
 /* Font Families */
@@ -141,11 +151,14 @@ div.flexGrowSpacer {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto;
     height: 100dvh;
-    background: var(--jp-base);
+    position: relative;
+    isolation: isolate;
+    background: var(--jp-background);
     color: white;
 }
 
-.withAttribution > :is(#startPage, #playerPage, .hostStartPage) {
+div.withAttribution > div:is(#startPage, #playerPage, .hostStartPage) {
+    background: transparent;
     height: 100%;
     min-width: 0;
 }

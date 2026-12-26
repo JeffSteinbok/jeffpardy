@@ -105,6 +105,7 @@ div#playerPage.jpPage button.jpAction:not(#buzzer):enabled:hover {
     gap: 24px;
 }
 .startPageLogo {
+    height: auto;
     width: min(76%, 360px);
     margin-bottom: 12px;
 }
@@ -214,9 +215,6 @@ div#playerPage.jpPage button.jpAction:not(#buzzer):enabled:hover {
         width: 90px !important;
         height: 90px !important;
     }
-}
-div#playerPage:is(.jpPage, .jpWaiting)::before {
-    display: none;
 }
 div#playerPage.jpPage .gameCode {
     font: 700 1.2rem var(--jp-font);
