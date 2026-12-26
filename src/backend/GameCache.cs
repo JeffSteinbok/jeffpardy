@@ -55,7 +55,9 @@ namespace Jeffpardy
         internal bool IsConnectedHost(string gameCode, string hostCode) =>
             GetGame(gameCode)?.HasConnectedHost(hostCode) == true;
 
-        public bool HasHistory(string gameCode) => GetGame(gameCode)?.RoomId != null;
+        internal string GetHistoryRoom(string gameCode) => GetGame(gameCode)?.RoomId;
+
+        public bool HasHistory(string gameCode) => GetHistoryRoom(gameCode) != null;
 
         public bool CanHost(string gameCode, string connectionId)
         {
@@ -64,7 +66,7 @@ namespace Jeffpardy
 
         public async Task<RoomPlayer[]> GetLobbyRosterAsync(string gameCode)
         {
-            var room = GetGame(gameCode)?.RoomId;
+            var room = GetHistoryRoom(gameCode);
             return room == null ? [] : await history.GetRosterAsync(room);
         }
 

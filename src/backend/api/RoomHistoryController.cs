@@ -41,17 +41,22 @@ public sealed class RoomHistoryController(RoomHistoryStorage storage, GameCache 
     }
 
     [HttpGet("Lobby/{gameCode}/Roster")]
-    public async Task<IActionResult> LobbyRoster(string gameCode)
+    public Task<IActionResult> LobbyRoster(string gameCode)
     {
-        if (!storage.Enabled || !IsGameCode(gameCode) || !games.HasHistory(gameCode)) return NotFound();
-        Response.Headers.CacheControl = "no-store";
-        return Ok(await games.GetLobbyRosterAsync(gameCode));
+        return RoomRoster(IsGameCode(gameCode) ? games.GetHistoryRoom(gameCode) : null);
     }
 
     [HttpGet("Roster")]
     [ServiceFilter(typeof(AccessCodeFilter))]
-    public async Task<IActionResult> Roster() =>
-        storage.Enabled ? PrivateResult(await storage.GetRosterAsync(Room)) : NotFound();
+    public Task<IActionResult> Roster() => RoomRoster(Room);
+
+    private async Task<IActionResult> RoomRoster(string room)
+    {
+        if (!storage.Enabled || room == null) return NotFound();
+        var (players, publicId) = await storage.GetRosterWithIdAsync(room);
+        Response.Headers["X-Jeffpardy-Room-Id"] = publicId.ToString("D");
+        return PrivateResult(players);
+    }
 
     [HttpGet("Games")]
     [ServiceFilter(typeof(AccessCodeFilter))]
