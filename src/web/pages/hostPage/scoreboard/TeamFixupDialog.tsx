@@ -4,7 +4,7 @@
 import { UiDialog } from "../../../components/UiDialog";
 import * as React from "react";
 import { DialogContent, DialogActions, Button } from "@mui/material";
-import { TeamDictionary, ITeam } from "../../../Types";
+import { TeamDictionary, ITeam, IPlayer, playerLabel } from "../../../Types";
 import { JeffpardyHostController } from "../JeffpardyHostController";
 
 export interface ITeamFixupDialogProps {
@@ -55,10 +55,30 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
         if (changed) this.props.onScoresChanged?.();
         this.props.onClose();
     };
-    state: { invalid: boolean; control?: string } = { invalid: false };
+    state: { invalid: boolean; control?: string; target?: IPlayer; busy?: boolean; failed?: boolean } = {
+        invalid: false,
+    };
+
+    private remove = async () => {
+        if (this.state.busy) return;
+        this.setState({ busy: true, failed: false });
+        try {
+            await this.props.jeffpardyHostController.hostSignalRClient.removePlayer(this.state.target.playerId);
+            this.setState({ target: undefined, busy: false });
+        } catch {
+            this.setState({ busy: false, failed: true });
+        }
+    };
+
+    private label(player: IPlayer) {
+        return playerLabel(player, this.props.teams[player.team]);
+    }
+
     public render() {
         const { teams, controllingTeam, onClose } = this.props;
 
+        const { target, busy, failed } = this.state;
+        const cancel = () => this.setState({ target: undefined, failed: false });
         return (
             <UiDialog
                 title="Adjust Control &amp; Scores"
@@ -86,28 +106,49 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
                         .sort()
                         .map((teamName) => {
                             return (
-                                <div key={teamName} className="teamFixupRow">
-                                    <label>
+                                <section key={teamName} aria-label={teamName} className="scoreTeam">
+                                    <div className="teamFixupRow">
+                                        <label>
+                                            <input
+                                                type="radio"
+                                                name="controllingTeamName"
+                                                aria-label={`Select ${teamName} as controlling team`}
+                                                checked={(this.state.control ?? controllingTeam?.name) === teamName}
+                                                onChange={() => this.setState({ control: teamName })}
+                                            />
+                                        </label>
+                                        <span className="teamFixupName">{teamName}</span>
                                         <input
-                                            type="radio"
-                                            name="controllingTeamName"
-                                            aria-label={`Select ${teamName} as controlling team`}
-                                            checked={(this.state.control ?? controllingTeam?.name) === teamName}
-                                            onChange={() => this.setState({ control: teamName })}
+                                            type="text"
+                                            className="teamFixupScore"
+                                            aria-label={`Score for ${teamName}`}
+                                            defaultValue={teams[teamName].score}
+                                            onChange={(e) => {
+                                                this.edits.set(teamName, e.target.value);
+                                                if (this.state.invalid) this.setState({ invalid: false });
+                                            }}
                                         />
-                                    </label>
-                                    <span className="teamFixupName">{teamName}</span>
-                                    <input
-                                        type="text"
-                                        className="teamFixupScore"
-                                        aria-label={`Score for ${teamName}`}
-                                        defaultValue={teams[teamName].score}
-                                        onChange={(e) => {
-                                            this.edits.set(teamName, e.target.value);
-                                            if (this.state.invalid) this.setState({ invalid: false });
-                                        }}
-                                    />
-                                </div>
+                                    </div>
+                                    {teams[teamName].players.length === 0 && <small>No players</small>}
+                                    {teams[teamName].players.map((player) => (
+                                        <div className="scorePlayer" key={player.playerId ?? player.connectionId}>
+                                            <span>
+                                                {this.label(player)}
+                                                <small>
+                                                    {player.saved ? "Saved" : "Guest"} ·{" "}
+                                                    {player.connected === false ? "Disconnected" : "Connected"}
+                                                </small>
+                                            </span>
+                                            <Button
+                                                disabled={!player.playerId}
+                                                aria-label={`Remove ${this.label(player)} from ${teamName}`}
+                                                onClick={() => this.setState({ target: player })}
+                                            >
+                                                Remove
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </section>
                             );
                         })}
                     {this.state.invalid && <p role="alert">Enter a whole number for each score.</p>}
@@ -120,6 +161,31 @@ export class TeamFixupDialog extends React.Component<ITeamFixupDialogProps> {
                         OK
                     </Button>
                 </DialogActions>
+                {target && (
+                    <UiDialog
+                        open
+                        title="Remove player?"
+                        onClose={cancel}
+                        closeDisabled={busy}
+                        focusClose={false}
+                        maxWidth="xs"
+                        PaperProps={{ className: "gameDialog" }}
+                    >
+                        <DialogContent>
+                            Remove <strong>{this.label(target)}</strong> from {target.team} for this game? Team scores
+                            and saved players stay unchanged.
+                            {failed && <p role="alert">Could not remove this player. Check the list and try again.</p>}
+                        </DialogContent>
+                        <DialogActions>
+                            <Button autoFocus disabled={busy} onClick={cancel}>
+                                Cancel
+                            </Button>
+                            <Button disabled={busy} onClick={this.remove}>
+                                Remove
+                            </Button>
+                        </DialogActions>
+                    </UiDialog>
+                )}
             </UiDialog>
         );
     }

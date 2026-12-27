@@ -34,6 +34,26 @@ describe("PlayerPage", () => {
         vi.clearAllMocks();
     });
 
+    it("uses the private slot acknowledgement for winner feedback and supports older servers", () => {
+        const page = new PlayerPage({});
+        const hubConnection = mockConnection as unknown as signalR.HubConnection;
+        page.state = { ...page.state, hubConnection, team: "Blue", name: "Sam" };
+        page.setState = ((update: Partial<IPlayerPageState>) => {
+            page.state = { ...page.state, ...update };
+        }) as typeof page.setState;
+        page.registerHubHandlers(hubConnection);
+        const winner = { team: "Blue", name: "Sam", connectionId: "test-socket", playerId: "other" };
+        handlers.get("assignWinner")(winner, 100);
+        expect(page.state.isWinner).toBe(true);
+        handlers.get("resetBuzzer")();
+        handlers.get("playerRegistered")("own");
+        handlers.get("assignWinner")(winner, 100);
+        expect(page.state.isWinner).toBe(false);
+        handlers.get("resetBuzzer")();
+        handlers.get("assignWinner")({ ...winner, playerId: "own", connectionId: "new" }, 100);
+        expect(page.state.isWinner).toBe(true);
+    });
+
     it("requires an actual lobby roster even after the hub completes the call", async () => {
         const page = new PlayerPage({});
         const hubConnection = mockConnection as unknown as signalR.HubConnection;

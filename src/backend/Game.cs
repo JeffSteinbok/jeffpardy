@@ -133,16 +133,14 @@ namespace Jeffpardy
             lock (_lock) return hostConnections.Contains(connectionId);
         }
 
-        public void SetRosterPlayer(string playerId, RoomPlayer player)
-        {
-            lock (_lock) historyPlayers[playerId] = player;
-        }
-
         public void RecordAnswer(string playerId, string team, bool correct)
         {
             lock (_lock)
             {
                 if (activeHistoryClue == null || completedGame != null) return;
+                // Host rulings reference the public game slot. History keeps its original keys.
+                if (Guid.TryParse(playerId, out var slot))
+                    playerId = players.Values.FirstOrDefault(p => p.Slot == slot)?.PlayerId ?? playerId;
                 if (playerId != null && (!players.TryGetValue(playerId, out var player) || player.Team != team))
                     playerId = null;
                 if (playerId != null)
@@ -281,37 +279,60 @@ namespace Jeffpardy
             }
         }
 
-        public async Task ConnectHostAsync(string connectionId)
+        public Task ConnectHostAsync(string connectionId) => ChangeMembershipAsync(async () =>
         {
+            if (removedConnections.Contains(connectionId) || connectionToPlayerId.ContainsKey(connectionId) ||
+                lobbyIdentities.ContainsKey(connectionId))
+                throw new HubException("Use a separate host connection.");
             lock (_lock) hostConnections.Add(connectionId);
             await this.gameHubContext.Groups.AddToGroupAsync(connectionId, this.hostGroupName);
             await this.AddConnectionToGame(connectionId);
+            await SendSavedSlotsAsync(gameHubContext.Clients.Client(connectionId));
             await this.SendUserListAsync(connectionId);
             await this.SendHostPhaseSyncAsync(connectionId);
-        }
+        });
 
-        public async Task ConnectPlayerLobbyAsync(string connectionId)
+        public Task ConnectPlayerLobbyAsync(string connectionId, string playerId = null) => ChangeMembershipAsync(async () =>
         {
+            if (hostConnections.Contains(connectionId) || connectionToPlayerId.ContainsKey(connectionId)) return;
+            if (removedConnections.Contains(connectionId) || removedPlayers.Contains(playerId))
+            {
+                await RevokeAsync(connectionId);
+                return;
+            }
+            if (!string.IsNullOrEmpty(playerId)) lobbyIdentities[connectionId] = playerId;
             await this.AddConnectionToGame(connectionId);
             await this.SendUserListAsync(connectionId);
-        }
+        });
 
-        public async Task ConnectPlayerAsync(string connectionId, string team, string name, string playerId = null)
+        public Task ConnectPlayerAsync(string connectionId, string team, string name, string playerId = null,
+            RoomPlayer rosterPlayer = null) => ChangeMembershipAsync(async () =>
         {
-            await this.AddConnectionToGame(connectionId);
-
-            // Fall back to the connection id as the identity for older clients
-            // that don't supply a durable PlayerId.
-            if (string.IsNullOrEmpty(playerId))
+            if (hostConnections.Contains(connectionId)) return;
+            if (string.IsNullOrEmpty(playerId)) playerId = connectionId;
+            if (lobbyIdentities.Remove(connectionId, out var lobbyId) && lobbyId != playerId)
             {
-                playerId = connectionId;
+                await RevokeAsync(connectionId);
+                return;
+            }
+            // Legacy fallback ids are public connection ids, never reconnect credentials.
+            if (players.TryGetValue(playerId, out var legacy) && legacy.PlayerId == legacy.ConnectionId &&
+                playerId != connectionId) throw new HubException("Invalid player identity.");
+            if (connectionToPlayerId.TryGetValue(connectionId, out var registered) && registered != playerId)
+                throw new HubException("Connection already registered.");
+            if (removedConnections.Contains(connectionId) || removedPlayers.Contains(playerId))
+            {
+                await RevokeAsync(connectionId);
+                return;
             }
 
+            await this.AddConnectionToGame(connectionId);
+            Guid slot;
             lock (_lock)
             {
+                if (rosterPlayer != null) historyPlayers[playerId] = rosterPlayer;
                 this.connectionToPlayerId[connectionId] = playerId;
                 // A guest can rejoin the same slot under a new display name.
-                // Saved roster identities are assigned separately by SetRosterPlayer.
                 if (RoomId != null && completedGame == null &&
                     (!historyPlayers.TryGetValue(playerId, out var identity) || identity.Id == Guid.Empty))
                     historyPlayers[playerId] = new RoomPlayer(Guid.Empty, name);
@@ -320,6 +341,7 @@ namespace Jeffpardy
                 {
                     // Reconnect: reclaim the existing slot, updating the live
                     // connection id (and name/team in case they changed).
+                    existing.Connected = true;
                     existing.ConnectionId = connectionId;
                     existing.Team = team;
                     existing.Name = name;
@@ -328,12 +350,15 @@ namespace Jeffpardy
                 {
                     this.players.Add(playerId, new Player()
                     {
+                        Seat = ++nextSeat,
                         PlayerId = playerId,
                         ConnectionId = connectionId,
                         Team = team,
                         Name = name
                     });
                 }
+
+                slot = players[playerId].Slot;
 
                 // If the game has already started, lock in this team as permanent too
                 if (this.gameStarted)
@@ -342,6 +367,9 @@ namespace Jeffpardy
                 }
             }
 
+            // Tell only this socket which public slot it owns. The membership gate
+            // also orders this acknowledgement ahead of any pending winner.
+            await gameHubContext.Clients.Client(connectionId).SendAsync("playerRegistered", slot);
             await this.SendUserListToAllClientsAsync();
 
             // Catch the (re)connecting player up to the current phase in case they
@@ -349,7 +377,7 @@ namespace Jeffpardy
             // during the transition into Final Jeffpardy and would otherwise be
             // stuck on the buzzer screen).
             await this.SendPhaseSyncAsync(connectionId);
-        }
+        });
 
         /// <summary>
         /// Replays the message(s) needed to move a single (re)connecting player's
@@ -425,58 +453,29 @@ namespace Jeffpardy
             await client.SendAsync("showClue", clue);
         }
 
-        /// <summary>
-        /// Resolves the durable PlayerId for an incoming message. Prefers an
-        /// explicit PlayerId sent by the client, then the connection→player map,
-        /// then the connection id itself. Caller must hold <see cref="_lock"/>.
-        /// </summary>
-        private Player ResolvePlayer(string connectionId, string playerId)
-        {
-            if (!string.IsNullOrEmpty(playerId) && this.players.TryGetValue(playerId, out Player byPlayerId))
-            {
-                // Keep the live connection id fresh so the player object stays current.
-                byPlayerId.ConnectionId = connectionId;
-                return byPlayerId;
-            }
+        // A supplied id is never authority to act as someone else.
+        private Player ResolvePlayer(string connectionId, string playerId) =>
+            connectionToPlayerId.TryGetValue(connectionId, out var registered) &&
+            players.TryGetValue(registered, out var player) &&
+            (string.IsNullOrEmpty(playerId) || playerId == registered || playerId == player.Slot.ToString())
+                ? player : null;
 
-            if (this.connectionToPlayerId.TryGetValue(connectionId, out string mappedPlayerId) &&
-                this.players.TryGetValue(mappedPlayerId, out Player byConnection))
-            {
-                return byConnection;
-            }
-
-            this.players.TryGetValue(connectionId, out Player byRawConnection);
-            return byRawConnection;
-        }
-
-        public async Task RemoveUserAsync(string connectionId)
+        public Task RemoveUserAsync(string connectionId) => ChangeMembershipAsync(async () =>
         {
             lock (_lock)
             {
-                this.connections.Remove(connectionId);
+                connections.Remove(connectionId);
                 hostConnections.Remove(connectionId);
+                lobbyIdentities.Remove(connectionId);
+                if (!connectionToPlayerId.Remove(connectionId, out var id) ||
+                    !players.TryGetValue(id, out var player) || player.ConnectionId != connectionId) return;
 
-                // Drop the connection→player mapping, but keep the player's
-                // durable slot so a reconnect (with the same PlayerId) reclaims
-                // it and in-flight buzzes/answers are still attributed. Only
-                // remove the slot if this connection still owns it (i.e. the
-                // player hasn't already reconnected under a new connection).
-                if (this.connectionToPlayerId.TryGetValue(connectionId, out string playerId))
-                {
-                    this.connectionToPlayerId.Remove(connectionId);
-
-                    if (this.players.TryGetValue(playerId, out Player player) &&
-                        player.ConnectionId == connectionId)
-                    {
-                        // The player has gone offline without reconnecting yet.
-                        // Leave the slot in place so they can reclaim it; just
-                        // refresh the user list.
-                    }
-                }
+                var remaining = connectionToPlayerId.FirstOrDefault(pair => pair.Value == id).Key;
+                player.Connected = remaining != null;
+                if (remaining != null) player.ConnectionId = remaining;
             }
-
             await SendUserListToAllClientsAsync();
-        }
+        });
 
         public async Task ResetBuzzerAsync()
         {
@@ -507,7 +506,7 @@ namespace Jeffpardy
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("activateBuzzer");
         }
 
-        public async Task AssignWinnerAsync()
+        public Task AssignWinnerAsync() => ChangeMembershipAsync(async () =>
         {
             Player winner;
             int winningTime;
@@ -567,7 +566,7 @@ namespace Jeffpardy
                 }
             }
             await gameHubContext.Clients.Group(this.GameCode).SendAsync("assignWinner", winner, winningTime, topBuzzers);
-        }
+        });
 
         public void BuzzIn(string connectionId, int timeInMilliseconds, int handicapInMilliseconds, string playerId = null)
         {
@@ -798,8 +797,18 @@ namespace Jeffpardy
             await gameHubContext.Clients.Client(connectionId).SendAsync("updateUsers", this.TeamDictionary);
         }
 
+        private Task SendSavedSlotsAsync(IClientProxy host)
+        {
+            Guid[] slots;
+            lock (_lock)
+                slots = players.Values.Where(p => historyPlayers.TryGetValue(p.PlayerId, out var saved) &&
+                    saved.Id != Guid.Empty).Select(p => p.Slot).ToArray();
+            return host.SendAsync("savedPlayerSlots", slots);
+        }
+
         private async Task SendUserListToAllClientsAsync()
         {
+            await SendSavedSlotsAsync(gameHubContext.Clients.Group(hostGroupName));
             await gameHubContext.Clients.Groups(this.GameCode).SendAsync("updateUsers", this.TeamDictionary);
         }
 

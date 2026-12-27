@@ -2,7 +2,7 @@
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, fireEvent } from "@testing-library/react";
+import { render, fireEvent, waitFor, within } from "@testing-library/react";
 import * as React from "react";
 import { TeamFixupDialog } from "./TeamFixupDialog";
 import { TeamDictionary } from "../../../Types";
@@ -34,6 +34,37 @@ function makeMockController(): JeffpardyHostController {
 }
 
 describe("TeamFixupDialog", () => {
+    it("confirms a unique slot independently of score edits and reconnects", async () => {
+        const teams = makeTeams();
+        teams.Alpha.players = [
+            { team: "Alpha", name: "Sam", seat: 1, playerId: "one", connectionId: "a", saved: true },
+            { team: "Alpha", name: "Sam", seat: 2, playerId: "two", connectionId: "b", connected: false },
+        ];
+        const removePlayer = vi.fn().mockResolvedValue(undefined);
+        const controller = Object.assign(makeMockController(), { hostSignalRClient: { removePlayer } });
+        const props = {
+            teams,
+            controllingTeam: teams.Alpha,
+            jeffpardyHostController: controller,
+            onControllingUserClear: vi.fn(),
+            onClose: vi.fn(),
+        };
+        const view = render(<TeamFixupDialog {...props} />);
+        expect(view.getByText("Saved · Connected")).toBeVisible();
+        expect(view.getByText("Guest · Disconnected")).toBeVisible();
+        fireEvent.change(view.getByLabelText("Score for Alpha"), { target: { value: "300" } });
+        fireEvent.click(view.getByRole("button", { name: "Remove Sam #2 from Alpha" }));
+        expect(removePlayer).not.toHaveBeenCalled();
+        teams.Alpha.players[1] = { ...teams.Alpha.players[1], connectionId: "new", connected: true };
+        view.rerender(<TeamFixupDialog {...props} />);
+        const confirm = within(view.getByRole("dialog", { name: /Remove player/ }));
+        fireEvent.click(confirm.getByRole("button", { name: "Remove" }));
+        await waitFor(() => expect(view.queryByText("Remove player?")).toBeNull());
+        expect(removePlayer).toHaveBeenCalledWith("two");
+        expect(teams.Alpha.score).toBe(100);
+        expect(view.getByLabelText("Score for Alpha")).toHaveValue("300");
+    });
+
     it("renders team names sorted", () => {
         const teams = makeTeams();
         const { baseElement } = render(

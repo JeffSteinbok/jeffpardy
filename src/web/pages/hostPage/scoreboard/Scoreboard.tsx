@@ -44,7 +44,6 @@ export interface IScoreboardState {
     gameBoardState: GameBoardState;
     activeClue: IClue;
     dailyDoubleWager: number;
-    numResponses: number;
     controllingUser: IPlayer;
     isTeamFixupDialogShown: boolean;
     isEndRoundDialogShown: boolean;
@@ -67,7 +66,6 @@ export interface IScoreboard {
 }
 /** Host scoreboard panel showing team scores, buzzer states, and game controls for each phase of gameplay. */
 export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardState> implements IScoreboard {
-    private teamCount: number = 0;
     private keyboardHandler: (event: KeyboardEvent) => void;
 
     constructor(props: IScoreboardProps) {
@@ -83,7 +81,6 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                 : GameBoardState.CategoryReveal,
             activeClue: null,
             dailyDoubleWager: 0,
-            numResponses: 0,
             controllingUser: null,
             isTeamFixupDialogShown: false,
             isEndRoundDialogShown: false,
@@ -95,9 +92,6 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
 
     resetBuzzer = () => {
         this.props.jeffpardyHostController.resetBuzzer();
-        this.setState({
-            numResponses: 0,
-        });
     };
 
     activateBuzzer = () => {
@@ -124,7 +118,6 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
             gameBoardState: GameBoardState.ClueAnswered,
             buzzedInUser: user,
             topBuzzers: topBuzzers,
-            numResponses: this.state.numResponses + 1,
         });
     };
 
@@ -194,12 +187,8 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
             // startIntermission(), which set gameBoardState to Intermission.
             // In that case we must NOT overwrite it with Normal.
             const boardEmpty = this.props.jeffpardyHostController.showBoard();
-            this.setState({
-                buzzedInUser: null,
-                topBuzzers: [],
-                wrongTeams: [],
-                ...(boardEmpty ? {} : { gameBoardState: GameBoardState.Normal }),
-            });
+            this.setState({ buzzedInUser: null, topBuzzers: [], wrongTeams: [] });
+            if (!boardEmpty) this.setState({ gameBoardState: GameBoardState.Normal });
             this.resetBuzzer();
         }
     };
@@ -308,7 +297,11 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
 
                 const wrongTeam = this.state.buzzedInUser ? this.state.buzzedInUser.team : null;
 
-                if (this.state.numResponses == this.teamCount || this.state.activeClue.isDailyDouble) {
+                const anotherTeam = Object.values(this.props.teams).some(
+                    (team) =>
+                        team.players.length && team.name !== wrongTeam && !this.state.wrongTeams.includes(team.name)
+                );
+                if (!anotherTeam || this.state.activeClue.isDailyDouble) {
                     this.showQuestion();
                     // Clear buzzedInUser so the question screen doesn't show green for wrong answer
                     this.setState({
@@ -351,6 +344,19 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
         window.addEventListener("keydown", this.handleKeyDown);
     };
 
+    componentDidUpdate(previous: IScoreboardProps) {
+        if (previous.teams === this.props.teams) return;
+        const missing = (user: IPlayer) =>
+            user?.playerId && !this.props.teams[user.team]?.players.some((p) => p.playerId === user.playerId);
+        if (missing(this.state.controllingUser)) this.setState({ controllingUser: null });
+        if (missing(this.state.buzzedInUser)) {
+            this.setState({ buzzedInUser: null, topBuzzers: [] });
+            if (this.state.gameBoardState === GameBoardState.ClueAnswered && !this.state.activeClue?.isDailyDouble) {
+                this.setState({ gameBoardState: GameBoardState.ClueGiven });
+            }
+        }
+    }
+
     componentWillUnmount() {
         window.removeEventListener("keydown", this.handleKeyDown);
     }
@@ -358,12 +364,9 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
     public render() {
         Logger.debug("Scoreboard:render", this.props);
 
-        this.teamCount = 0;
         let topScore: number = Number.MIN_SAFE_INTEGER;
 
         for (const key in this.props.teams) {
-            this.teamCount++;
-
             const score: number = this.props.teams[key].score;
             if (score > topScore) {
                 topScore = score;
@@ -431,17 +434,7 @@ export class Scoreboard extends React.Component<IScoreboardProps, IScoreboardSta
                         </div>
                         <div>Fixup:</div>
                         <div>
-                            <button
-                                disabled={
-                                    !this.props.isGameOver &&
-                                    this.state.gameBoardState != GameBoardState.Normal &&
-                                    this.state.gameBoardState != GameBoardState.Intermission &&
-                                    this.state.gameBoardState != GameBoardState.FinalJeffpardy
-                                }
-                                onClick={this.adjustTeamInfo}
-                            >
-                                Scores
-                            </button>
+                            <button onClick={this.adjustTeamInfo}>Scores</button>
                             <button
                                 onClick={() => {
                                     window.open(

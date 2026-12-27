@@ -26,6 +26,7 @@ export interface IFinalJeffpardyTallyState {
 }
 
 interface ITallyPlayer {
+    slot: string;
     name: string;
     wager: number;
     answer: string;
@@ -63,6 +64,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
                     const slot = finalPlayerKey(player);
                     if (slot in this.props.wagers) {
                         const tallyPlayer: ITallyPlayer = {
+                            slot,
                             name: player.name,
                             wager: this.props.wagers[slot],
                             answer: slot in this.props.answers ? this.props.answers[slot].answer : null,
@@ -94,6 +96,13 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
             isTransitioning: false,
             showResult: false,
         };
+    }
+
+    // The reveal order is frozen at tally start. Drop removed entries without
+    // changing team order or revisiting any already awarded score.
+    private activePlayers(team: ITallyTeam) {
+        const slots = new Set(this.props.teams[team.name].players.map(finalPlayerKey));
+        return team.players.filter((player) => slots.has(player.slot));
     }
 
     handleKeyDown = (event: KeyboardEvent) => {
@@ -144,7 +153,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
         if (this.state.isTransitioning || this.state.isTallyCompleted || this.state.showResult) return;
 
         const tallyTeam: ITallyTeam = this.tallyTeams[this.state.currentTeamIndex];
-        const currentPlayers = tallyTeam.players;
+        const currentPlayers = this.activePlayers(tallyTeam);
         const totalRevealSteps = currentPlayers.length * 2;
         if (this.state.revealStep < totalRevealSteps) return;
 
@@ -200,7 +209,9 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
             return ++revealCurrStep <= this.state.revealStep;
         };
 
-        const totalRevealSteps = tallyTeam.players.length * 2;
+        const players = this.activePlayers(tallyTeam);
+
+        const totalRevealSteps = players.length * 2;
         const allRevealed = this.state.revealStep >= totalRevealSteps;
 
         return (
@@ -240,7 +251,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
                             </tr>
                         </thead>
                         <tbody>
-                            {tallyTeam.players.map((player: ITallyPlayer, index: number) => (
+                            {players.map((player: ITallyPlayer, index: number) => (
                                 <tr key={index}>
                                     <td>{player.name}</td>
                                     <td>
@@ -276,6 +287,7 @@ export class FinalJeffpardyTally extends React.Component<IFinalJeffpardyTallyPro
                 </div>
 
                 <div className="postTally">
+                    {!players.length && <p>No wagers to review.</p>}
                     {this.state.showResult && !this.state.isTransitioning && (
                         <button className="nextRuling" onClick={this.nextTeam}>
                             Press Space to{" "}

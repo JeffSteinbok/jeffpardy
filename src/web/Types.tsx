@@ -6,6 +6,15 @@ export interface IPlayer {
     name: string;
     connectionId: string;
     playerId?: string;
+    connected?: boolean;
+    saved?: boolean;
+    seat?: number;
+}
+
+// Match the phone to the host row even when teammates share a display name.
+export function playerLabel(player: IPlayer, team: ITeam) {
+    const duplicate = player.seat && team?.players.some((p) => p.name === player.name && p.seat !== player.seat);
+    return duplicate ? player.name + " #" + player.seat : player.name;
 }
 
 // SignalR replaces the connection on mobile resume. Final submissions belong to the durable player slot.

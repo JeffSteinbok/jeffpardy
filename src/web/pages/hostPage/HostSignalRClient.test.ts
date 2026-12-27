@@ -62,7 +62,7 @@ describe("HostSignalRClient", () => {
         });
     });
 
-    it("registers 4 event handlers", () => {
+    it("registers host event handlers", () => {
         new HostSignalRClient(mockController, "GAME1", "HOST1");
 
         const registeredEvents = mockOn.mock.calls.map((call: unknown[]) => call[0]);
@@ -70,7 +70,7 @@ describe("HostSignalRClient", () => {
         expect(registeredEvents).toContain("submitWager");
         expect(registeredEvents).toContain("submitAnswer");
         expect(registeredEvents).toContain("assignWinner");
-        expect(mockOn).toHaveBeenCalledTimes(4);
+        expect(registeredEvents).toContain("savedPlayerSlots");
     });
 
     it("resetBuzzer invokes resetBuzzer with gameCode", () => {

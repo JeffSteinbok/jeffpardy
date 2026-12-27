@@ -335,6 +335,10 @@ export class JeffpardyHostController {
             }
         }
 
+        const active = new Set(Object.values(teams).flatMap((team) => team.players.map(finalPlayerKey)));
+        for (const submissions of [this.finalJeffpardyWagers, this.finalJeffpardyAnswers]) {
+            for (const key of Object.keys(submissions)) if (!active.has(key)) delete submissions[key];
+        }
         this.teams = teams;
         this.teamCount = teamCount;
         this.hostPage.onUpdateTeams(this.teams);
@@ -357,6 +361,7 @@ export class JeffpardyHostController {
     };
 
     public submitWager(user: IPlayer, wager: number) {
+        if (!this.teams[user.team]?.players.some((p) => finalPlayerKey(p) === finalPlayerKey(user))) return;
         // TODO:  Something to stop a wager from being entered twice, or after the clue is shown
         // Or, take this all out of the controller
         Logger.debug("JeffpardyHostController:submitWager", user, wager);
@@ -365,6 +370,7 @@ export class JeffpardyHostController {
     }
 
     public submitAnswer(user: IPlayer, answer: string, responseTime: number) {
+        if (!this.teams[user.team]?.players.some((p) => finalPlayerKey(p) === finalPlayerKey(user))) return;
         // TODO:  Something to stop an answer from being entered twice, or after the tally has started.
         // Or, take this all out of the controller
         Logger.debug("JeffpardyHostController:submitAnswer", user, answer);

@@ -23,12 +23,6 @@ partial class Game
             ? "roster:" + rosterPlayer.Id : "player:" + playerId;
     }
 
-    public bool CanUseHostControls(string connectionId)
-    {
-        lock (_lock)
-            return (!roomAuthorized && RoomId == null && categoryPoll == null) || hostConnections.Contains(connectionId);
-    }
-
     private void RequirePollHost(string connectionId)
     {
         if (!hostConnections.Contains(connectionId))

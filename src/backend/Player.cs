@@ -1,4 +1,7 @@
-﻿namespace Jeffpardy
+﻿using System;
+using System.Text.Json.Serialization;
+
+namespace Jeffpardy
 {
     public class Player
     {
@@ -12,7 +15,13 @@
         /// persisted in localStorage, scoped to the game. Falls back to the
         /// connection id for older clients that don't supply one.
         /// </summary>
+        [JsonIgnore]
         public string PlayerId { get; set; }
-    }
 
+        // Keep the wire shape, but never distribute the reconnect credential.
+        [JsonPropertyName("playerId")]
+        public Guid Slot { get; } = Guid.NewGuid();
+        public bool Connected { get; set; } = true;
+        public int Seat { get; init; }
+    }
 }

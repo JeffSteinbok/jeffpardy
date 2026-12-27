@@ -47,6 +47,29 @@ function makeAnswers(): FinalJeffpardyAnswerDictionary {
 }
 
 describe("FinalJeffpardyTally", () => {
+    it("drops removed wagers during reveal and preserves the empty team score", () => {
+        const teams = makeTeams();
+        const props = {
+            teams,
+            wagers: makeWagers(),
+            answers: makeAnswers(),
+            onScoreChange: vi.fn(),
+            onBroadcastScores: vi.fn(),
+            onTallyCompleted: vi.fn(),
+            onRuling: vi.fn(),
+        };
+        const view = render(<FinalJeffpardyTally {...props} />);
+        teams.Beta.players = [];
+        view.rerender(<FinalJeffpardyTally {...props} />);
+        expect(view.queryByText("Bob")).toBeNull();
+        expect(view.getByText("No wagers to review.")).toBeVisible();
+        act(() => {
+            window.dispatchEvent(new KeyboardEvent("keydown", { key: "z" }));
+        });
+        expect(props.onScoreChange).toHaveBeenCalledWith(teams.Beta, 100);
+        expect(props.onRuling).toHaveBeenCalledWith("Beta", true);
+    });
+
     it("renders the current team name", () => {
         const { container } = render(
             <FinalJeffpardyTally
