@@ -1,7 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-import { act, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { hostInvitation } from "../../utilities/HostInvitation";
 
@@ -17,8 +17,25 @@ it("offers only private actions and stays disconnected until the host chooses", 
     expect(links.map((link) => link.textContent)).toEqual(["Open in app", "Open in browser"]);
     expect(links[0]).toHaveAttribute("href", window.location.origin + "/OpenHost#GAME01SECRET");
     expect(links[1]).toHaveAttribute("href", "/hostSecondary#GAME01SECRET");
-    expect(links[0]).toHaveAttribute("rel", "noreferrer");
+    for (const link of links) {
+        expect(link).toHaveAttribute("rel", "noreferrer");
+        expect(link).not.toHaveAttribute("target");
+        expect(link).not.toHaveAttribute("ping");
+    }
     expect(document.body.textContent).not.toContain("SECRET");
+    expect(start).not.toHaveBeenCalled();
+});
+
+it("keeps a missed app handoff private and disconnected until browser selection", async () => {
+    const { PrivateHost } = await import("./HostSecondaryPage");
+    const url = new URL("https://jeffpardy.azurewebsites.net/OpenHost#GAME01SECRET");
+    const { container } = render(<PrivateHost url={url} />);
+    const link = within(container).getByRole("link", { name: "Open in browser" });
+    expect(within(container).getAllByRole("link")).toHaveLength(1);
+    expect(link).toHaveAttribute("href", "/hostSecondary#GAME01SECRET");
+    expect(link).toHaveAttribute("rel", "noreferrer");
+    expect(link).not.toHaveAttribute("ping");
+    expect(container.textContent).not.toContain("SECRET");
     expect(start).not.toHaveBeenCalled();
 });
 
