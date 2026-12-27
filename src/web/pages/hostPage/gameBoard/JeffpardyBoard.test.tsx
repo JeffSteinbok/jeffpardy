@@ -283,8 +283,9 @@ it("closes buzzing at the deadline, cues once and waits 750 ms before revealing"
     const onBuzzerTimeout = vi.fn();
     const onAssignBuzzedInUser = vi.fn();
     controller.scoreboard = { onBuzzerTimeout, onAssignBuzzedInUser } as unknown as typeof controller.scoreboard;
-    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => {
         expect(controller.buzzerActive).toBe(false);
+        return Promise.resolve();
     });
     controller.activateBuzzer();
     await advance(4999);
@@ -326,4 +327,19 @@ it("rejects a late winner even when the expiry callback is still queued", () => 
     act(() => board.onTimerFire());
     expect(play).toHaveBeenCalledOnce();
     expect(board.state.timerPercentageRemaining).toBe(0);
+});
+
+it("catches up after a delayed tick without shortening the last second", async () => {
+    const { controller, board } = startFinal({}, {}, {}, false);
+    const play = vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const now = performance.now.bind(performance);
+    controller.activateBuzzer();
+    // Simulate a busy frame that delays the first callback by 350 ms.
+    vi.spyOn(performance, "now").mockImplementation(() => now() + 350);
+    await advance(250);
+    expect(board.state.timerPercentageRemaining).toBeCloseTo(0.88);
+    await advance(4399);
+    expect(play).not.toHaveBeenCalled();
+    await advance(1);
+    expect(play).toHaveBeenCalledOnce();
 });
