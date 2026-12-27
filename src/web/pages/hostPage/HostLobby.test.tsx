@@ -71,7 +71,7 @@ describe("HostLobby", () => {
         expect(fetchMock).not.toHaveBeenCalled();
         controller.roomAuthorized = true;
         view.rerender(<HostLobby {...props} />);
-        const history = await view.findByRole("button", { name: "Room History" });
+        const history = await view.findByRole("button", { name: "View Room History" });
         fireEvent.keyDown(history, { key: "Enter" });
         fireEvent.click(history);
         await view.findByText("No completed games saved yet.");

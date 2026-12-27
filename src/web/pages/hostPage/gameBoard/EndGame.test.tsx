@@ -14,13 +14,13 @@ function host(historyId: string | null = "finished", endGame = vi.fn().mockResol
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("keeps history private until View Stats and returns to Game Over after closing", async () => {
+it("keeps history private until View Game Stats and returns to Game Over after closing", async () => {
     const game = { id: "finished", completedAt: "2026-08-21", players: { a: { id: "1", name: "Avery" } }, clues: [] };
     const request = vi.fn(async () => Response.json(game));
     vi.stubGlobal("fetch", request);
     const controller = host();
     const { rerender } = render(<EndGame controller={controller} />);
-    const button = () => screen.findByRole("button", { name: "View Stats" });
+    const button = () => screen.findByRole("button", { name: "View Game Stats" });
     await button();
     rerender(<EndGame controller={controller} />);
     expect(controller.endGame).toHaveBeenCalledTimes(1);
@@ -61,9 +61,9 @@ it("waits for a successful save, including a retry, without opening stats", asyn
     render(<EndGame controller={host("finished", endGame)} />);
     fireEvent.click(await screen.findByText("Retry saving game history"));
     expect(screen.getByRole("status")).toHaveTextContent("Saving game history");
-    expect(screen.queryByText("View Stats")).not.toBeInTheDocument();
+    expect(screen.queryByText("View Game Stats")).not.toBeInTheDocument();
     await act(async () => finish());
-    expect(await screen.findByRole("button", { name: "View Stats" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "View Game Stats" })).toBeVisible();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(request).not.toHaveBeenCalled();
 });
@@ -91,12 +91,12 @@ it("stays closed when history finishes loading after Close", async () => {
         return Response.json([]);
     });
     render(<EndGame controller={host()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "View Stats" }));
+    fireEvent.click(await screen.findByRole("button", { name: "View Game Stats" }));
     expect(screen.getByText("Loading game recap…")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     await act(async () => finish());
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "View Stats" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "View Game Stats" })).toBeVisible();
 });
 
 it("ends a room game with recording off without claiming a save or offering retries", async () => {
@@ -107,4 +107,41 @@ it("ends a room game with recording off without claiming a save or offering retr
     });
     expect(controller.endGame).toHaveBeenCalledOnce();
     expect(screen.queryByText(/history|stats/i)).toBeNull();
+});
+
+it.each([true, false])("offers room history independently of saving game stats (%s)", async (saveStats) => {
+    const controller = Object.assign(host(), { roomAuthorized: true, hasStoredAccessCode: () => true, saveStats });
+    const request = vi.fn(async (url: string) => Response.json(url.endsWith("/Enabled") ? { enabled: true } : []));
+    vi.stubGlobal("fetch", request);
+    render(<EndGame controller={controller} />);
+    const launch = await screen.findByRole("button", { name: "View Room History" });
+    expect(!!screen.queryByText("View Game Stats")).toBe(saveStats);
+    expect(request).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 2; i++) {
+        launch.focus();
+        fireEvent.click(launch);
+        const dialog = await screen.findByRole("dialog", { name: "Room history" });
+        expect(request).toHaveBeenLastCalledWith(
+            "/api/RoomHistory/Summaries",
+            expect.objectContaining({ headers: controller.getAccessCodeHeaders() })
+        );
+        fireEvent.keyDown(dialog, { key: "Escape" });
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        expect(launch).toHaveFocus();
+    }
+    expect(controller.endGame).toHaveBeenCalledTimes(1);
+});
+
+it.each([
+    [false, true],
+    [true, false],
+])("hides room history without both room authorization and access (%s, %s)", async (roomAuthorized, stored) => {
+    const request = vi.fn();
+    vi.stubGlobal("fetch", request);
+    const controller = Object.assign(host(null), { roomAuthorized, hasStoredAccessCode: () => stored });
+    await act(async () => {
+        render(<EndGame controller={controller} />);
+    });
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(request).not.toHaveBeenCalled();
 });
