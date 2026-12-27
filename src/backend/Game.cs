@@ -327,6 +327,7 @@ namespace Jeffpardy
             }
 
             await this.AddConnectionToGame(connectionId);
+            Guid slot;
             lock (_lock)
             {
                 if (rosterPlayer != null) historyPlayers[playerId] = rosterPlayer;
@@ -357,6 +358,8 @@ namespace Jeffpardy
                     });
                 }
 
+                slot = players[playerId].Slot;
+
                 // If the game has already started, lock in this team as permanent too
                 if (this.gameStarted)
                 {
@@ -364,6 +367,9 @@ namespace Jeffpardy
                 }
             }
 
+            // Tell only this socket which public slot it owns. The membership gate
+            // also orders this acknowledgement ahead of any pending winner.
+            await gameHubContext.Clients.Client(connectionId).SendAsync("playerRegistered", slot);
             await this.SendUserListToAllClientsAsync();
 
             // Catch the (re)connecting player up to the current phase in case they

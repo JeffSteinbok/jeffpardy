@@ -45,6 +45,74 @@ namespace Jeffpardy.Tests
             return Assert.IsType<Dictionary<string, Team>>(Assert.Single((object[])update.Arguments[1]!));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task RegistrationPrivatelyAcknowledgesTheSamePublicSlotBeforeReplay(bool saved)
+        {
+            using var game = CreateGame();
+            await game.ConnectHostAsync("host");
+            await game.ConnectPlayerLobbyAsync("lobby");
+            var original = new Mock<ISingleClientProxy>();
+            var resumed = new Mock<ISingleClientProxy>();
+            _mockClients.Setup(c => c.Client("original")).Returns(original.Object);
+            _mockClients.Setup(c => c.Client("resumed")).Returns(resumed.Object);
+            var identity = Guid.NewGuid().ToString();
+            var roster = saved ? new RoomPlayer(Guid.NewGuid(), "Sam") : null;
+            await game.ConnectPlayerAsync("original", "Blue", "Sam", identity, roster);
+            var slot = Assert.Single(LatestTeams()["Blue"].Players).Slot;
+            Assert.NotEqual(identity, slot.ToString());
+            Assert.NotEqual(roster?.Id, slot);
+            await game.StartFinalJeffpardyAsync(new() { ["Blue"] = 100 });
+            await game.ConnectPlayerAsync("resumed", "Blue", "Sam", identity, roster);
+
+            foreach (var socket in new[] { original, resumed })
+            {
+                var ack = Assert.Single(socket.Invocations, i => (string)i.Arguments[0]! == "playerRegistered");
+                Assert.Same(socket.Invocations[0], ack);
+                Assert.Equal(slot, Assert.Single((object[])ack.Arguments[1]!));
+            }
+            Assert.Equal("startFinalJeffpardy", resumed.Invocations[1].Arguments[0]);
+            Assert.DoesNotContain(_mockGroupProxy.Invocations, i => (string)i.Arguments[0]! == "playerRegistered");
+            Assert.DoesNotContain(_mockSingleClientProxy.Invocations, i => (string)i.Arguments[0]! == "playerRegistered");
+        }
+
+        [Fact]
+        public async Task RegistrationAwaitsDeliveryBeforeRosterCompletionAndWinner()
+        {
+            using var game = CreateGame();
+            await game.ActivateBuzzerAsync();
+            var delivery = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _mockSingleClientProxy.Setup(c => c.SendCoreAsync("playerRegistered", It.IsAny<object[]>(),
+                It.IsAny<CancellationToken>())).Returns(delivery.Task);
+            var registration = game.ConnectPlayerAsync("phone", "Blue", "Sam", "private");
+            game.BuzzIn("phone", 20, 0);
+            var winner = game.AssignWinnerAsync();
+            Assert.False(registration.IsCompleted);
+            Assert.False(winner.IsCompleted);
+            Assert.DoesNotContain(_mockGroupProxy.Invocations, i => (string)i.Arguments[0]! == "updateUsers");
+            delivery.SetResult();
+            await Task.WhenAll(registration, winner);
+            Assert.Contains(_mockGroupProxy.Invocations, i => (string)i.Arguments[0]! == "assignWinner");
+        }
+
+        [Fact]
+        public async Task RegistrationDoesNotAcknowledgeRejectedOrRemovedSlots()
+        {
+            using var game = CreateGame();
+            await game.ConnectHostAsync("host");
+            await game.ConnectPlayerAsync("phone", "Blue", "Sam", "private");
+            var slot = Assert.Single(LatestTeams()["Blue"].Players).Slot;
+            _mockSingleClientProxy.Invocations.Clear();
+            await Assert.ThrowsAsync<HubException>(() => game.ConnectPlayerAsync("phone", "Blue", "Sam", "other"));
+            await game.ConnectPlayerAsync("host", "Blue", "Sam", "private");
+            await game.RemovePlayerAsync("host", slot);
+            await game.ConnectPlayerAsync("phone", "Blue", "Sam", "fresh");
+            await game.ConnectPlayerAsync("retry", "Blue", "Sam", "private");
+            await game.ConnectPlayerAsync("saved", "Blue", "Sam", "private", new RoomPlayer(Guid.NewGuid(), "Sam"));
+            Assert.DoesNotContain(_mockSingleClientProxy.Invocations, i => (string)i.Arguments[0]! == "playerRegistered");
+        }
+
         [Fact]
         public async Task RemovalRevokesOnlyThatSlotAcrossTabsLobbyAndReconnect()
         {
@@ -332,11 +400,8 @@ namespace Jeffpardy.Tests
 
             await game.ConnectPlayerAsync("conn1", "TeamA", "Alice", "pid-alice");
 
-            // Round play needs no catch-up; the buzzer screen is already correct.
-            _mockSingleClientProxy.Verify(c => c.SendCoreAsync(
-                It.IsAny<string>(),
-                It.IsAny<object?[]>(),
-                It.IsAny<CancellationToken>()), Times.Never);
+            // Round play needs no catch-up beyond identifying the registered slot.
+            Assert.Equal("playerRegistered", Assert.Single(_mockSingleClientProxy.Invocations).Arguments[0]);
         }
 
         [Fact]

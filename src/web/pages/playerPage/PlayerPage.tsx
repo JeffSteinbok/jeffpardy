@@ -234,6 +234,11 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
+        // Public slot for winner attribution only. Keep using the private ID for reconnects.
+        let registeredSlot: string | undefined;
+        hubConnection.on("playerRegistered", (slot: string) => {
+            registeredSlot = slot;
+        });
         hubConnection.on("playerRemoved", () => {
             if (this.state.hubConnection !== hubConnection) return;
             window.history.replaceState(null, "", window.location.pathname);
@@ -276,13 +281,17 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.on("assignWinner", (user: IPlayer, reactionTime: number) => {
+            if (this.state.hubConnection !== hubConnection) return;
             Logger.debug("Winner Assigned " + JSON.stringify(user));
 
             this.setState({
                 buzzedInUser: user,
                 buzzedInUserReactionTime: reactionTime,
             });
-            if (this.state.hubConnection.connectionId == user.connectionId) {
+            const won = registeredSlot
+                ? registeredSlot === user.playerId
+                : hubConnection.connectionId === user.connectionId;
+            if (won) {
                 this.setState({ isWinner: true });
             } else {
                 this.setState({ buzzerLocked: true });
@@ -386,6 +395,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         });
 
         hubConnection.onreconnecting?.(() => {
+            registeredSlot = undefined;
             if (this.state.hubConnection !== hubConnection) return;
             this.isReconnecting = true;
             this.setState({ connectionStatus: ConnectionStatus.Reconnecting, registeredConnection: null });
