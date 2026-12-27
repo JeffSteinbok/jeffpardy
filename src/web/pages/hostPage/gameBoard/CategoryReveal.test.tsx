@@ -31,6 +31,27 @@ function makeCategory(overrides: Partial<ICategory> = {}): ICategory {
 }
 
 describe("CategoryReveal", () => {
+    it.each([0, 1])("keeps a single continue hint and announces progress in round %i", (round) => {
+        const reveal = (index: number) => (
+            <CategoryReveal
+                categories={[makeCategory(), makeCategory()]}
+                round={round}
+                revealCategoryIndex={index}
+                revealShowingName={index >= 0}
+                boardFillRevealed={new Set()}
+                roundLogoSrc="/images/Jeffpardy.png"
+            />
+        );
+        const { container, getByRole, queryByRole, rerender } = render(reveal(-1));
+        for (const index of [-1, 0, 1]) {
+            rerender(reveal(index));
+            expect(container.querySelector(".categoryRevealHint")).toHaveTextContent(/^Press Space to continue$/);
+            expect(queryByRole("button")).toBeNull();
+            expect(container.querySelector(".revealActions")).toBeNull();
+            expect(getByRole("status").textContent).toBe(index < 0 ? "" : `Category ${index + 1} of 2`);
+        }
+    });
+
     it("returns null when categories is null", () => {
         const { container } = render(
             <CategoryReveal

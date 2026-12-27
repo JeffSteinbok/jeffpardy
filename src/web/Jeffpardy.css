@@ -685,6 +685,9 @@ div#jeffpardyBoard {
 div#jeffpardyBoard div.categoryRevealBoard {
     position: relative;
     height: 100%;
+    box-sizing: border-box;
+    padding-bottom: 38px;
+    container-type: size;
     animation: categoryRevealIn 0.3s ease-out;
 }
 
@@ -721,7 +724,7 @@ div#jeffpardyBoard div.categoryPlaceholderClue {
 
 div#jeffpardyBoard div.categoryPlaceholderClue .placeholderValue {
     color: var(--color-gold);
-    font-size: clamp(2.5rem, 6vh, 5rem);
+    font-size: min(6cqw, 11cqh, 5rem);
     text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.4);
     text-decoration: none;
 }
@@ -1605,10 +1608,9 @@ div#jeffpardyBoard .finalTallySingleTeam .tallyAction button {
     position: absolute;
     inset: auto 0 0;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    gap: 6px 20px;
+    gap: 6px;
     padding: 4cqh 8px 1.5cqh;
     background: linear-gradient(transparent, #020825e6);
     font: 400 clamp(1rem, 2.8cqh, 1.4rem) / 1.3 var(--jp-font);
@@ -2252,16 +2254,16 @@ div#scoreboard div#hostControls button {
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.15s ease, transform 0.1s ease;
+    transition: background-color 0.15s ease;
 }
 
 div#scoreboard div#hostControls button:hover:not(:disabled) {
     background-color: var(--color-host-control-btn-hover);
-    transform: translateY(-1px);
 }
 
-div#scoreboard div#hostControls button:active:not(:disabled) {
-    transform: translateY(0);
+div#scoreboard div#hostControls button:focus-visible {
+    outline: 2px solid white;
+    outline-offset: -2px;
 }
 
 div#scoreboard div#hostControls button:disabled {
@@ -3011,8 +3013,7 @@ div#jeffpardyBoard div.jeffpardyClue a,
 div#jeffpardyBoard .placeholderValue {
     font-size: clamp(1.15rem, min(4.8vw, 6vh), 5rem);
 }
-div#jeffpardyBoard div.categoryRevealHint,
-div#jeffpardyBoard .revealActions {
+div#jeffpardyBoard div.categoryRevealHint {
     width: fit-content;
     max-width: 96%;
     margin-inline: auto;
@@ -3023,17 +3024,14 @@ div#jeffpardyBoard .revealActions {
     text-shadow: 0 1px 3px black;
     box-sizing: border-box;
 }
-div#jeffpardyBoard .revealActions {
-    background: #081448ed;
-    border-radius: 10px;
-    padding: 6px 12px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
+div#jeffpardyBoard .categoryRevealProgress {
     position: absolute;
-    inset: auto 0 10px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
-div#jeffpardyBoard .revealActions button,
 div#jeffpardyBoard .nextRuling {
     font: 600 1.1rem "Segoe UI", system-ui, sans-serif;
     padding: 8px 14px;
@@ -3068,6 +3066,7 @@ div#jeffpardyBoard div.jeffpardyIntermission .intermissionLogo {
     transform: translate(-50%, -50%);
     object-fit: fill;
 }
+div#jeffpardyBoard :is(.categoryRevealBoard, .categoryRevealFilmstrip) > div.categoryRevealHint,
 div#jeffpardyBoard .intermissionLogo + div.categoryRevealHint {
     text-transform: none;
     padding: 24px 4px 10px;
@@ -3107,7 +3106,14 @@ div#scoreboard div#hostControls {
     min-width: 304px;
 }
 div#scoreboard div#hostControls button {
-    font: 600 0.875rem "Segoe UI", system-ui, sans-serif;
+    display: inline-flex;
+    align-items: baseline;
+    align-content: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    vertical-align: middle;
+    gap: 0.4em;
+    font: 600 0.875rem/1.25 var(--jp-font);
     min-height: 28px;
     padding: 2px 7px;
 }
@@ -3118,7 +3124,6 @@ div#scoreboard div#hostControls button:disabled {
 #hostControls kbd {
     color: #d4dbee;
     font: italic 400 0.85em/1.15 var(--jp-font);
-    margin-left: 0.2em;
 }
 div#playerPage .finalJeffpardy [role="status"] {
     margin: 4px 0;
@@ -3155,6 +3160,20 @@ div#scoreboard .scoreboardEntry {
     }
     div#scoreboard .scoreboardEntry .score {
         font-size: 1.7rem;
+    }
+}
+@media (max-width: 420px) {
+    div#scoreboard div#hostControlsDrawer:not(.collapsed) div#hostControls {
+        min-width: 0;
+        padding-inline: 3px;
+        column-gap: 4px;
+        font-size: 0.75rem;
+    }
+    div#scoreboard div#hostControls button,
+    div#scoreboard div#hostControls button.hostQrButton {
+        font-size: 0.75rem;
+        padding-inline: 3px;
+        margin-right: 2px;
     }
 }
 @media (max-height: 800px) {

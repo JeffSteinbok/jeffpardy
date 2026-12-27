@@ -15,7 +15,8 @@ export function createKeyboardHandler(actions: IKeyboardShortcutActions): (event
     return (event: KeyboardEvent) => {
         switch (event.key.toLowerCase()) {
             case SpecialKey.SPACE:
-                actions.onSpace();
+                // Focused buttons already receive a native click on Space release.
+                if (!(event.target instanceof HTMLButtonElement)) actions.onSpace();
                 break;
             case Key.A:
                 actions.onActivateBuzzer();

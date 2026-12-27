@@ -21,6 +21,19 @@ describe("createKeyboardHandler", () => {
         expect(actions.onActivateBuzzer).not.toHaveBeenCalled();
     });
 
+    it("leaves Space to the focused button so Next advances only once", () => {
+        const actions = {
+            onSpace: vi.fn(),
+            onActivateBuzzer: vi.fn(),
+            onCorrectResponse: vi.fn(),
+            onIncorrectResponse: vi.fn(),
+        };
+        const button = document.createElement("button");
+        button.addEventListener("keydown", createKeyboardHandler(actions));
+        button.dispatchEvent(new KeyboardEvent("keydown", { key: SpecialKey.SPACE }));
+        expect(actions.onSpace).not.toHaveBeenCalled();
+    });
+
     it("calls onActivateBuzzer when A key is pressed", () => {
         const actions = {
             onSpace: vi.fn(),
