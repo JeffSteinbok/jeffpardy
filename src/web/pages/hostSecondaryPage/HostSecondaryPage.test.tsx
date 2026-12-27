@@ -21,7 +21,7 @@ vi.mock("@microsoft/signalr", () => ({
 }));
 
 it("clears the private display and rejoins as host for active clue replay", async () => {
-    window.location.hash = "#GAME01SECRET";
+    window.history.replaceState(null, "", "/hostSecondary#GAME01SECRET");
     await act(async () => {
         await import("./HostSecondaryPage");
     });

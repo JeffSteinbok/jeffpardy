@@ -39,7 +39,7 @@ if (statsEnabled && !builder.Environment.IsDevelopment() &&
     throw new InvalidOperationException("Room history requires a host access code.");
 }
 
-builder.Services.AddRazorPages();
+builder.Services.AddRazorPages(options => options.Conventions.AddPageRoute("/HostSecondary", "/OpenHost"));
 builder.Services.AddControllers();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<ISeasonManifestCache>(SeasonManifestCache.Instance);
@@ -119,6 +119,10 @@ app.MapGet(
               {
                 "appIDs": ["Y7KVX7666P.net.steinbok.Jeffpardy"],
                 "components": [
+                  {
+                    "/": "/OpenHost",
+                    "comment": "Explicit private host handoff only"
+                  },
                   {
                     "/": "/player",
                     "comment": "Open Jeffpardy player invitation links in the iOS app"

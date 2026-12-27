@@ -1,6 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
+import { hostQrUrl } from "../../../utilities/HostInvitation";
 import { QRCodeCanvas } from "qrcode.react";
 import { TestFlightUrl } from "../../../utilities/IosApp";
 import { UiIcon } from "../../../components/UiIcon";
@@ -8,7 +9,13 @@ import { UiIcon } from "../../../components/UiIcon";
 export function HostControls({ uri }: { uri: string }) {
     return (
         <aside className="privateHost" aria-label="Private host controls">
-            <QRCodeCanvas value={uri} size={111} marginSize={4} aria-label="Private host QR code" role="img" />
+            <QRCodeCanvas
+                value={hostQrUrl(uri)}
+                size={111}
+                marginSize={4}
+                aria-label="Private host QR code"
+                role="img"
+            />
             <div>
                 <strong>
                     <UiIcon name="lock" /> Host only · Do not share

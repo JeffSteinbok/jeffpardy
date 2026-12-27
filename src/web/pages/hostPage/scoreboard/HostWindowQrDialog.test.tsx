@@ -24,7 +24,10 @@ describe("HostWindowQrDialog", () => {
 
         expect(queryByTestId("host-window-qr")).toBeNull();
         fireEvent.click(getByText("Reveal private QR"));
-        expect(getByTestId("host-window-qr")).toHaveAttribute("data-value", uri);
+        expect(getByTestId("host-window-qr")).toHaveAttribute(
+            "data-value",
+            "https://localhost/hostSecondary?join#AAAAAABBBBBB"
+        );
     });
 
     it("closes when the Close button is clicked", () => {

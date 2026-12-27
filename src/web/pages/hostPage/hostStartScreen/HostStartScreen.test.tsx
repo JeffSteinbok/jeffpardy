@@ -183,14 +183,14 @@ it("passes reuse to all random draws, preserves current exclusions and blocks du
     ).toBeVisible();
 });
 
-it("shows a labeled host QR for the same private URL as the host window", async () => {
+it("offers a choice via QR but opens the host window directly", async () => {
     const { props } = setup();
     const open = vi.spyOn(window, "open").mockReturnValue(null);
     render(<HostStartScreen {...props} />);
     await screen.findByRole("switch", { name: "Save stats" });
     expect(screen.getByTestId("privateQr")).toHaveAttribute(
         "data-value",
-        window.location.origin + "/hostSecondary#DEMO42FAKE42"
+        window.location.origin + "/hostSecondary?join#DEMO42FAKE42"
     );
     expect(screen.getByText(/Host only · Do not share/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Jeffpardy for iOS" })).toBeVisible();
