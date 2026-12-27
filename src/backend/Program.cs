@@ -79,10 +79,8 @@ else
     app.UseHsts();
 }
 
-// Redirect www to the apex domain before anything else runs. Player invitation
-// links are built from window.location.origin, so the host must land on the
-// canonical host first: iOS universal links don't follow redirects, and only the
-// apex is listed in the app's associated domains.
+// Redirect www to the apex before serving the app. Universal links use the apex
+// and the Azure hostname directly because iOS does not follow redirects for them.
 app.Use(async (context, next) =>
 {
     var host = context.Request.Host;

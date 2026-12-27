@@ -1,4 +1,4 @@
-/* Shared values only. Gameplay keeps its own theme. */
+/* Shared theme */
 :root {
     --jp-base: #081448;
     --jp-surface: #142d91;
@@ -17,4 +17,29 @@
     --jp-radius: 12px;
     --jp-focus: 3px solid white;
     --jp-background: radial-gradient(ellipse at top, var(--jp-surface), var(--jp-base) 90%);
+}
+
+/* Safari extends the document color behind its bars and landscape gutters.
+   End each page and full-screen dialog gradient at the nearest edge. */
+@supports (-webkit-touch-callout: none) {
+    @media screen {
+        :root,
+        :root body {
+            background: var(--jp-base);
+            --jp-background: radial-gradient(ellipse closest-side, var(--jp-surface), var(--jp-base));
+        }
+
+        /* Only recolor the outer frame. Keep video, board tiles and artwork intact. */
+        div#introVideo,
+        .topPageNormal > .topSection,
+        div#jeffpardyBoardFrame,
+        div#scoreboard {
+            background: var(--jp-base);
+        }
+
+        /* Keep the printable sheet white inside the screen frame. */
+        #hostAnswerKey {
+            border: 8px solid var(--jp-base);
+        }
+    }
 }
