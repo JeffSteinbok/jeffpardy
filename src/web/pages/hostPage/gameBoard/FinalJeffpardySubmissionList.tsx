@@ -27,6 +27,7 @@ export class FinalJeffpardySubmissionList extends React.Component<IFinalJeffpard
         return (
             <ul className="finalJeffpardySubmissionList">
                 {Object.keys(this.props.teams)
+                    .filter((name) => this.props.teams[name].players.length > 0)
                     .sort()
                     .map((teamName, index) => {
                         const allSubmitted = this.props.teams[teamName].players.every(

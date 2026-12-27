@@ -71,9 +71,9 @@ describe("FinalJeffpardySubmissionList", () => {
 
     it("shows received text when player has submitted", () => {
         const submissions: FinalJeffpardySubmissionDictionary = {
-            c1: true,
-            c2: true,
-            c3: true,
+            c1: 0,
+            c2: 20,
+            c3: 30,
         };
         const { container } = render(
             <FinalJeffpardySubmissionList
@@ -89,7 +89,7 @@ describe("FinalJeffpardySubmissionList", () => {
     });
 
     it("shows mixed status when some players submitted", () => {
-        const submissions: FinalJeffpardySubmissionDictionary = { c1: true };
+        const submissions: FinalJeffpardySubmissionDictionary = { c1: 0 };
         const { container } = render(
             <FinalJeffpardySubmissionList
                 teams={makeTeams()}

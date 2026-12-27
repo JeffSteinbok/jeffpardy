@@ -9,6 +9,7 @@ import { IClue, IPlayer, IBuzzerAttempt, TeamDictionary } from "../../Types";
 import { IGameRound } from "./Types";
 
 export interface IHostSignalRClient {
+    removePlayer?: (slot: string) => Promise<void>;
     dailyDoublePhase?: (team: string | null, answering: boolean) => void;
     resetBuzzer: () => void;
     activateBuzzer: () => void;
@@ -63,7 +64,14 @@ export class HostSignalRClient implements IHostSignalRClient {
             void this.connectHost().catch((err) => console.error(err));
         });
 
+        let saved = new Set<string>();
+        this.hubConnection.on("savedPlayerSlots", (slots: string[]) => {
+            saved = new Set(slots);
+        });
         this.hubConnection.on("updateUsers", (teams: TeamDictionary) => {
+            for (const team of Object.values(teams)) {
+                for (const player of team.players) player.saved = saved.has(player.playerId);
+            }
             Logger.debug("HostSignalRClient:on updateUsers", teams);
             this.jeffpardyHostController.updateUsers(teams);
         });
@@ -128,6 +136,8 @@ export class HostSignalRClient implements IHostSignalRClient {
 
         return this.hubConnection.invoke<void>("endGame", this.gameCode, scores);
     };
+
+    public removePlayer = (slot: string) => this.hubConnection.invoke<void>("removePlayer", this.gameCode, slot);
 
     public recordAnswer = (playerId: string, team: string, correct: boolean) => {
         void this.hubConnection.invoke("recordAnswer", this.gameCode, playerId, team, correct).catch(() => {

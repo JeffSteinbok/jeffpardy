@@ -35,6 +35,10 @@ namespace Jeffpardy.Hubs
                 logger.LogError(ex, "Error in ConnectHost for game {GameCode}", gameCode);
             }
         }
+        // Keep the original one-argument lobby method available to native clients.
+        public Task JoinPlayerLobby(string gameCode, string playerId) =>
+            gameCache.ConnectPlayerLobbyAsync(Context.ConnectionId, gameCode, playerId);
+
         public async Task ConnectPlayerLobby(string gameCode)
         {
             try
@@ -66,6 +70,9 @@ namespace Jeffpardy.Hubs
         public Task ConnectRosterPlayer(string gameCode, string team, Guid rosterId, string playerId) =>
             gameCache.ConnectRosterPlayerAsync(Context.ConnectionId, gameCode, team, rosterId, playerId);
 
+        public Task RemovePlayer(string gameCode, Guid slot) =>
+            gameCache.RemovePlayerAsync(gameCode, Context.ConnectionId, slot);
+
         public void RecordAnswer(string gameCode, string playerId, string team, bool correct) =>
             gameCache.RecordAnswer(gameCode, Context.ConnectionId, playerId, team, correct);
 
@@ -74,7 +81,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await this.gameCache.ResetBuzzerAsync(gameCode);
             }
             catch (Exception ex)
@@ -88,7 +95,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await this.gameCache.ActivateBuzzerAsync(gameCode);
             }
             catch (Exception ex)
@@ -172,7 +179,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.BroadcastScoresAsync(gameCode, scores);
             }
             catch (Exception ex)
@@ -262,7 +269,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.ShowFinalJeffpardyClueAsync(gameCode);
             }
             catch (Exception ex)
@@ -276,7 +283,7 @@ namespace Jeffpardy.Hubs
             try
             {
                 if (string.IsNullOrEmpty(gameCode)) { throw new ArgumentNullException("gameCode"); }
-                if (!gameCache.CanHost(gameCode, Context.ConnectionId)) return;
+                if (!gameCache.IsHost(gameCode, Context.ConnectionId)) return;
                 await gameCache.EndFinalJeffpardyAsync(gameCode);
             }
             catch (Exception ex)

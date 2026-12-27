@@ -57,6 +57,32 @@ namespace Jeffpardy.Tests
         }
 
         [Fact]
+        public async Task OnlyTheTargetGamesHostCanRemoveAndOldConnectionsLoseControls()
+        {
+            var host = CreateHub("host");
+            var elsewhere = CreateHub("elsewhere");
+            var player = CreateHub("phone");
+            await host.ConnectHost("GAME", "SECRET");
+            await elsewhere.ConnectHost("OTHER", "KEY");
+            await player.ConnectPlayer("GAME", "Blue", "Sam", "private");
+            var update = Assert.Single(_mockGroupProxy.Invocations, i => (string)i.Arguments[0]! == "updateUsers");
+            var teams = Assert.IsType<Dictionary<string, Team>>(Assert.Single((object[])update.Arguments[1]!));
+            var slot = Assert.Single(teams["Blue"].Players).Slot;
+            await Assert.ThrowsAsync<HubException>(() => player.RemovePlayer("GAME", slot));
+            await Assert.ThrowsAsync<HubException>(() => elsewhere.RemovePlayer("GAME", slot));
+            await Assert.ThrowsAsync<HubException>(() => elsewhere.RemovePlayer("OTHER", slot));
+            await host.RemovePlayer("GAME", slot);
+            _mockGroupProxy.Invocations.Clear();
+            await player.ActivateBuzzer("GAME");
+            await player.BroadcastScores("GAME", new() { ["Blue"] = 999 });
+            await player.SubmitWager("GAME", 20, "private");
+            await player.SubmitAnswer("GAME", "late", 10, "private");
+            Assert.Empty(_mockGroupProxy.Invocations);
+            await CreateHub("new").ConnectPlayer("OTHER", "Blue", "Sam", "private");
+            Assert.Contains(_mockGroupProxy.Invocations, i => (string)i.Arguments[0]! == "updateUsers");
+        }
+
+        [Fact]
         public async Task OnDisconnectedAsync_UnknownConnection_DoesNotThrow()
         {
             var hub = CreateHub("conn-disconnect");
@@ -255,7 +281,7 @@ namespace Jeffpardy.Tests
                 _mockSingleClientProxy.Invocations.Clear();
                 await CreateHub(id).ConnectHost("GAME", "SECRET");
                 return _mockSingleClientProxy.Invocations.Select(i => (string)i.Arguments[0]!)
-                    .Where(name => name != "updateUsers").ToArray();
+                    .Where(name => name != "updateUsers" && name != "savedPlayerSlots").ToArray();
             }
 
             var normal = new CategoryClue { Clue = "Normal", Question = "Private" };

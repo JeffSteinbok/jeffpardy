@@ -7,7 +7,7 @@ import "../../Jeffpardy.css";
 import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { Logger } from "../../utilities/Logger";
-import { IPlayer, TeamDictionary } from "../../Types";
+import { IPlayer, TeamDictionary, playerLabel } from "../../Types";
 import { UiIcon } from "../../components/UiIcon";
 import { PlayerList } from "../../components/playerList/PlayerList";
 import { ITeam } from "../../Types";
@@ -37,6 +37,7 @@ enum ConnectionStatus {
 }
 
 export interface IPlayerPageState {
+    removed?: boolean;
     dailyDouble?: { team: string; answering: boolean };
     gameCode: string;
     teams: TeamDictionary;
@@ -167,6 +168,8 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         }, 3000);
     };
 
+    private readonly temporaryIds = new Map<string, string>();
+
     // Returns a durable, per-game player identity persisted in localStorage. This lets the
     // server re-associate a player with their slot after a reconnect (which changes the SignalR
     // connection id), so in-flight buzzes/answers aren't silently dropped.
@@ -181,8 +184,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             }
             return playerId;
         } catch {
-            // localStorage unavailable (e.g. private mode); fall back to no durable id.
-            return null;
+            // Keep one identity across mobile resumes even when storage is unavailable.
+            if (!this.temporaryIds.has(key)) this.temporaryIds.set(key, crypto.randomUUID?.() ?? null);
+            return this.temporaryIds.get(key);
         }
     };
 
@@ -230,6 +234,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     registerHubHandlers = (hubConnection: signalR.HubConnection) => {
+        hubConnection.on("playerRemoved", () => {
+            if (this.state.hubConnection !== hubConnection) return;
+            window.history.replaceState(null, "", window.location.pathname);
+            this.setState({ removed: true, registeredConnection: null, hubConnection: null, buzzerActive: false });
+            void hubConnection.stop();
+            void this.wakeLock.disable();
+        });
         hubConnection.on("dailyDoublePhase", (team: string | null, answering: boolean) => {
             if (this.state.hubConnection !== hubConnection) return;
             this.setState({
@@ -400,6 +411,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     };
 
     onVisibilityChange = () => {
+        if (this.state.removed) return;
         if (document.visibilityState === "hidden") {
             this.hiddenAt = Date.now();
             return;
@@ -456,7 +468,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
 
     reregisterWithGame = () => {
         const hubConnection = this.state.hubConnection;
-        if (this.state.gameOver) return;
+        if (this.state.removed || this.state.gameOver) return;
         if (this.state.gameCode && this.state.name && this.state.team) {
             this.joinPlayer(hubConnection, this.state.team, this.state.name);
         } else if (this.state.gameCode || window.location.hash.length === 7) {
@@ -525,7 +537,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
         const connectionId = hubConnection.connectionId;
         this.setState({ joiningLobby: true, joinError: undefined });
         hubConnection
-            .invoke("connectPlayerLobby", gameCode)
+            .invoke("joinPlayerLobby", gameCode, this.getPlayerId(gameCode))
             .then(() => {
                 if (this.state.hubConnection !== hubConnection || connectionId !== hubConnection.connectionId) return;
                 if (this.rosterVersion === version) {
@@ -670,6 +682,13 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
     }
 
     private renderPage() {
+        if (this.state.removed)
+            return (
+                <main className="removedPlayer" role="status">
+                    <h1>The host removed you from this game.</h1>
+                    <a href="/Player">Join another game</a>
+                </main>
+            );
         let buzzerButtonText: string = this.state.buzzerActive ? "Buzz" : "Wait";
         let buzzerClassName: string;
         let showBuzzerReactionTime: boolean = false;
@@ -686,6 +705,9 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
             buzzerClassName = "inactive";
         }
 
+        const team = this.state.teams[this.state.team];
+        const me = team?.players?.find((p) => p.connectionId === this.state.hubConnection?.connectionId);
+        const displayName = me ? playerLabel(me, team) : this.state.name;
         const winner = this.state.buzzedInUser;
         if (winner) {
             buzzerButtonText = this.state.isWinner ? "You buzzed in" : "Locked out";
@@ -822,7 +844,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                             )}
                             {this.state.playerPageState == PlayerPageState.Buzzer && (
                                 <div>
-                                    <h1>{this.state.name}</h1>
+                                    <h1>{displayName}</h1>
                                     <h2>{this.state.team}</h2>
 
                                     <PlayerCategoryVoting
@@ -904,7 +926,7 @@ export class PlayerPage extends React.Component<IPlayerPageProps, IPlayerPageSta
                             )}
                             {this.state.playerPageState == PlayerPageState.FinalJeffpardy && (
                                 <div className="finalJeffpardy">
-                                    <h1>{this.state.name}</h1>
+                                    <h1>{displayName}</h1>
                                     <h2>Team: {this.state.team}</h2>
                                     <div>Wager Amount</div>
                                     <form

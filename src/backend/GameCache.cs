@@ -61,11 +61,6 @@ namespace Jeffpardy
 
         public bool IsHost(string gameCode, string connectionId) => GetGame(gameCode)?.IsHost(connectionId) == true;
 
-        public bool CanHost(string gameCode, string connectionId)
-        {
-            return GetGame(gameCode)?.CanUseHostControls(connectionId) ?? true;
-        }
-
         public async Task<RoomPlayer[]> GetLobbyRosterAsync(string gameCode)
         {
             var room = GetHistoryRoom(gameCode);
@@ -78,9 +73,12 @@ namespace Jeffpardy
             var player = Array.Find(await GetLobbyRosterAsync(gameCode), entry => entry.Id == rosterId)
                 ?? throw new ArgumentException("Player is unavailable in this room.");
             if (!Guid.TryParse(playerId, out _)) throw new ArgumentException("Invalid player identity.");
-            game.SetRosterPlayer(playerId, player);
-            await ConnectPlayerAsync(connectionId, gameCode, team, player.Name, playerId);
+            connectionToGameDictionary[connectionId] = gameCode;
+            await game.ConnectPlayerAsync(connectionId, team, player.Name, playerId, player);
         }
+
+        public Task RemovePlayerAsync(string gameCode, string connectionId, Guid slot) =>
+            (GetGame(gameCode) ?? throw new HubException("Game unavailable.")).RemovePlayerAsync(connectionId, slot);
 
         public void RecordAnswer(string gameCode, string connectionId, string playerId, string team, bool correct)
         {
@@ -98,14 +96,14 @@ namespace Jeffpardy
             await game.ConnectHostAsync(connectionId);
         }
 
-        public async Task ConnectPlayerLobbyAsync(string connectionId, string gameCode)
+        public async Task ConnectPlayerLobbyAsync(string connectionId, string gameCode, string playerId = null)
         {
             Game game = this.GetGame(gameCode);
             if (game == null) return;
 
             connectionToGameDictionary[connectionId] = gameCode;
             
-            await game.ConnectPlayerLobbyAsync(connectionId);
+            await game.ConnectPlayerLobbyAsync(connectionId, playerId);
         }
 
         public async Task ConnectPlayerAsync(string connectionId, string gameCode, string team, string name, string playerId = null)

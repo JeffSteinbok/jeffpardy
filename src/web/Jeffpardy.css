@@ -3214,3 +3214,41 @@ div#jeffpardyBoard .roundVote button:disabled {
     cursor: not-allowed;
     transform: none;
 }
+
+.scoreTeam {
+    padding-block: 4px 10px;
+}
+.scoreTeam small {
+    display: block;
+    color: var(--jp-muted);
+    font-size: 0.85rem;
+}
+.scorePlayer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 0 4px 12px;
+    font-weight: 500;
+    font-size: 1rem;
+}
+.scorePlayer span {
+    min-width: 0;
+}
+.jpDialog .scorePlayer .MuiButton-root {
+    color: #ffb5af;
+    background: transparent;
+    padding-inline: 10px;
+}
+.removedPlayer {
+    text-align: center;
+    margin: 20vh auto;
+    max-width: 25rem;
+    padding: 1rem;
+    color: white;
+    font: 1rem/1.4 var(--jp-font);
+}
+.removedPlayer a {
+    color: white;
+    text-decoration: underline;
+}
