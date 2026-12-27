@@ -7,7 +7,8 @@ import { JeffpardyHostController } from "../JeffpardyHostController";
 
 /** End-of-game screen showing the winner and final scores. */
 export function EndGame({ controller }: { controller: JeffpardyHostController }) {
-    const showHistory = controller.historyId && controller.saveStats !== false;
+    const showGameStats = controller.historyId && controller.saveStats !== false;
+    const showRoomHistory = controller.roomAuthorized && controller.hasStoredAccessCode();
     const [status, setStatus] = React.useState<"saving" | "saved" | "failed">("saving");
     const save = React.useCallback(() => {
         setStatus("saving");
@@ -23,7 +24,7 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
         <div className="jeffpardyEndGame">
             <div role="img" className="endGameImage" aria-label="Thank you for playing Jeffpardy!" />
             <div className="endGameActions">
-                {showHistory && (
+                {showGameStats && (
                     <>
                         {status === "saving" && <p role="status">Saving game history…</p>}
                         {status === "saved" && (
@@ -36,6 +37,7 @@ export function EndGame({ controller }: { controller: JeffpardyHostController })
                         {status === "failed" && <button onClick={save}>Retry saving game history</button>}
                     </>
                 )}
+                {showRoomHistory && <RoomHistory controller={controller} />}
                 <div className="endGameHint">Reload to start a new game</div>
             </div>
         </div>

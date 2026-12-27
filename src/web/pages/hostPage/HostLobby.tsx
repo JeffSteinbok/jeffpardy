@@ -78,7 +78,7 @@ export class HostLobby extends React.Component<IHostLobbyProps> {
                         ← Back
                     </button>
                     {this.props.controller?.roomAuthorized && this.props.controller.hasStoredAccessCode() && (
-                        <RoomHistory controller={this.props.controller} label="Room History" />
+                        <RoomHistory controller={this.props.controller} />
                     )}
                     <div className="titleContainer">
                         <img src="/images/JeffpardyTitle.png" className="title" alt="Jeffpardy" />

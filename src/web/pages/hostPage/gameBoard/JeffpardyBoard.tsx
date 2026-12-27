@@ -560,7 +560,6 @@ export class JeffpardyBoard
                             )}
                         {this.state.jeopardyBoardView == JeopardyBoardView.CategoryReveal && (
                             <CategoryReveal
-                                onSkip={this.finishReveal}
                                 categories={this.props.categories}
                                 round={this.props.round}
                                 revealCategoryIndex={this.state.revealCategoryIndex}
