@@ -6,6 +6,7 @@ div.hostStartPage.hostLobby {
 .room-history {
     --color-gold: var(--jp-gold);
     --history-muted: var(--jp-muted);
+    container-type: inline-size;
 }
 .room-history .MuiTabs-root,
 .history-back,
@@ -19,19 +20,28 @@ div.hostStartPage.hostLobby {
 .room-history .MuiTabs-root {
     padding: 0 24px 8px;
 }
+.room-history .MuiTabs-flexContainer {
+    gap: 8px;
+}
 .room-history .MuiTab-root {
-    font: 600 1rem var(--jp-font);
+    font: 600 1rem/1.2 var(--jp-font);
     text-transform: none;
-    color: var(--jp-muted);
+    color: white;
+    border: 1px solid #ffffff80;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: var(--jp-surface);
+    overflow-wrap: anywhere;
 }
 .room-history .MuiTabs-indicator {
     background: white;
     height: 3px;
 }
 .room-history .MuiTab-root.Mui-selected,
-.room-history .MuiTab-root:hover {
+.room-history .MuiTab-root:enabled:hover {
     color: white;
-    background: var(--jp-surface);
+    border-color: white;
+    background: var(--jp-hover);
 }
 .room-history h3 {
     margin: 20px 0 10px;
@@ -66,6 +76,10 @@ div.hostStartPage button.history-launch {
     color: white;
     font: 600 1rem var(--jp-font);
     cursor: pointer;
+}
+.room-history .history-back button,
+.room-history .MuiTab-root {
+    min-height: max(48px, 3rem);
 }
 div.hostStartPage.hostLobby button.primaryAction,
 div#jeffpardyBoard .endGameActions button.history-launch,
@@ -296,7 +310,7 @@ div.hostStartPage.hostLobby .gameCode {
     .room-history .MuiTab-root {
         min-width: 0;
         padding-inline: 4px;
-        flex: 1;
+        flex: auto;
     }
     .history-clue {
         grid-template-columns: 2.25rem minmax(0, 1fr);
@@ -308,6 +322,18 @@ div.hostStartPage.hostLobby .gameCode {
     }
     .history-frequency {
         flex-basis: 100%;
+    }
+}
+
+/* Leave room for enlarged text on compact screens. */
+@container (max-width: 16rem) {
+    .room-history .MuiTabs-flexContainer {
+        gap: 4px;
+    }
+    .room-history .MuiTab-root,
+    .room-history .history-back button {
+        font-size: 0.85rem;
+        padding-inline: 3px;
     }
 }
 

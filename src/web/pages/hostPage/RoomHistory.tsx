@@ -176,12 +176,10 @@ export function RoomHistory({
     controller,
     gameId,
     onEnabled,
-    label = "Room history and roster",
 }: {
     controller: JeffpardyHostController;
     gameId?: string;
     onEnabled?: () => void;
-    label?: string;
 }) {
     const id = React.useId();
     const [enabled, setEnabled] = React.useState(!!gameId);
@@ -367,7 +365,7 @@ export function RoomHistory({
                         <path d="M5 20v-7M12 20V4M19 20V9" />
                     </svg>
                 )}
-                {gameId ? "View Stats" : label}
+                {gameId ? "View Game Stats" : "View Room History"}
             </button>
             <UiDialog
                 fullScreen

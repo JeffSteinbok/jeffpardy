@@ -21,11 +21,11 @@ export function HostControls({ uri }: { uri: string }) {
                     <UiIcon name="lock" /> Host only · Do not share
                 </strong>
                 <span>
-                    Scan in{" "}
+                    Scan with Camera to choose app or browser. Or scan in{" "}
                     <a href={TestFlightUrl} target="_blank" rel="noreferrer">
                         Jeffpardy for iOS
                     </a>{" "}
-                    to see answers.
+                    to pair directly.
                 </span>
                 <span id="hostPlacement">Use a private screen beside the game.</span>
                 <button
