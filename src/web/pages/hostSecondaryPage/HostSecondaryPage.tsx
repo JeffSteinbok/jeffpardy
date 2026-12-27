@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import "../../Jeffpardy.css";
 import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
+import { hostInvitation } from "../../utilities/HostInvitation";
 import { Logger } from "../../utilities/Logger";
 import { IClue, IPlayer, IBuzzerAttempt } from "../../Types";
 import { sanitizeHtml } from "../../utilities/sanitize";
@@ -26,8 +27,6 @@ export type IHostSecondaryPageProps = Record<string, never>;
 export interface IHostSecondaryPageState {
     hostSecondardyPageState: HostSecondardyPageState;
     hubConnection: signalR.HubConnection;
-    gameCode: string;
-    hostCode: string;
     clue: IClue;
     round: IGameRound;
     topBuzzers: IBuzzerAttempt[];
@@ -47,8 +46,6 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
 
         this.state = {
             hostSecondardyPageState: HostSecondardyPageState.None,
-            gameCode: "",
-            hostCode: "",
             clue: null,
             round: null,
             hubConnection: null,
@@ -70,7 +67,6 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                 if (window.location.hash.length !== 13) return;
                 const gameCode = window.location.hash.substring(1, 7);
                 const hostCode = window.location.hash.substring(7);
-                this.setState({ gameCode, hostCode });
                 return hubConnection.invoke("connectHost", gameCode, hostCode).catch((err) => console.error(err));
             };
             const clearClue = () => {
@@ -143,14 +139,10 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
                         <section className="jpCard">
                             <h1>Private host window</h1>
 
-                            {window.location.hash.length === 13 ? (
-                                <p>
-                                    Keep this window on a private screen beside the game. Clues and answers will appear
-                                    here when the round starts.
-                                </p>
-                            ) : (
-                                <p>Open this window from Host a Game on the setup screen.</p>
-                            )}
+                            <p>
+                                Keep this window on a private screen beside the game. Clues and answers will appear here
+                                when the round starts.
+                            </p>
                         </section>
                     )}
                     {this.state.hostSecondardyPageState == HostSecondardyPageState.StartRound && (
@@ -204,8 +196,41 @@ export class HostSecondaryPage extends React.Component<IHostSecondaryPageProps, 
     }
 }
 
+export function PrivateHost({ url }: { url: URL }) {
+    const invitation = hostInvitation(url);
+    if (invitation?.mode === "direct") return <HostSecondaryPage />;
+
+    return (
+        <div className="jpPage">
+            <main className="hostChoice">
+                <img src="/images/JeffpardyTitle.png" alt="Jeffpardy" />
+                <section className="jpCard">
+                    <h1>Private host window</h1>
+                    {invitation ? (
+                        <>
+                            <p>Host only · Keep answers off the shared screen.</p>
+                            {invitation.mode === "choose" ? (
+                                <a className="jpAction" href={invitation.appUrl} rel="noreferrer">
+                                    Open in app
+                                </a>
+                            ) : (
+                                <p>The app didn’t open. Continue here on your private screen.</p>
+                            )}
+                            <a className="jpAction jpSecondary" href={invitation.browserUrl} rel="noreferrer">
+                                Open in browser
+                            </a>
+                        </>
+                    ) : (
+                        <p>Invalid host link. Scan the private host QR code again or use Launch Host Window.</p>
+                    )}
+                </section>
+            </main>
+        </div>
+    );
+}
+
 // Start the application
 const root = document.createElement("div");
 root.id = "main";
 document.body.appendChild(root);
-createRoot(document.getElementById("main")!).render(<HostSecondaryPage />);
+createRoot(document.getElementById("main")!).render(<PrivateHost url={new URL(window.location.href)} />);

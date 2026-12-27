@@ -67,6 +67,7 @@ export interface IJeffpardyBoard {
     showBoard: () => boolean;
     startTimer: () => void;
     stopTimer: () => void;
+    isTimerRunning: () => boolean;
     endRound: () => void;
     startNewRound: () => void;
     advanceCategoryReveal: () => void;
@@ -86,7 +87,7 @@ export class JeffpardyBoard
     private revealingFinalClue = false;
     private timerHandle: ReturnType<typeof setInterval>;
     private timerDurationInSeconds: number;
-    private timerRemainingDurationInSeconds: number;
+    private timerDeadline: number | null = null;
     private dailyDoubleBetTemp: string;
     private revealNameTimeout: ReturnType<typeof setTimeout>;
     private boardFillTimeout: ReturnType<typeof setTimeout>;
@@ -99,7 +100,7 @@ export class JeffpardyBoard
     private boardFillSound: HTMLAudioElement = new Audio("/sounds/boardFill.mp3");
     private dailyDoubleSound: HTMLAudioElement = new Audio("/sounds/dailyDouble.mp3");
     private finalJeopardySound: HTMLAudioElement = new Audio("/sounds/finalJeopardy.mp3");
-    private timesUpSound: HTMLAudioElement = new Audio("/sounds/times-up.mp3");
+    private timesUpSound: HTMLAudioElement = new Audio("/sounds/times-up.wav");
 
     private getRoundLogoSrc = (): string => {
         const roundName = this.props.jeffpardyHostController.gameData.rounds[this.props.round].name;
@@ -164,7 +165,7 @@ export class JeffpardyBoard
     componentWillUnmount() {
         if (this.boardFillTimeout) clearTimeout(this.boardFillTimeout);
         if (this.revealNameTimeout) clearTimeout(this.revealNameTimeout);
-        if (this.timerHandle) clearTimeout(this.timerHandle);
+        this.stopTimer();
         if (this.dailyDoubleRevealTimeout) clearTimeout(this.dailyDoubleRevealTimeout);
         if (this.finalCategoryTimeout) clearTimeout(this.finalCategoryTimeout);
         if (this.finalCategorySettlingTimeout) clearTimeout(this.finalCategorySettlingTimeout);
@@ -443,34 +444,36 @@ export class JeffpardyBoard
     };
 
     public startTimer = () => {
-        this.timerRemainingDurationInSeconds = this.timerDurationInSeconds;
+        this.stopTimer();
+        this.timerDeadline = performance.now() + this.timerDurationInSeconds * 1000;
         this.timerHandle = setTimeout(this.onTimerFire, 250);
     };
 
+    // A winner may arrive after the deadline but before the queued expiry callback.
+    public isTimerRunning = () => this.timerDeadline !== null && performance.now() < this.timerDeadline;
+
     public stopTimer = () => {
+        this.timerDeadline = null;
         clearTimeout(this.timerHandle);
     };
 
     public clearTimer = () => {
+        this.stopTimer();
         this.setState({
             timerPercentageRemaining: 1,
         });
     };
 
     public onTimerFire = () => {
-        // A duplicate tick can arrive before React commits the view change.
-        if (this.timerRemainingDurationInSeconds <= 0) return;
+        if (this.timerDeadline === null) return;
 
-        this.timerRemainingDurationInSeconds = this.timerRemainingDurationInSeconds - 0.25;
-        const percentRemaing = this.timerRemainingDurationInSeconds / this.timerDurationInSeconds;
-        if (percentRemaing != this.state.timerPercentageRemaining) {
-            this.setState({
-                timerPercentageRemaining: percentRemaing,
-            });
-        }
-        if (percentRemaing > 0) {
-            this.timerHandle = setTimeout(this.onTimerFire, 250);
+        // Align each quarter-second tick to the same deadline, even after a busy frame.
+        const remaining = Math.max(0, this.timerDeadline - performance.now());
+        this.setState({ timerPercentageRemaining: remaining / (this.timerDurationInSeconds * 1000) });
+        if (remaining > 0) {
+            this.timerHandle = setTimeout(this.onTimerFire, Math.ceil(remaining % 250 || 250));
         } else {
+            this.timerDeadline = null;
             // Time's up!
             if (this.state.jeopardyBoardView == JeopardyBoardView.FinalClue) {
                 this.props.jeffpardyHostController.endFinalJeffpardy();
@@ -488,9 +491,9 @@ export class JeffpardyBoard
                 // play, but buzzerActive must flip now so a late in-flight buzz
                 // can't light up the host after the clue window closed.
                 this.props.jeffpardyHostController.buzzerActive = false;
-                this.timesUpSound.play();
+                void this.timesUpSound.play().catch((error) => Logger.debug("Expiry sound unavailable", error));
                 // Delay showing the answer until after the sound plays
-                setTimeout(() => {
+                this.timerHandle = setTimeout(() => {
                     this.props.jeffpardyHostController.buzzerTimeout();
                 }, 750);
             }

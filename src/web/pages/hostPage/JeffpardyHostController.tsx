@@ -385,7 +385,7 @@ export class JeffpardyHostController {
 
     public assignBuzzedInUser(user: IPlayer, topBuzzers: IBuzzerAttempt[]) {
         // If the timer has expired, we have to not honor this...
-        if (this.buzzerActive) {
+        if (this.buzzerActive && this.jeffpardyBoard.isTimerRunning()) {
             this.jeffpardyBoard.stopTimer();
             this.scoreboard.onAssignBuzzedInUser(user, topBuzzers);
         }

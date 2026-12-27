@@ -935,3 +935,16 @@ div#playerPage .playerCategoryPoll.superVote button {
         opacity: 1;
     }
 }
+
+.hostChoice {
+    width: min(100%, 420px);
+    margin: auto;
+    text-align: center;
+}
+.hostChoice img {
+    width: min(60%, 180px);
+    margin-bottom: 24px;
+}
+.hostChoice .jpAction {
+    margin-top: 16px;
+}

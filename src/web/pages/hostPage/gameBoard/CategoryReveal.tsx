@@ -26,7 +26,7 @@ export class CategoryReveal extends React.Component<ICategoryRevealProps> {
             <div className="revealActions">
                 <span className="categoryRevealHint">
                     {revealCategoryIndex < 0
-                        ? "PRESS SPACE TO CONTINUE"
+                        ? "Press Space to continue"
                         : `Category ${revealCategoryIndex + 1} of ${categories.length} · Space for ${
                               revealCategoryIndex === categories.length - 1 ? "board" : "next"
                           }`}

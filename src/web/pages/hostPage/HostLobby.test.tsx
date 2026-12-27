@@ -123,7 +123,7 @@ describe("HostLobby", () => {
     it("warms gameplay images and sounds on lobby entry", () => {
         render(<HostLobby teams={makeTeams()} gameCode="CODE" onStartGame={vi.fn()} onBack={vi.fn()} />);
         expect(document.querySelectorAll('link[rel="prefetch"][as="image"]')).toHaveLength(5);
-        expect(MockAudio).toHaveBeenCalledWith("/sounds/times-up.mp3");
+        expect(MockAudio).toHaveBeenCalledWith("/sounds/times-up.wav");
         expect(MockAudio).toHaveBeenCalledTimes(5);
         expect(mockLoad).toHaveBeenCalledTimes(5);
     });

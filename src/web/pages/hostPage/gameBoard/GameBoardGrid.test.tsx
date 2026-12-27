@@ -1,7 +1,7 @@
 // Copyright (c) Jeff Steinbok. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render } from "@testing-library/react";
 import * as React from "react";
 import { GameBoardGrid } from "./GameBoardGrid";
@@ -38,7 +38,9 @@ function makeMockBoard(): IJeffpardyBoard {
         showBoard: vi.fn(),
         startTimer: vi.fn(),
         stopTimer: vi.fn(),
+        isTimerRunning: vi.fn(),
         endRound: vi.fn(),
+        startNewRound: vi.fn(),
         advanceCategoryReveal: vi.fn(),
         showFinalJeffpardyClue: vi.fn(),
         startFinalJeffpardyTimer: vi.fn(),
