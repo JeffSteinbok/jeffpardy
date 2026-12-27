@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { Debug } from "../../../utilities/Debug";
 import { JeffpardyHostController } from "../JeffpardyHostController";
+import { hostInvitation } from "../../../utilities/HostInvitation";
+import { HostWindowQrDialog } from "../scoreboard/HostWindowQrDialog";
 import { HostStartScreen } from "./HostStartScreen";
 
 vi.mock("../HostPage", () => ({}));
@@ -194,12 +196,42 @@ it("offers a choice via QR but opens the host window directly", async () => {
     );
     expect(screen.getByText(/Host only · Do not share/)).toBeVisible();
     expect(screen.getByRole("link", { name: "Jeffpardy for iOS" })).toBeVisible();
+    expect(screen.getByText(/Scan with Camera/)).toHaveTextContent(/choose app or browser.*pair directly/);
     fireEvent.click(screen.getByText("Launch Host Window"));
     expect(open).toHaveBeenCalledWith(
         window.location.origin + "/hostSecondary#DEMO42FAKE42",
         "Jeffpardy Host Secondary Window",
         "width=600,height=600"
     );
+});
+
+it("keeps setup and gameplay QR destinations identical when the pairing changes", async () => {
+    const { props } = setup();
+    const view = render(<HostStartScreen {...props} />);
+    await screen.findByRole("switch", { name: "Save stats" });
+    for (const [gameCode, hostCode] of [
+        ["DEMO42", "FAKE42"],
+        ["SECOND", "NEW123"],
+    ]) {
+        view.rerender(<HostStartScreen {...props} gameCode={gameCode} hostCode={hostCode} />);
+        const setupUrl = screen.getByTestId("privateQr").getAttribute("data-value");
+        const fragment = "#" + gameCode + hostCode;
+        const direct = window.location.origin + "/hostSecondary" + fragment;
+        const dialog = render(<HostWindowQrDialog hostSecondaryWindowUri={direct} onClose={vi.fn()} />);
+        fireEvent.click(screen.getByText("Reveal private QR"));
+        expect(screen.getAllByTestId("privateQr").map((qr) => qr.getAttribute("data-value"))).toEqual([
+            setupUrl,
+            setupUrl,
+        ]);
+        expect(setupUrl).toBe(window.location.origin + "/hostSecondary?join" + fragment);
+        expect(hostInvitation(new URL(setupUrl))).toEqual({
+            mode: "choose",
+            browserUrl: "/hostSecondary" + fragment,
+            appUrl: window.location.origin + "/OpenHost" + fragment,
+        });
+        expect(document.body.textContent).not.toContain(hostCode);
+        dialog.unmount();
+    }
 });
 
 it("offers creation tools before loading and only shows print for an existing game", () => {
