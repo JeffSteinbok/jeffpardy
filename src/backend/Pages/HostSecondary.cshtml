@@ -2,6 +2,11 @@
 @model Jeffpardy.Pages.IndexModel
 @{
     Layout = "";
+    // The fragment pairs a private host. Block App Service's injected inline
+    // analytics before parsing this page, including its /OpenHost route.
+    Response.Headers.ContentSecurityPolicy = "script-src 'self'; base-uri 'none'; object-src 'none'";
+    Response.Headers["Referrer-Policy"] = "no-referrer";
+    Response.Headers.CacheControl = "no-store";
 }
 
 <head>
