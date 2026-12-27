@@ -54,6 +54,22 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
     const [notice, setNotice] = useState("");
     const [retry, setRetry] = useState(0);
     const active = useRef<AbortController>(null);
+    const pickerClose = useRef<HTMLButtonElement>(null);
+    const removeButtons = useRef(new Map<string, HTMLButtonElement>());
+    const restoreRow = useRef<string>(null);
+    useEffect(() => {
+        if (remove || !restoreRow.current) return;
+        const target = removeButtons.current.get(restoreRow.current) ?? pickerClose.current;
+        target?.focus({ preventScroll: true });
+        target?.scrollIntoView?.({ block: "nearest" });
+        restoreRow.current = null;
+    }, [remove]);
+
+    function dismissRemoval() {
+        setError("");
+        setRemove(null);
+    }
+
     const saving = mode === "save";
     const invalid = !title.trim() || title.trim().length > 100 || /[\p{Cc}]/u.test(title.trim());
     const headers = { "X-Access-Code": accessCode, "X-Game-Code": gameCode, "X-Host-Code": hostCode };
@@ -108,6 +124,8 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
             }
             if (saving) onClose("Saved “" + title.trim() + "” in this room.");
             else if (remove) {
+                const index = items.indexOf(item);
+                restoreRow.current = (items[index + 1] ?? items[index - 1] ?? item).id;
                 setItems((current) => current.filter((row) => row.id !== item.id));
                 setNotice("Removed “" + item.title + "”.");
                 setRemove(null);
@@ -129,19 +147,20 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
         }
     }
 
-    return (
+    const picker = (
         <UiDialog
             open
-            title={saving ? "Save Game" : remove ? "Remove saved game?" : "Load saved game"}
-            maxWidth={saving ? "xs" : remove ? "sm" : "md"}
+            title={saving ? "Save Game" : "Load saved game"}
+            maxWidth={saving ? "xs" : "md"}
             fullWidth
             focusClose={!saving}
-            closeDisabled={busy}
+            closeRef={pickerClose}
+            closeDisabled={busy || !!remove}
             onClose={() => onClose()}
-            PaperProps={{ className: "preparedGames" }}
+            PaperProps={{ className: "preparedGames", inert: !!remove }}
         >
             <DialogContent aria-busy={busy || (!saving && !items && !error)}>
-                {error && <Alert severity="error">{error}</Alert>}
+                {error && !remove && <Alert severity="error">{error}</Alert>}
                 {notice && <p role="status">{notice}</p>}
                 {saving ? (
                     <form
@@ -168,10 +187,6 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
                             }
                         />
                     </form>
-                ) : remove ? (
-                    <p>
-                        Remove “{remove.title}” from this room? Your current board and played games will stay unchanged.
-                    </p>
                 ) : !items ? (
                     error ? (
                         <Button onClick={() => setRetry((i) => i + 1)}>Retry</Button>
@@ -208,7 +223,12 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
                                             <Button
                                                 disabled={busy}
                                                 aria-label={"Remove " + item.title}
+                                                ref={(button) => {
+                                                    if (button) removeButtons.current.set(item.id, button);
+                                                    else removeButtons.current.delete(item.id);
+                                                }}
                                                 onClick={() => {
+                                                    restoreRow.current = item.id;
                                                     setRemove(item);
                                                     setNotice("");
                                                     setError("");
@@ -223,32 +243,51 @@ export function PreparedGames({ mode, board, accessCode, hostCode, gameCode, onL
                         </tbody>
                     </table>
                 )}
-                {busy && <p role="status">{saving ? "Saving…" : remove ? "Removing…" : "Loading game…"}</p>}
+                {busy && !remove && <p role="status">{saving ? "Saving…" : "Loading game…"}</p>}
             </DialogContent>
-            {(saving || remove) && (
+            {saving && (
                 <DialogActions>
-                    <Button
-                        disabled={busy}
-                        onClick={() => {
-                            if (remove) {
-                                setError("");
-                                setRemove(null);
-                            } else onClose();
-                        }}
-                    >
+                    <Button disabled={busy} onClick={() => onClose()}>
                         Cancel
                     </Button>
-                    {saving ? (
-                        <Button type="submit" form="saveBoard" disabled={invalid || busy}>
-                            Save
-                        </Button>
-                    ) : (
-                        <Button disabled={busy} onClick={() => void submit(remove)}>
-                            Remove
-                        </Button>
-                    )}
+                    <Button type="submit" form="saveBoard" disabled={invalid || busy}>
+                        Save
+                    </Button>
                 </DialogActions>
             )}
         </UiDialog>
+    );
+
+    return (
+        <>
+            {picker}
+            {remove && (
+                <UiDialog
+                    open
+                    title="Remove saved game?"
+                    maxWidth="xs"
+                    fullWidth
+                    disableRestoreFocus
+                    focusClose={false}
+                    closeDisabled={busy}
+                    onClose={dismissRemoval}
+                    PaperProps={{ className: "removeSavedGame" }}
+                >
+                    <DialogContent aria-busy={busy}>
+                        Remove “{remove.title}” from this room? Your current board and played games will stay unchanged.
+                        {error && <Alert severity="error">{error}</Alert>}
+                        {busy && <p role="status">Removing…</p>}
+                    </DialogContent>
+                    <DialogActions>
+                        <Button autoFocus disabled={busy} onClick={dismissRemoval}>
+                            Cancel
+                        </Button>
+                        <Button disabled={busy} onClick={() => void submit(remove)}>
+                            Remove
+                        </Button>
+                    </DialogActions>
+                </UiDialog>
+            )}
+        </>
     );
 }

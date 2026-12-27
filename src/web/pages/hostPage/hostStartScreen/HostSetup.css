@@ -555,6 +555,13 @@ div.hostSetup .setupHistory button {
     gap: 4px;
 }
 
+.MuiDialog-root:has(.removeSavedGame) .MuiBackdrop-root {
+    background: #030a2b99;
+}
+.jpDialog.removeSavedGame.MuiPaper-root:not(.MuiDialog-paperFullScreen) {
+    border-color: #88b8ff;
+    width: min(440px, 88%);
+}
 .preparedGames:has(table) {
     --saved-inset: clamp(12px, 3vw, 28px);
 }
