@@ -948,3 +948,35 @@ div#playerPage .playerCategoryPoll.superVote button {
 .hostChoice .jpAction {
     margin-top: 16px;
 }
+
+/* iOS Safari paints the root color behind its toolbars and safe areas.
+   Fade to that same navy at every edge of the visible entry screen. */
+@supports (-webkit-touch-callout: none) {
+    :is(html, body):has(.hostChoice, .gameCodeEntry, .joinChoice) {
+        background: var(--jp-base);
+        --jp-background: radial-gradient(ellipse closest-side, var(--jp-surface), var(--jp-base));
+    }
+
+    /* Keep the code and Continue in view together on short screens. */
+    @media (max-height: 440px) and (min-width: 560px) {
+        .hostChoice img {
+            width: 120px;
+            margin-bottom: 8px;
+        }
+        .hostChoice .jpAction {
+            margin-top: 8px;
+        }
+        .hostChoice p {
+            margin-block: 6px;
+        }
+        div#playerPage.jpPage .gameCodeEntry form {
+            flex-direction: row;
+        }
+        div#playerPage.jpPage .gameCodeEntry input[type="text"] {
+            min-width: 0;
+        }
+        div#playerPage.jpPage .gameCodeEntry .jpAction {
+            width: auto;
+        }
+    }
+}
