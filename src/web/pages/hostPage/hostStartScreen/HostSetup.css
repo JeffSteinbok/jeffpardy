@@ -364,8 +364,24 @@ div.hostSetup .privateHost button:not(.primaryAction) {
     margin-top: 6px;
 }
 
-div.hostSetup .setupHistory button {
-    border: 0;
+div.hostSetup .setupTools button.history-launch,
+div.hostSetup .lobbyEntry button:not(.primaryAction) {
+    color: white;
+    background: var(--jp-surface);
+    border: 1px solid #ffffff80;
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 8px 12px;
+}
+
+div.hostSetup :is(.setupHistory, .lobbyEntry) button:not(.primaryAction):enabled:hover {
+    background: var(--jp-hover);
+    border-color: white;
+}
+
+div.hostSetup .lobbyEntry button:not(.primaryAction):disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
 @media print {
@@ -552,7 +568,7 @@ div.hostSetup .setupHistory button {
 
 .hostSetup .lobbyEntry {
     display: grid;
-    gap: 4px;
+    gap: 8px;
 }
 
 .MuiDialog-root:has(.removeSavedGame) .MuiBackdrop-root {
