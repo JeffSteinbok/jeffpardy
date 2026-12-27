@@ -7,6 +7,7 @@ import "../../Jeffpardy.css";
 import "../../NonGame.css";
 import * as signalR from "@microsoft/signalr";
 import { hostInvitation } from "../../utilities/HostInvitation";
+import { isIos } from "../../utilities/isIos";
 import { Logger } from "../../utilities/Logger";
 import { IClue, IPlayer, IBuzzerAttempt } from "../../Types";
 import { sanitizeHtml } from "../../utilities/sanitize";
@@ -213,6 +214,13 @@ export function PrivateHost({ url }: { url: URL }) {
                                 <a className="jpAction" href={invitation.appUrl} rel="noreferrer">
                                     Open in app
                                 </a>
+                            ) : isIos(navigator) ? (
+                                <>
+                                    <p>Open the scanner in Jeffpardy and scan the private host QR code again.</p>
+                                    <a className="jpAction" href="jeffpardy://host" rel="noreferrer">
+                                        Open host scanner
+                                    </a>
+                                </>
                             ) : (
                                 <p>The app didn’t open. Continue here on your private screen.</p>
                             )}
