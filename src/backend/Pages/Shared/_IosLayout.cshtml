@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <partial name="_Icons" />
+    <link rel="stylesheet" href="~/js/dist/assets/style.css" asp-append-version="true" />
+    <title>@ViewData["Title"]</title>
+</head>
+<body>
+    <main id="iosPage" class="jpPage jpGuide">
+        <div class="jpGuideContent">
+            <a href="/" class="jpHome"><img src="/images/JeffpardyTitle.png" alt="Jeffpardy home" /></a>
+            @RenderBody()
+            <nav class="jpActions" aria-label="Jeffpardy for iOS">
+                <a href="/ios" class="jpBack">Jeffpardy for iOS</a>
+                <a href="/ios/privacy" class="jpBack">Privacy</a>
+                <a href="/ios/support" class="jpBack">Support</a>
+            </nav>
+            <a href="/" class="jpBack">Back to home</a>
+        </div>
+    </main>
+</body>
+</html>
